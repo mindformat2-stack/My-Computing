@@ -792,6 +792,8 @@ export function SpeedMarkingWorkbench({
                             <img
                               src={sub.snapshotDataUrl}
                               alt={sub.fileName || sub.toolName || 'Pupil evidence snapshot'}
+                              loading="lazy"
+                              decoding="async"
                               className="h-32 w-full rounded-lg border border-slate-200 object-cover bg-slate-50"
                             />
                           )}

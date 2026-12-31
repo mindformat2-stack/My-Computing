@@ -204,13 +204,29 @@ export function generateTermReportCommentForPupil(
     (f) => f.studentCode === student.code && termUnitIds.has(f.unitId)
   );
 
-  const targetNextStep =
-    latestFeedback?.ebi ||
-    (attainmentBand === 'Greater Depth'
-      ? 'Continue extending algorithmic solutions with efficient loops and clear technical explanations.'
-      : attainmentBand === 'Expected'
-        ? 'Build fluency by independently testing and debugging each step using key Computing vocabulary.'
-        : 'Use the lesson step cards and visual walkthroughs to practise core concepts steadily each week.');
+  const strandLabels = termUnits.map((u) => (u.strand ?? '').toLowerCase());
+  const hasProgramming = strandLabels.some((s) => s.includes('programming'));
+  const hasData = strandLabels.some((s) => s.includes('data'));
+  const hasMedia = strandLabels.some((s) => s.includes('media'));
+
+  const strandFocus = hasProgramming
+    ? 'designing, testing, and debugging structured programs'
+    : hasData
+      ? 'organising, querying, and analysing structured data sets'
+      : hasMedia
+        ? 'planning, editing, and evaluating digital media for a clear audience and purpose'
+        : 'explaining how digital devices, computer systems, and networks connect safely';
+
+  const gradeTargetByCode: Record<SchoolAchievementCode, string> = {
+    M: `Continue extending mastery by justifying design choices, optimising solutions, and evaluating outcomes when ${strandFocus}.`,
+    WD: `Build further depth by decomposing multi-step challenges independently and explaining reasoning using precise KS2 Computing vocabulary while ${strandFocus}.`,
+    P: `Consolidate strong understanding by testing work systematically, reviewing success criteria carefully, and explaining key terms while ${strandFocus}.`,
+    C: `Develop greater independence by checking each step against the lesson success criteria and using key vocabulary confidently when ${strandFocus}.`,
+    D: `Use the step-by-step worked examples, visual clues, and unit Word Wall to practise core skills steadily when ${strandFocus}.`,
+    Unassessed: `Continue engaging actively with lesson slides, vocabulary cards, and practical tasks when ${strandFocus}.`,
+  };
+
+  const targetNextStep = latestFeedback?.ebi || gradeTargetByCode[achievementCode];
 
   const evidenceClause =
     submissionsCount > 0
@@ -220,11 +236,15 @@ export function generateTermReportCommentForPupil(
     quizAvgPct !== null ? ` Retrieval check-ins averaged ${quizAvgPct}%.` : '';
   const effortClause = ` Effort is ${effortLabel} (${effortCode}).`;
 
+  const cleanDescriptorSuffix = achMeta.officialDescriptor
+    .replace(new RegExp(`^${achMeta.shortLabel}\\s*[-–—:]\\s*`, 'i'), '')
+    .trim();
+
   const achPhrase =
     achievementCode !== 'Unassessed'
-      ? achMeta.shortLabel === achMeta.officialDescriptor
+      ? achMeta.shortLabel === achMeta.officialDescriptor || !cleanDescriptorSuffix
         ? `${achMeta.shortLabel} (${achievementCode})`
-        : `${achMeta.shortLabel} (${achievementCode} — ${achMeta.officialDescriptor})`
+        : `${achMeta.shortLabel} (${achievementCode} — ${cleanDescriptorSuffix})`
       : 'engaging well in weekly Computing lab sessions';
 
   let comment = '';

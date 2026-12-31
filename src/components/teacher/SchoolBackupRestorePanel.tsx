@@ -100,7 +100,7 @@ export function SchoolBackupRestorePanel() {
             1-Click Local Full-School Backup &amp; Restore Wizard
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
-            Download a complete timestamped JSON snapshot of every pupil, unit, lesson, mark, QA record, notice, and E-Safety license — or validate and restore an archive safely with a dry-run diff preview.
+            Download a complete timestamped JSON snapshot of every pupil, unit, lesson, mark, QA record, notice, and E-Safety licence — or validate and restore an archive safely with a dry-run diff preview.
           </p>
         </div>
 
@@ -191,7 +191,7 @@ export function SchoolBackupRestorePanel() {
                       ['Homework Tasks', currentCounts.homeworkAssignments, preview.counts.homeworkAssignments],
                       ['Subject Leader QA Records', currentCounts.qaRecords, preview.counts.qaRecords],
                       ['Parent Notices', currentCounts.parentNotices, preview.counts.parentNotices],
-                      ['E-Safety Licenses', currentCounts.esafetyPledges, preview.counts.esafetyPledges],
+                      ['E-Safety Licences', currentCounts.esafetyPledges, preview.counts.esafetyPledges],
                     ] as const
                   ).map(([lbl, cur, nxt]) => (
                     <tr key={lbl}>

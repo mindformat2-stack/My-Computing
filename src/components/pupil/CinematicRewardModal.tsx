@@ -183,7 +183,7 @@ export function CinematicRewardModal({
                 <button
                   type="button"
                   onClick={() => onEquipFeature(payload.perk)}
-                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-strand-systems px-3 py-2 text-xs font-extrabold text-white transition-colors hover:bg-strand-systems-deep"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-strand-systems px-3 py-2 text-xs font-extrabold text-white transition-colors hover:bg-strand-systems-deep"
                 >
                   <Sparkles className="h-3.5 w-3.5 shrink-0" />
                   <span>Equip Now</span>
@@ -192,7 +192,7 @@ export function CinematicRewardModal({
                 <button
                   type="button"
                   onClick={onOpenProfile}
-                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-strand-systems px-3 py-2 text-xs font-extrabold text-white transition-colors hover:bg-strand-systems-deep"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-strand-systems px-3 py-2 text-xs font-extrabold text-white transition-colors hover:bg-strand-systems-deep"
                 >
                   <Wand2 className="h-3.5 w-3.5 shrink-0" />
                   <span>Open Profile</span>
@@ -201,7 +201,7 @@ export function CinematicRewardModal({
                 <button
                   type="button"
                   onClick={() => onEquipFeature(payload.perk)}
-                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-strand-systems px-3 py-2 text-xs font-extrabold text-white transition-colors hover:bg-strand-systems-deep"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-strand-systems px-3 py-2 text-xs font-extrabold text-white transition-colors hover:bg-strand-systems-deep"
                 >
                   <Sparkles className="h-3.5 w-3.5 shrink-0" />
                   <span>Equip</span>
@@ -211,7 +211,7 @@ export function CinematicRewardModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-100 dark:hover:bg-slate-700"
+                className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-100 dark:hover:bg-slate-700"
               >
                 Dismiss
               </button>

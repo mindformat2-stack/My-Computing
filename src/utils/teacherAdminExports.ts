@@ -520,7 +520,7 @@ export function printDigitalComputingPassports(params: {
     .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 8px; }
     .badge-chip { background: #EFF6FF; border: 1px solid #93C5FD; color: #1E3A8A; }
-    .bird-chip { background: #ECFDF5; border: 1px solid #6EE7B7; color: #065F46; }
+    .reward-chip { background: #ECFDF5; border: 1px solid #6EE7B7; color: #065F46; }
     .muted { margin: 0; font-size: 11px; color: #64748b; }
     .sig-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 22px; padding-top: 12px; border-top: 1px dashed #cbd5e1; }
     .sig-box { padding-top: 24px; }

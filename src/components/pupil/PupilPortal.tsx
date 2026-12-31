@@ -11,6 +11,7 @@ import {
   ExternalLink,
   Gamepad2,
   Gift,
+  Globe,
   Hand,
   HelpCircle,
   History,
@@ -28,7 +29,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PrismCollapseBody, PrismExpandable, PrismExpandOrb } from '../shared/PrismExpandable';
 import {
@@ -43,6 +44,7 @@ import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useLessonAudio } from '../../hooks/useLessonAudio';
 import { useLiveClassroomStream } from '../../hooks/useLiveClassroomStream';
 import { apiClient } from '../../services/apiClient';
+import { setGlobalAmbientUnit } from '../../utils/ambientUnitContext';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type {
   AssignedAid,
@@ -55,6 +57,7 @@ import type {
 } from '../../types/afl';
 import { getPupilFirstName, setGlobalSpeechRate } from '../../utils/aflHelpers';
 import { computePupilAwardsProfile } from '../../utils/awardsAndLabHelpers';
+import { dispatchCompanionCheer } from '../../utils/companionPrefs';
 import { computeCollaborativeClassGoal } from '../../utils/collaborativeClassGoalsEngine';
 import {
   isFocusSignalVisibleToPupil,
@@ -62,6 +65,10 @@ import {
   sortAllUnitsForYear,
   sortUnitsForTerm,
 } from '../../utils/classroomGovernance';
+import {
+  resolveVisiblePupilNudge,
+  resolveVisibleStarAwardNotification,
+} from '../../utils/liveClassroomControls';
 import { requestSafeFullscreen } from '../../utils/gameTopicFilter';
 import { IP_COPYRIGHT } from '../../utils/ipProtection';
 import { buildCurriculumQuestionsForLesson } from '../../utils/curriculumQuizHelpers';
@@ -88,7 +95,7 @@ import { AudioControlPill } from '../shared/AudioControlPill';
 import { ColorModeToggle } from '../shared/ColorModeToggle';
 import { ErrorBoundary } from '../shared/ErrorBoundary';
 import { HouseStyleLoader } from '../shared/HouseStyleLoader';
-import { StageReveal } from '../shared/MotionPrimitives';
+import { CelebrationBurst, StageReveal } from '../shared/MotionPrimitives';
 import { PrismSegmentedTabs } from '../shared/PrismSegmentedTabs';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
 import { HouseStyleIcon, SchoolBrandMark } from '../shared/SchoolBrandMark';
@@ -96,7 +103,7 @@ import { SpeechButton } from '../shared/SpeechButton';
 import { TopicPlaceholderScene } from '../shared/TopicPlaceholderScene';
 import { AiStudyCoach } from './AiStudyCoach';
 import { CinematicRewardModal } from './CinematicRewardModal';
-import { type ActiveGameId, GameHubView } from './GameHubView';
+import type { ActiveGameId } from './GameHubView';
 import { GameChildWindow } from './games/GameChildWindow';
 import { HomeModePanel } from './HomeModePanel';
 import { HomeLearningPackView, type PackCategory } from './HomeLearningPackView';
@@ -106,7 +113,6 @@ import { PupilHomeworkCard } from './PupilHomeworkCard';
 import { PupilCatchUpBanner } from './PupilCatchUpBanner';
 import { PupilStarShowcaseWall } from './PupilStarShowcaseWall';
 import { PupilSkillPassportCard } from './PupilSkillPassportCard';
-import { BlockCodingSandbox } from './BlockCodingSandbox';
 import { PupilLiveQuizArenaBanner } from './PupilLiveQuizArenaBanner';
 import { PupilESafetyPledgeModal } from './PupilESafetyPledgeModal';
 import { PupilReportWorryModal } from './PupilReportWorryModal';
@@ -114,7 +120,6 @@ import { PupilDigitalLeaderBanner } from '../teacher/DigitalLeadersHubPanel';
 import { VoiceNoteRecorder } from '../shared/VoiceNoteRecorder';
 import { PupilAdaptiveFeedbackPanel } from './PupilAdaptiveFeedbackPanel';
 import { PupilAssignedHelpModal } from './PupilAssignedHelpModal';
-import { PupilHelpHubView } from './PupilHelpHubView';
 import { PupilLabStarterAndBugJournal } from './PupilLabStarterAndBugJournal';
 import { SequencedLessonJourney } from './SequencedLessonJourney';
 import {
@@ -122,44 +127,62 @@ import {
   PupilNotificationsModal,
   PupilTeacherMessageModal,
 } from './PupilMessagesAndNotifications';
-import { PupilToolsHubView } from './PupilToolsHubView';
-import { PupilUnitJourneyView } from './PupilUnitJourneyView';
 import { PupilVirtualClassroomBar } from './PupilVirtualClassroomBar';
-import { PupilWordWallView } from './PupilWordWallView';
-import { AutoLockCountdown, RagChoiceButton } from './RagControls';
+import { AutoLockCountdown, RagChoiceButton, SharedLabSafetyBanner } from './RagControls';
 import { SpacedRetrievalAndParsonsCard } from './SpacedRetrievalAndParsonsCard';
+import { StudentSafetyCheckGate } from './StudentSafetyCheckGate';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
 
-const AchievementGalleryView = lazy(() =>
+const GameHubView = lazyWithRetry(() =>
+  import('./GameHubView').then((m) => ({ default: m.GameHubView }))
+);
+const PupilUnitJourneyView = lazyWithRetry(() =>
+  import('./PupilUnitJourneyView').then((m) => ({ default: m.PupilUnitJourneyView }))
+);
+const PupilWordWallView = lazyWithRetry(() =>
+  import('./PupilWordWallView').then((m) => ({ default: m.PupilWordWallView }))
+);
+const PupilToolsHubView = lazyWithRetry(() =>
+  import('./PupilToolsHubView').then((m) => ({ default: m.PupilToolsHubView }))
+);
+const BlockCodingSandbox = lazyWithRetry(() =>
+  import('./BlockCodingSandbox').then((m) => ({ default: m.BlockCodingSandbox }))
+);
+const PupilHelpHubView = lazyWithRetry(() =>
+  import('./PupilHelpHubView').then((m) => ({ default: m.PupilHelpHubView }))
+);
+
+const AchievementGalleryView = lazyWithRetry(() =>
   import('./AchievementGalleryView').then((m) => ({ default: m.AchievementGalleryView }))
 );
-const CreativeStudioHub = lazy(() =>
+const CreativeStudioHub = lazyWithRetry(() =>
   import('./CreativeStudioHub').then((m) => ({ default: m.CreativeStudioHub }))
 );
-const PupilProfileView = lazy(() =>
+const PupilProfileView = lazyWithRetry(() =>
   import('./PupilProfileView').then((m) => ({ default: m.PupilProfileView }))
 );
-const BugBusterDefenseGame = lazy(() =>
+const BugBusterDefenseGame = lazyWithRetry(() =>
   import('./games/BugBusterDefenseGame').then((m) => ({ default: m.BugBusterDefenseGame }))
 );
-const AlgorithmMazeRunnerGame = lazy(() =>
+const AlgorithmMazeRunnerGame = lazyWithRetry(() =>
   import('./games/ExtraComputingGames').then((m) => ({ default: m.AlgorithmMazeRunnerGame }))
 );
-const PhishOrSafeGame = lazy(() =>
+const PhishOrSafeGame = lazyWithRetry(() =>
   import('./games/ExtraComputingGames').then((m) => ({ default: m.PhishOrSafeGame }))
 );
-const BinaryBlitzGame = lazy(() =>
+const BinaryBlitzGame = lazyWithRetry(() =>
   import('./games/ExtraComputingGames').then((m) => ({ default: m.BinaryBlitzGame }))
 );
-const PacketDashGame = lazy(() =>
+const PacketDashGame = lazyWithRetry(() =>
   import('./games/PacketDashGame').then((m) => ({ default: m.PacketDashGame }))
 );
-const PixelForgeRacerGame = lazy(() =>
+const PixelForgeRacerGame = lazyWithRetry(() =>
   import('./games/PixelForgeRacerGame').then((m) => ({ default: m.PixelForgeRacerGame }))
 );
-const LessonPresentationDeck = lazy(() =>
+const LessonPresentationDeck = lazyWithRetry(() =>
   import('../shared/LessonPresentationDeck').then((m) => ({ default: m.LessonPresentationDeck }))
 );
-const PupilHintDrawer = lazy(() =>
+const PupilHintDrawer = lazyWithRetry(() =>
   import('../PupilHintDrawer').then((m) => ({ default: m.default ?? m.PupilHintDrawer }))
 );
 
@@ -249,10 +272,10 @@ export function PupilPortal({
   const firstName = getPupilFirstName(liveStudent);
   const greetingName = liveStudent.profile?.preferredName?.trim() || firstName;
 
-  // Live date & time clock (updates every 60s so current term and lesson unlocks track real date & time)
+  // Live date & time clock (updates every 15s so live classroom nudges/awards expire cleanly)
   const [liveNow, setLiveNow] = useState<Date>(() => new Date());
   useEffect(() => {
-    const id = window.setInterval(() => setLiveNow(new Date()), 60_000);
+    const id = window.setInterval(() => setLiveNow(new Date()), 15_000);
     return () => window.clearInterval(id);
   }, []);
 
@@ -495,13 +518,8 @@ export function PupilPortal({
   const accessibilityPrefs: PupilAccessibilityPrefs = useMemo(() => {
     const saved = liveStudent.profile?.accessibility;
     const strategies = pupilSendPassport?.strategies ?? [];
-    const passportIsEal =
-      pupilSendPassport?.category === 'EAL Stage A-B' ||
-      pupilSendPassport?.category === 'EAL Stage C-E';
     const passportReadingFriendly =
       strategies.includes('dyslexia-overlay') || strategies.includes('larger-font');
-    const passportArabicGlossary =
-      strategies.includes('bilingual-vocab') || passportIsEal;
     const passportOverlay =
       pupilSendPassport?.readingOverlay && pupilSendPassport.readingOverlay !== 'none'
         ? pupilSendPassport.readingOverlay
@@ -513,9 +531,7 @@ export function PupilPortal({
       readingFriendly: saved?.readingFriendly ?? passportReadingFriendly,
       highContrast: Boolean(saved?.highContrast),
       reducedMotion: Boolean(saved?.reducedMotion),
-      arabicGlossary:
-        saved?.arabicGlossary ??
-        Boolean(passportArabicGlossary || db.settings.schedule.teacherControls?.showArabicSupportDefault),
+      arabicGlossary: Boolean(saved?.arabicGlossary),
       calmFocusMode: saved?.calmFocusMode ?? passportCalmFocus,
       readingOverlay: saved?.readingOverlay ?? passportOverlay,
       readingRuler: Boolean(saved?.readingRuler),
@@ -611,6 +627,72 @@ export function PupilPortal({
     return pushedFocusSignal;
   }, [pushedFocusSignal, liveStudent.className, isHomeMode, schoolHoursStatus.inSchoolHours, liveNow]);
 
+  const [dismissedNudgeId, setDismissedNudgeId] = useState<string | null>(null);
+  const [dismissedStarAwardId, setDismissedStarAwardId] = useState<string | null>(null);
+  const [starConfettiKey, setStarConfettiKey] = useState(0);
+  const playedLiveNotificationIdsRef = useRef<Set<string>>(new Set());
+
+  const activeLiveNudge = useMemo(
+    () =>
+      resolveVisiblePupilNudge(
+        db.settings.schedule.livePupilNudges?.[liveStudent.code],
+        liveStudent.code,
+        liveNow.getTime()
+      ),
+    [db.settings.schedule.livePupilNudges, liveStudent.code, liveNow]
+  );
+
+  const activeLiveStarAward = useMemo(
+    () =>
+      resolveVisibleStarAwardNotification(
+        db.settings.schedule.liveStarAwards?.[liveStudent.code],
+        liveStudent.code,
+        liveNow.getTime()
+      ),
+    [db.settings.schedule.liveStarAwards, liveStudent.code, liveNow]
+  );
+
+  const visibleLiveNudge =
+    activeLiveNudge && activeLiveNudge.id !== dismissedNudgeId ? activeLiveNudge : null;
+  const visibleLiveStarAward =
+    activeLiveStarAward && activeLiveStarAward.id !== dismissedStarAwardId
+      ? activeLiveStarAward
+      : null;
+
+  // Exact expiry timers + one-shot chime / confetti for fresh live nudges & Star Awards
+  useEffect(() => {
+    if (!activeLiveNudge) return;
+    if (!playedLiveNotificationIdsRef.current.has(activeLiveNudge.id)) {
+      playedLiveNotificationIdsRef.current.add(activeLiveNudge.id);
+      if (!db.settings.schedule.mutePupilAudio) {
+        magicSoundFx.playHintShimmer();
+      }
+    }
+    const remaining = activeLiveNudge.expiresAtMs - Date.now();
+    if (remaining <= 0) return;
+    const t = window.setTimeout(() => setLiveNow(new Date()), remaining + 60);
+    return () => window.clearTimeout(t);
+  }, [activeLiveNudge, db.settings.schedule.mutePupilAudio]);
+
+  useEffect(() => {
+    if (!activeLiveStarAward) return;
+    if (!playedLiveNotificationIdsRef.current.has(activeLiveStarAward.id)) {
+      playedLiveNotificationIdsRef.current.add(activeLiveStarAward.id);
+      setStarConfettiKey((k) => k + 1);
+      if (!db.settings.schedule.mutePupilAudio) {
+        magicSoundFx.playSpellMatch(2);
+      }
+      dispatchCompanionCheer({
+        message: `+${activeLiveStarAward.xpDelta} XP Star Award! Brilliant effort!`,
+        kind: 'xp',
+      });
+    }
+    const remaining = activeLiveStarAward.expiresAtMs - Date.now();
+    if (remaining <= 0) return;
+    const t = window.setTimeout(() => setLiveNow(new Date()), remaining + 60);
+    return () => window.clearTimeout(t);
+  }, [activeLiveStarAward, db.settings.schedule.mutePupilAudio]);
+
   const eSafetyPledgeKey = `mycomputing_home_esafety_${liveStudent.code}_${new Date().toISOString().slice(0, 10)}`;
   const [homePledgeConfirmed, setHomePledgeConfirmed] = useState<boolean>(() => {
     try {
@@ -619,6 +701,45 @@ export function PupilPortal({
       return false;
     }
   });
+
+  const safetyCheckStorageKey = `mycomputing_safety_check_v1_${liveStudent.code}`;
+  const [safetyCheckPassed, setSafetyCheckPassed] = useState<boolean>(() => {
+    if (isTeacherPreview) return true;
+    try {
+      return window.sessionStorage.getItem(`mycomputing_safety_check_v1_${liveStudent.code}`) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleCompleteSafetyCheck = useCallback(() => {
+    setSafetyCheckPassed(true);
+    try {
+      window.sessionStorage.setItem(safetyCheckStorageKey, '1');
+      if (isHomeMode) {
+        window.sessionStorage.setItem(eSafetyPledgeKey, '1');
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+    if (isHomeMode) {
+      setHomePledgeConfirmed(true);
+    }
+    dataService.logPupilActivity({
+      student: liveStudent,
+      mode: isHomeMode ? 'home' : 'school',
+      activityType: 'esafety-pledge',
+      detail: 'Completed KS2 Online Safety Check & Acceptable Use confirmation',
+      eSafetyConfirmed: true,
+      qatarTimeLabel: schoolHoursStatus.qatarTimeLabel,
+    });
+  }, [
+    safetyCheckStorageKey,
+    eSafetyPledgeKey,
+    isHomeMode,
+    liveStudent,
+    schoolHoursStatus.qatarTimeLabel,
+  ]);
 
   useEffect(() => {
     dataService.logPupilActivity({
@@ -1030,6 +1151,23 @@ export function PupilPortal({
     );
   }, [activeLesson, db.units, liveStudent.yearGroup, termScopedUnits, yearGroupUnits]);
 
+  useEffect(() => {
+    const contextHint =
+      activeTab === 'games'
+        ? 'games'
+        : activeTab === 'help'
+          ? 'revision'
+          : null;
+    const pageKey = `${activeTab}:${activeLesson?.id ?? 'none'}:${activeUnit?.id ?? 'none'}`;
+    setGlobalAmbientUnit(activeUnit ?? null, contextHint, pageKey);
+  }, [activeUnit, activeLesson?.id, activeTab]);
+
+  useEffect(() => {
+    return () => {
+      setGlobalAmbientUnit(null, null, 'exit');
+    };
+  }, []);
+
   // Clicking a section button (Today's Lesson, Word Wall, Games, Studio, Rewards) smoothly reveals the active section instead of scrolling up.
   const activeSectionRef = useRef<HTMLDivElement | null>(null);
   const sectionScrollRafRef = useRef<number | null>(null);
@@ -1064,6 +1202,15 @@ export function PupilPortal({
     step: number;
     nonce: number;
   } | null>(null);
+  const lastWrapUpSignalRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (activePushedFocusSignal?.mode !== 'wrap-up') return;
+    const sigKey = `${activePushedFocusSignal.pushedAt}`;
+    if (lastWrapUpSignalRef.current === sigKey) return;
+    lastWrapUpSignalRef.current = sigKey;
+    setActiveTabState('pack');
+    setRequestedJourneyStep({ step: 4, nonce: Date.now() });
+  }, [activePushedFocusSignal?.mode, activePushedFocusSignal?.pushedAt]);
   const [requestedPackCategory, setRequestedPackCategory] = useState<{
     category: PackCategory;
     nonce: number;
@@ -1247,11 +1394,39 @@ export function PupilPortal({
       rating,
     });
     triggerSavedRagCelebration(objectiveId, rating);
+    if (rating === 'green') {
+      dispatchCompanionCheer({
+        message: 'Green Light! Fantastic Computing work!',
+        kind: 'green',
+      });
+    }
   };
 
   const handleToggleSilentHand = (objectiveId: string, currentlyRaised: boolean) => {
-    dataService.toggleSilentHand(liveStudent.code, objectiveId, !currentlyRaised);
+    dataService.toggleSilentHand(
+      liveStudent.code,
+      objectiveId,
+      !currentlyRaised,
+      activeUnit && activeLesson
+        ? {
+            className: liveStudent.className,
+            unitId: activeUnit.id,
+            lessonId: activeLesson.id,
+          }
+        : undefined
+    );
   };
+
+  const hasToolbarSilentHand = Boolean(
+    activeLesson &&
+      db.assessments.some(
+        (a) =>
+          a.studentCode === liveStudent.code &&
+          a.lessonId === activeLesson.id &&
+          a.needsHelp &&
+          !a.absent
+      )
+  );
 
   const handleSaveReflection = () => {
     if (!activeUnit || !activeLesson || activeLesson.objectives.length === 0) return;
@@ -1401,6 +1576,11 @@ export function PupilPortal({
 
   const handleFinishAndLock = () => {
     lessonAudio.stop();
+    try {
+      window.sessionStorage.removeItem(safetyCheckStorageKey);
+    } catch {
+      // Ignore storage restrictions
+    }
     onLockLogout('Session locked safely. Well done for working on your Computing pack today!');
   };
 
@@ -1469,9 +1649,11 @@ export function PupilPortal({
           label: 'Lesson',
           icon: BookOpen,
           active: activeTab === 'pack',
-          activeClass: 'border-strand-systems bg-strand-systems text-white shadow-sm',
-          idleClass: 'border-strand-systems/25 bg-white text-ink-primary hover:bg-blue-50',
+          activeClass: 'border-strand-systems-deep border-b-blue-950 bg-strand-systems text-white shadow-md',
+          idleClass:
+            'border-strand-systems/25 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:bg-blue-50 dark:hover:bg-slate-800',
           onClick: () => {
+            magicSoundFx.playTabSwitch();
             setActiveTab('pack');
             setShowAccessibilityMenu(false);
             setShowMoreToolsDrawer(false);
@@ -1483,9 +1665,11 @@ export function PupilPortal({
           label: 'Games',
           icon: Gamepad2,
           active: activeTab === 'games',
-          activeClass: 'border-strand-programming bg-strand-programming text-white shadow-sm',
-          idleClass: 'border-strand-programming/30 bg-white text-ink-primary hover:bg-emerald-50',
+          activeClass: 'border-strand-programming-deep border-b-emerald-950 bg-strand-programming text-white shadow-md',
+          idleClass:
+            'border-strand-programming/30 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:bg-emerald-50 dark:hover:bg-slate-800',
           onClick: () => {
+            magicSoundFx.playTabSwitch();
             setActiveTab('games');
             setShowAccessibilityMenu(false);
             setShowMoreToolsDrawer(false);
@@ -1497,9 +1681,11 @@ export function PupilPortal({
           label: 'Word Wall',
           icon: Sparkles,
           active: activeTab === 'wordwall',
-          activeClass: 'border-strand-data bg-strand-data text-slate-950 shadow-sm',
-          idleClass: 'border-strand-data/35 bg-white text-ink-primary hover:bg-amber-50',
+          activeClass: 'border-strand-data-deep border-b-amber-800 bg-strand-data text-slate-950 shadow-md',
+          idleClass:
+            'border-strand-data/35 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:bg-amber-50 dark:hover:bg-slate-800',
           onClick: () => {
+            magicSoundFx.playTabSwitch();
             setActiveTab('wordwall');
             setShowAccessibilityMenu(false);
             setShowMoreToolsDrawer(false);
@@ -1518,9 +1704,11 @@ export function PupilPortal({
             activeTab === 'gallery' ||
             activeTab === 'trophies' ||
             activeTab === 'profile',
-          activeClass: 'border-ink-primary bg-ink-primary text-white shadow-sm',
-          idleClass: 'border-slate-300 bg-white text-ink-primary hover:bg-slate-50',
+          activeClass: 'border-ink-primary border-b-slate-950 bg-ink-primary text-white shadow-md',
+          idleClass:
+            'border-slate-300 border-b-slate-400 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:bg-slate-50 dark:hover:bg-slate-800',
           onClick: () => {
+            magicSoundFx.playTabSwitch();
             setShowMoreToolsDrawer((prev) => !prev);
             setShowAccessibilityMenu(false);
           },
@@ -1529,13 +1717,15 @@ export function PupilPortal({
     : [
         {
           id: 'learn' as const,
-          label: isModern ? "Today's Lesson" : 'My Lesson',
+          label: "Today's Lesson",
           shortLabel: 'Lesson',
           icon: BookOpen,
           active: isLearnHub,
-          activeClass: 'border-strand-systems bg-strand-systems text-white shadow-sm',
-          idleClass: 'border-strand-systems/25 bg-white text-ink-primary hover:bg-blue-50',
+          activeClass: 'border-strand-systems-deep border-b-blue-950 bg-strand-systems text-white shadow-md',
+          idleClass:
+            'border-strand-systems/25 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:bg-blue-50 dark:hover:bg-slate-800',
           onClick: () => {
+            magicSoundFx.playTabSwitch();
             setActiveTab('pack');
             setShowAccessibilityMenu(false);
             scrollToActiveSection();
@@ -1543,13 +1733,15 @@ export function PupilPortal({
         },
         {
           id: 'play' as const,
-          label: isModern ? 'Practice & Arcade' : 'Play & Create',
-          shortLabel: isModern ? 'Arcade' : 'Games',
+          label: 'Practice & Arcade',
+          shortLabel: 'Arcade',
           icon: Gamepad2,
           active: isPlayHub,
-          activeClass: 'border-strand-programming bg-strand-programming text-white shadow-sm',
-          idleClass: 'border-strand-programming/30 bg-white text-ink-primary hover:bg-emerald-50',
+          activeClass: 'border-strand-programming-deep border-b-emerald-950 bg-strand-programming text-white shadow-md',
+          idleClass:
+            'border-strand-programming/30 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:bg-emerald-50 dark:hover:bg-slate-800',
           onClick: () => {
+            magicSoundFx.playTabSwitch();
             setActiveTab('games');
             setShowAccessibilityMenu(false);
             scrollToActiveSection();
@@ -1557,14 +1749,16 @@ export function PupilPortal({
         },
         {
           id: 'rewards' as const,
-          label: isModern ? 'My Passport' : 'My Rewards',
-          shortLabel: isModern ? 'Passport' : 'Rewards',
-          title: isModern ? 'My Passport & Portfolio' : 'My Rewards',
+          label: 'My Passport',
+          shortLabel: 'Passport',
+          title: 'My Passport & Portfolio',
           icon: Trophy,
           active: isRewardsHub,
-          activeClass: 'border-strand-data bg-strand-data text-slate-950 shadow-sm',
-          idleClass: 'border-strand-data/35 bg-white text-ink-primary hover:bg-amber-50',
+          activeClass: 'border-strand-data-deep border-b-amber-800 bg-strand-data text-slate-950 shadow-md',
+          idleClass:
+            'border-strand-data/35 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:bg-amber-50 dark:hover:bg-slate-800',
           onClick: () => {
+            magicSoundFx.playTabSwitch();
             setActiveTab('gallery');
             setShowAccessibilityMenu(false);
             scrollToActiveSection();
@@ -1619,6 +1813,124 @@ export function PupilPortal({
     }
   };
 
+  if (!isTeacherPreview && !safetyCheckPassed) {
+    return (
+      <div
+        data-year-theme={yearTheme.dataAttr}
+        data-reading-friendly={accessibilityPrefs.readingFriendly ? 'true' : undefined}
+        data-high-contrast={accessibilityPrefs.highContrast ? 'true' : undefined}
+        data-reduced-motion={accessibilityPrefs.reducedMotion ? 'true' : undefined}
+        data-arabic-glossary={accessibilityPrefs.arabicGlossary ? 'true' : undefined}
+        className="min-h-screen flex flex-col text-ink-primary overflow-x-hidden atelier-canvas"
+      >
+        <a href="#pupil-main-content" className="skip-to-content">
+          Skip to safety check
+        </a>
+        <header className="studio-header !h-14 no-print">
+          <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-3 sm:px-5">
+            <div className="flex items-center gap-2 shrink-0">
+              <SchoolBrandMark
+                compact
+                showTagline={false}
+                subtitle=""
+                emblemOnlyBelowSm
+                href="#/pupil"
+                ariaLabel="MyComputing Safety Check"
+              />
+              <div className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-left">
+                <ProfileAvatar
+                  name={greetingName}
+                  avatarDataUrl={liveStudent.profile?.avatarDataUrl}
+                  avatarPresetId={liveStudent.profile?.avatarPresetId}
+                  size="xs"
+                />
+                <span className="font-display text-xs font-extrabold text-ink-primary truncate max-w-[110px]">
+                  {greetingName}
+                </span>
+                <span className="rounded bg-white dark:bg-slate-900 px-1.5 py-0.5 font-mono text-xs font-bold text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                  {liveStudent.className}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <ColorModeToggle compact />
+              <button
+                type="button"
+                onClick={() => toggleAccessibilityPref('arabicGlossary')}
+                aria-pressed={Boolean(accessibilityPrefs.arabicGlossary)}
+                aria-label={
+                  accessibilityPrefs.arabicGlossary
+                    ? 'Language: Arabic translations enabled — switch to English only'
+                    : 'Language: English — switch to show Arabic translations'
+                }
+                className={`studio-icon-btn studio-btn-sm border ${
+                  accessibilityPrefs.arabicGlossary
+                    ? 'border-strand-programming bg-strand-programming text-white'
+                    : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+                }`}
+              >
+                <Globe className="h-4 w-4 shrink-0" />
+                <span className="hidden sm:inline">
+                  {accessibilityPrefs.arabicGlossary ? 'العربية' : 'EN'}
+                </span>
+              </button>
+              <button
+                type="button"
+                data-custom-sfx="true"
+                onClick={() => {
+                  const nextMuted = magicSoundFx.toggleMuted();
+                  if (!nextMuted) magicSoundFx.playVolumePreview();
+                }}
+                aria-pressed={audioMuted}
+                aria-label={audioMuted ? 'Unmute all sound' : 'Mute all sound'}
+                className={`studio-icon-btn studio-btn-sm border ${
+                  audioMuted
+                    ? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-200'
+                    : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+                }`}
+              >
+                {audioMuted ? (
+                  <VolumeX className="h-4 w-4 shrink-0" />
+                ) : (
+                  <Volume2 className="h-4 w-4 shrink-0" />
+                )}
+              </button>
+              <AudioControlPill compact />
+              <button
+                type="button"
+                onClick={handleFinishAndLock}
+                aria-label="Exit and lock pupil session"
+                className="studio-btn-primary studio-icon-btn studio-btn-sm !px-0 sm:!px-3"
+              >
+                <Lock className="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" />
+                <span className="hidden sm:inline">Exit</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main
+          id="pupil-main-content"
+          className="mx-auto w-full max-w-5xl flex-1 px-3 sm:px-6 py-4 sm:py-6 flex items-start justify-center"
+        >
+          <StudentSafetyCheckGate
+            student={liveStudent}
+            showArabicGlossary={Boolean(accessibilityPrefs.arabicGlossary)}
+            onComplete={handleCompleteSafetyCheck}
+            onSignOut={handleFinishAndLock}
+          />
+        </main>
+
+        <footer className="mt-auto border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/90 px-4 py-2.5 no-print">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <span>{IP_COPYRIGHT.shortNotice}</span>
+          </div>
+        </footer>
+      </div>
+    );
+  }
+
   return (
     <div
       data-year-theme={yearTheme.dataAttr}
@@ -1652,7 +1964,7 @@ export function PupilPortal({
         Skip to my lesson
       </a>
       {/* Clean Single Top Bar: Brand + Student Name | 3 Big Tabs | Help, Theme, Sound, Aa, Exit */}
-      <header className="studio-header no-print">
+      <header className="studio-header !h-14 no-print">
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-3 sm:px-5">
           <div className="flex items-center gap-2 shrink-0">
             <div className="shrink-0">
@@ -1692,9 +2004,15 @@ export function PupilPortal({
 
           <nav
             aria-label="Primary pupil navigation"
-            className="hidden lg:flex items-center gap-1 min-w-0 overflow-x-auto"
+            className="hidden lg:flex items-center justify-center min-w-0 flex-1 max-w-xl"
           >
-            <div role="tablist" aria-label="Pupil hubs" className="flex items-center gap-1">
+            <div
+              role="tablist"
+              aria-label="Pupil hubs"
+              className={`grid w-full gap-1.5 ${
+                primaryHubs.length === 4 ? 'grid-cols-4' : 'grid-cols-3'
+              }`}
+            >
               {primaryHubs.map((hub, hubIdx) => {
                 const Icon = hub.icon;
                 return (
@@ -1722,12 +2040,13 @@ export function PupilPortal({
                       }
                     }}
                     onClick={hub.onClick}
-                    className={`inline-flex studio-btn-sm items-center gap-1 xl:gap-1.5 rounded-xl border-2 px-2.5 xl:px-3 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${
+                    data-custom-sfx="true"
+                    className={`tactile-pill inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-2.5 xl:px-3 text-xs font-extrabold transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/50 ${
                       hub.active ? hub.activeClass : hub.idleClass
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
-                    <span>{hub.label}</span>
+                    <span className="truncate">{hub.label}</span>
                     {hub.id === 'play' && gamesLocked && (
                       <Lock className="h-3 w-3 opacity-70 shrink-0" />
                     )}
@@ -1738,6 +2057,40 @@ export function PupilPortal({
           </nav>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {/* Silent Need Help hand toggle directly on the pupil toolbar */}
+            {activeLesson && activeLesson.objectives[0] && (
+              <button
+                type="button"
+                aria-pressed={hasToolbarSilentHand}
+                onClick={() => {
+                  const firstObjId = activeLesson.objectives[0].id;
+                  if (hasToolbarSilentHand) {
+                    dataService.clearAllPupilSilentHandsForStudent(liveStudent.code);
+                    magicSoundFx.playToggle(false);
+                  } else {
+                    handleToggleSilentHand(firstObjId, false);
+                    magicSoundFx.playHintShimmer();
+                  }
+                }}
+                title={
+                  hasToolbarSilentHand
+                    ? 'Silent hand raised — tap to lower your hand'
+                    : 'Quietly ask your teacher for help'
+                }
+                aria-label={hasToolbarSilentHand ? 'Lower silent help hand' : 'Need Help — raise silent hand'}
+                className={`inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border px-2.5 sm:px-3 text-xs font-extrabold transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-media/50 ${
+                  hasToolbarSilentHand
+                    ? 'border-rose-700 bg-strand-media text-white shadow-sm'
+                    : 'border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100 dark:border-rose-700/80 dark:bg-rose-950/65 dark:text-rose-100 dark:hover:bg-rose-900/70'
+                }`}
+              >
+                <Hand className="h-4 w-4 shrink-0" />
+                <span className="hidden lg:inline">
+                  {hasToolbarSilentHand ? 'Hand Raised' : 'Need Help'}
+                </span>
+              </button>
+            )}
+
             {/* Unified Help, Notices & Teacher Message button */}
             <button
               type="button"
@@ -1745,7 +2098,7 @@ export function PupilPortal({
               className={`relative studio-icon-btn studio-btn-sm border ${
                 activeTab === 'help'
                   ? 'border-strand-programming bg-strand-programming text-white'
-                  : 'border-slate-300 bg-white text-slate-800 hover:border-strand-programming'
+                  : 'border-slate-300 bg-white text-slate-800 hover:border-strand-programming dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
               }`}
               title="Help, Notices & Message Teacher"
               aria-label="Help, Notices and Message Teacher"
@@ -1760,6 +2113,57 @@ export function PupilPortal({
             </button>
 
             <ColorModeToggle compact />
+
+            {/* Language Selector Icon (English default; Arabic translations shown only when selected) */}
+            <button
+              type="button"
+              onClick={() => toggleAccessibilityPref('arabicGlossary')}
+              aria-pressed={Boolean(accessibilityPrefs.arabicGlossary)}
+              aria-label={
+                accessibilityPrefs.arabicGlossary
+                  ? 'Language: Arabic translations enabled — switch to English only'
+                  : 'Language: English — switch to show Arabic translations'
+              }
+              title={
+                accessibilityPrefs.arabicGlossary
+                  ? 'Arabic translations ON — click for English only'
+                  : 'Language: English — click to show Arabic translations'
+              }
+              className={`studio-icon-btn studio-btn-sm border ${
+                accessibilityPrefs.arabicGlossary
+                  ? 'border-strand-programming bg-strand-programming text-white'
+                  : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+              }`}
+            >
+              <Globe className="h-4 w-4 shrink-0" />
+              <span className="hidden 2xl:inline">
+                {accessibilityPrefs.arabicGlossary ? 'العربية' : 'EN'}
+              </span>
+            </button>
+
+            {/* 1-Tap Global Audio Mute Toggle */}
+            <button
+              type="button"
+              data-custom-sfx="true"
+              onClick={() => {
+                const nextMuted = magicSoundFx.toggleMuted();
+                if (!nextMuted) magicSoundFx.playVolumePreview();
+              }}
+              aria-pressed={audioMuted}
+              aria-label={audioMuted ? 'Unmute all sound' : 'Mute all sound'}
+              title={audioMuted ? 'Muted — tap to turn sound on' : 'Sound on — tap to mute'}
+              className={`studio-icon-btn studio-btn-sm border ${
+                audioMuted
+                  ? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-200'
+                  : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+              }`}
+            >
+              {audioMuted ? (
+                <VolumeX className="h-4 w-4 shrink-0" />
+              ) : (
+                <Volume2 className="h-4 w-4 shrink-0" />
+              )}
+            </button>
 
             {/* Sound & Volume Controls (Enable/Disable, Mute, Volume +/- & Slider) */}
             <AudioControlPill compact />
@@ -1783,8 +2187,8 @@ export function PupilPortal({
                 title="Reading & Support (Aa)"
                 className={`relative studio-icon-btn studio-btn-sm border ${
                   activeAccessibilityCount > 0 || showAccessibilityMenu
-                    ? 'border-strand-systems bg-blue-50 text-strand-systems-deep'
-                    : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems'
+                    ? 'border-strand-systems bg-blue-50 text-strand-systems-deep dark:border-blue-400 dark:bg-blue-950/90 dark:text-blue-200'
+                    : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
                 }`}
               >
                 <span>Aa</span>
@@ -1819,7 +2223,7 @@ export function PupilPortal({
                           animate={{ opacity: 1, scale: 1, y: 0 }}
                           exit={{ opacity: 0, scale: 0.97, y: -6 }}
                           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                          className="liquid-glass-pro max-h-[calc(100dvh-24px)] overflow-y-auto rounded-2xl border-2 border-strand-systems/35 bg-white/95 p-3.5 shadow-[0_24px_60px_rgba(15,23,42,0.28)] space-y-2"
+                          className="liquid-glass-pro max-h-[calc(100dvh-24px)] overflow-y-auto rounded-2xl border-2 border-strand-systems/35 bg-white/95 dark:bg-slate-900/95 dark:border-blue-500/40 p-3.5 shadow-[0_24px_60px_rgba(15,23,42,0.28)] space-y-2"
                         >
                           <div className="relative z-10 flex items-center justify-between">
                             <span className="font-display text-xs font-extrabold text-ink-primary">
@@ -1831,10 +2235,10 @@ export function PupilPortal({
                                 magicSoundFx.playHoloCollapse();
                                 setShowAccessibilityMenu(false);
                               }}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/80 bg-white/75 text-slate-500 hover:bg-white"
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/75 dark:bg-slate-800 text-slate-600 dark:text-slate-200 hover:bg-white"
                               aria-label="Close accessibility menu"
                             >
-                              <X className="h-3.5 w-3.5" />
+                              <X className="h-4 w-4" />
                             </button>
                           </div>
 
@@ -1849,8 +2253,8 @@ export function PupilPortal({
                                 },
                                 {
                                   key: 'arabicGlossary' as const,
-                                  label: 'Arabic Help (العربية)',
-                                  desc: 'Show Arabic word meanings',
+                                  label: 'Arabic Help',
+                                  desc: 'Show Arabic word translations',
                                 },
                                 {
                                   key: 'calmFocusMode' as const,
@@ -1867,17 +2271,17 @@ export function PupilPortal({
                                   onClick={() => toggleAccessibilityPref(opt.key)}
                                   className={`flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
                                     enabled
-                                      ? 'border-strand-programming bg-emerald-50/90 text-emerald-950'
-                                      : 'border-slate-200/80 bg-white/70 text-slate-800 hover:bg-white/95'
+                                      ? 'border-strand-programming bg-emerald-50/90 text-emerald-950 dark:border-emerald-500 dark:bg-emerald-950/75 dark:text-emerald-100'
+                                      : 'border-slate-200/80 bg-white/70 text-slate-800 hover:bg-white/95 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:bg-slate-800'
                                   }`}
                                 >
                                   <div className="min-w-0">
                                     <div className="text-xs font-extrabold leading-tight">{opt.label}</div>
-                                    <div className="text-xs text-slate-500">{opt.desc}</div>
+                                    <div className="text-xs text-slate-500 dark:text-slate-300">{opt.desc}</div>
                                   </div>
                                   <span
                                     className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-extrabold shrink-0 ${
-                                      enabled ? 'bg-strand-programming text-white' : 'bg-slate-200 text-slate-600'
+                                      enabled ? 'bg-strand-programming text-white' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
                                     }`}
                                   >
                                     {enabled ? 'ON' : 'OFF'}
@@ -1898,14 +2302,14 @@ export function PupilPortal({
                               })
                             }
                             aria-expanded={showMoreAa}
-                            className="relative z-10 flex w-full items-center justify-between rounded-xl border border-slate-200/80 bg-white/75 px-3 py-2 text-xs font-extrabold text-strand-systems hover:bg-white"
+                            className="relative z-10 flex w-full items-center justify-between rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/75 dark:bg-slate-800/85 px-3 py-2 text-xs font-extrabold text-strand-systems dark:text-blue-300 hover:bg-white dark:hover:bg-slate-800"
                           >
                             <span>More reading options</span>
                             <PrismExpandOrb open={showMoreAa} accent="cobalt" size="sm" />
                           </button>
 
                           <PrismCollapseBody open={showMoreAa} className="relative z-10 space-y-2 pt-1">
-                            <div className="rounded-xl border border-slate-200/80 bg-white/70 p-2.5 space-y-1.5">
+                            <div className="rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/70 dark:bg-slate-800/75 p-2.5 space-y-1.5">
                               <div className="text-xs font-extrabold text-slate-800">
                                 Page Colour Tint
                               </div>
@@ -1924,7 +2328,7 @@ export function PupilPortal({
                                       key={tint.id}
                                       type="button"
                                       onClick={() => updateAccessibilityPrefs({ readingOverlay: tint.id })}
-                                      className={`min-h-[36px] whitespace-nowrap rounded-lg border px-2 py-1 text-xs font-extrabold transition-all ${tint.swatch} ${
+                                      className={`min-h-[44px] whitespace-nowrap rounded-lg border px-2 py-1 text-xs font-extrabold transition-all ${tint.swatch} ${
                                         active
                                           ? 'border-strand-systems ring-2 ring-strand-systems/30 text-strand-systems-deep'
                                           : 'border-slate-300 text-slate-700'
@@ -1937,8 +2341,8 @@ export function PupilPortal({
                               </div>
                             </div>
 
-                            <div className="rounded-xl border border-slate-200/80 bg-white/70 p-2.5 space-y-1.5">
-                              <div className="text-xs font-extrabold text-slate-800">
+                            <div className="rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/70 dark:bg-slate-800/75 p-2.5 space-y-1.5">
+                              <div className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
                                 Voice Reading Speed (TTS)
                               </div>
                               <div className="grid grid-cols-3 gap-1.5">
@@ -1955,10 +2359,10 @@ export function PupilPortal({
                                       key={opt.rate}
                                       type="button"
                                       onClick={() => updateAccessibilityPrefs({ speechRate: opt.rate })}
-                                      className={`min-h-[36px] whitespace-nowrap rounded-lg border px-1.5 py-1 text-xs font-extrabold transition-all ${
+                                      className={`min-h-[44px] whitespace-nowrap rounded-lg border px-1.5 py-1 text-xs font-extrabold transition-all ${
                                         active
-                                          ? 'border-strand-systems bg-strand-systems-tint text-strand-systems-deep ring-2 ring-strand-systems/25'
-                                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                                          ? 'border-strand-systems bg-strand-systems-tint text-strand-systems-deep dark:border-blue-400 dark:bg-blue-950/80 dark:text-blue-200 ring-2 ring-strand-systems/25'
+                                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                                       }`}
                                     >
                                       {opt.label}
@@ -1998,19 +2402,19 @@ export function PupilPortal({
                                   key={opt.key}
                                   type="button"
                                   onClick={() => toggleAccessibilityPref(opt.key)}
-                                  className={`flex w-full min-h-[42px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
+                                  className={`flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
                                     enabled
-                                      ? 'border-strand-programming bg-emerald-50/90 text-emerald-950'
-                                      : 'border-slate-200/80 bg-white/70 text-slate-800 hover:bg-white/95'
+                                      ? 'border-strand-programming bg-emerald-50/90 text-emerald-950 dark:border-emerald-500 dark:bg-emerald-950/75 dark:text-emerald-100'
+                                      : 'border-slate-200/80 bg-white/70 text-slate-800 hover:bg-white/95 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:bg-slate-800'
                                   }`}
                                 >
                                   <div className="min-w-0">
                                     <div className="text-xs font-extrabold leading-tight">{opt.label}</div>
-                                    <div className="text-xs text-slate-500">{opt.desc}</div>
+                                    <div className="text-xs text-slate-500 dark:text-slate-300">{opt.desc}</div>
                                   </div>
                                   <span
                                     className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-extrabold shrink-0 ${
-                                      enabled ? 'bg-strand-programming text-white' : 'bg-slate-200 text-slate-600'
+                                      enabled ? 'bg-strand-programming text-white' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
                                     }`}
                                   >
                                     {enabled ? 'ON' : 'OFF'}
@@ -2091,6 +2495,74 @@ export function PupilPortal({
           </p>
         </div>
       )}
+      {visibleLiveNudge && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="no-print px-3 sm:px-6 pt-2"
+        >
+          <div className="liquid-glass-card mx-auto flex max-w-4xl items-center justify-between gap-3 rounded-2xl border-2 border-amber-500/80 dark:border-amber-400/70 bg-amber-50/90 dark:bg-slate-900/90 px-4 py-2.5 text-slate-900 dark:text-amber-50 shadow-md">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-slate-950 shadow-xs">
+                <Bell className="h-4 w-4" />
+              </span>
+              <p className="font-display text-xs sm:text-sm font-extrabold leading-snug">
+                <span className="text-amber-900 dark:text-amber-300">{teacherName}:</span>{' '}
+                {visibleLiveNudge.message}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDismissedNudgeId(visibleLiveNudge.id)}
+              aria-label="Dismiss teacher reminder"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-amber-400/70 dark:border-amber-500/50 bg-white/80 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 hover:bg-amber-100 dark:hover:bg-slate-700 transition-colors"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+      {visibleLiveStarAward && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="no-print relative px-3 sm:px-6 pt-2"
+        >
+          <div className="liquid-glass-card relative mx-auto flex max-w-4xl items-center justify-between gap-3 overflow-hidden rounded-2xl border-2 border-emerald-500/80 dark:border-emerald-400/75 bg-emerald-50/90 dark:bg-slate-900/90 px-4 py-2.5 text-slate-900 dark:text-emerald-50 shadow-md">
+            <CelebrationBurst triggerKey={starConfettiKey} particleCount={18} />
+            <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
+                <Star className="h-4 w-4" />
+              </span>
+              <p className="font-display text-xs sm:text-sm font-extrabold leading-snug">
+                <span className="text-emerald-900 dark:text-emerald-300">
+                  +{visibleLiveStarAward.xpDelta} XP Star Award
+                </span>{' '}
+                ({visibleLiveStarAward.newTotalXp} XP total) — {visibleLiveStarAward.reason}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDismissedStarAwardId(visibleLiveStarAward.id)}
+              aria-label="Dismiss star award notification"
+              className="relative z-10 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-emerald-400/70 dark:border-emerald-500/50 bg-white/80 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 hover:bg-emerald-100 dark:hover:bg-slate-700 transition-colors"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+      {activePushedFocusSignal?.mode === 'wrap-up' && (
+        <div
+          role="status"
+          aria-live="assertive"
+          className="no-print border-b-2 border-amber-700 bg-amber-500 px-4 py-2.5 text-center text-slate-950 shadow-sm"
+        >
+          <p className="mx-auto flex max-w-6xl items-center justify-center gap-2 font-display text-sm font-extrabold tracking-wide">
+            Final 3 Minutes — Wrap-Up! Finish your Quick Check &amp; Traffic Light before signing out
+          </p>
+        </div>
+      )}
 
       {/* Synced Live Virtual Classroom Bar (appears ONLY when teacher goes live) */}
       <PupilVirtualClassroomBar
@@ -2126,10 +2598,22 @@ export function PupilPortal({
       {/* Main Content Container (Mobile 3-Hub Navigation sits in thumb-friendly bottom dock) */}
       <main
         id="pupil-main-content"
-        className={`mx-auto w-full max-w-5xl flex-1 px-3 sm:px-6 pt-4 ${
-          isModern ? 'pb-24 lg:pb-8' : 'pb-6'
+        className={`mx-auto w-full max-w-5xl flex-1 px-3 sm:px-6 pt-3 ${
+          isModern ? 'pb-32 lg:pb-16' : 'pb-12'
         }`}
       >
+        {/* Shared ICT Lab Safety Banner + 15-Minute Auto-Signout Countdown */}
+        {!isHomeMode && !accessibilityPrefs.extraTimeNoPressure && (
+          <SharedLabSafetyBanner
+            onExpire={() =>
+              onLockLogout(
+                'Your session locked automatically after 15 minutes of inactivity to protect your work.'
+              )
+            }
+            onSignOutNow={handleFinishAndLock}
+          />
+        )}
+
         {/* Compact After-School Home Mode Banner & Blocking E-Safety Pledge */}
         {isHomeMode && (
           <HomeModePanel
@@ -2202,7 +2686,7 @@ export function PupilPortal({
         {lowerKs2FocusMode && showMoreToolsDrawer && (
           <section
             aria-label="More Computing Tools"
-            className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3 no-print"
+            className="mb-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm space-y-3 no-print"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -2217,14 +2701,14 @@ export function PupilPortal({
                 <button
                   type="button"
                   onClick={toggleLowerKs2FocusMode}
-                  className="studio-btn-secondary text-xs px-3 py-1.5 whitespace-nowrap"
+                  className="studio-btn-secondary min-h-[44px] text-xs px-3.5 py-2 whitespace-nowrap"
                 >
                   Switch to All Tools
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowMoreToolsDrawer(false)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-200 hover:bg-slate-100"
                   aria-label="Close More Tools"
                 >
                   <X className="h-4 w-4" />
@@ -2264,8 +2748,8 @@ export function PupilPortal({
           </section>
         )}
 
-        {/* Interactive Quick Section Launcher Buttons: Symmetrical 2x3 / 3x2 / 6x1 grid */}
-        {!accessibilityPrefs.calmFocusMode && (
+        {/* Interactive Quick Section Launcher Buttons (shown in secondary hubs so Today's Lesson stays zero-clutter) */}
+        {!accessibilityPrefs.calmFocusMode && activeTab !== 'pack' && (
           <nav
             aria-label="Quick student sections"
             className="mb-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 w-full no-print"
@@ -2277,7 +2761,7 @@ export function PupilPortal({
                   label: "Today's Lesson",
                   hint: activeLesson ? `Lesson ${activeLesson.lessonNumber}` : 'Steps',
                   icon: BookOpen,
-                  active: activeTab === 'pack',
+                  active: false,
                   activeCls: 'border-strand-systems bg-strand-systems text-white dark:border-blue-500 dark:bg-blue-600 dark:text-white shadow-sm',
                   iconBg: 'bg-strand-systems-tint text-strand-systems',
                 },
@@ -2306,7 +2790,7 @@ export function PupilPortal({
                   icon: Palette,
                   active: activeTab === 'studio' || activeTab === 'scratch',
                   activeCls: 'border-strand-systems-deep bg-strand-systems-deep text-white dark:border-blue-500 dark:bg-blue-700 dark:text-white shadow-sm',
-                  iconBg: 'bg-blue-50 text-strand-systems-deep',
+                  iconBg: 'bg-blue-50 text-strand-systems-deep dark:bg-blue-950/80 dark:text-blue-300',
                 },
                 {
                   id: 'journey' as const,
@@ -2315,7 +2799,7 @@ export function PupilPortal({
                   icon: Compass,
                   active: activeTab === 'journey',
                   activeCls: 'border-strand-media bg-strand-media text-white shadow-sm',
-                  iconBg: 'bg-strand-media-tint text-strand-media-deep',
+                  iconBg: 'bg-strand-media-tint text-strand-media-deep dark:bg-rose-950/80 dark:text-rose-200',
                 },
                 {
                   id: 'gallery' as const,
@@ -2324,7 +2808,7 @@ export function PupilPortal({
                   icon: Trophy,
                   active: isRewardsHub,
                   activeCls: 'border-strand-data bg-strand-data text-slate-950 shadow-sm',
-                  iconBg: 'bg-amber-50 text-amber-800',
+                  iconBg: 'bg-amber-50 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300',
                 },
               ] as const
             ).map((sec) => {
@@ -2333,12 +2817,16 @@ export function PupilPortal({
                 <button
                   key={sec.id}
                   type="button"
-                  onClick={() => openSecondaryTab(sec.id)}
+                  data-custom-sfx="true"
+                  onClick={() => {
+                    magicSoundFx.playTabSwitch();
+                    openSecondaryTab(sec.id);
+                  }}
                   aria-pressed={sec.active}
-                  className={`flex min-h-[58px] w-full items-center gap-2.5 rounded-2xl border-2 px-3 py-2.5 text-left transition-all active:scale-[0.97] ${
+                  className={`tactile-pill flex min-h-[58px] w-full items-center gap-2.5 rounded-2xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-3 py-2.5 text-left transition-all duration-150 ${
                     sec.active
                       ? sec.activeCls
-                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems/40'
+                      : 'surface-elevated border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 text-ink-primary hover:border-strand-systems/50'
                   }`}
                 >
                   <span
@@ -2438,7 +2926,7 @@ export function PupilPortal({
                       role="tab"
                       aria-selected={active}
                       onClick={() => openSecondaryTab(sub.id)}
-                      className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
+                      className={`inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
                         active
                           ? 'bg-strand-systems text-white shadow-2xs'
                           : 'text-slate-700 dark:text-slate-200 hover:bg-strand-systems-tint hover:text-strand-systems-deep'
@@ -2509,7 +2997,7 @@ export function PupilPortal({
                       role="tab"
                       aria-selected={active}
                       onClick={() => openSecondaryTab(sub.id)}
-                      className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
+                      className={`inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
                         active
                           ? 'bg-strand-programming text-white shadow-2xs'
                           : 'text-slate-700 dark:text-slate-200 hover:bg-emerald-50 hover:text-strand-programming-deep'
@@ -2576,7 +3064,7 @@ export function PupilPortal({
                       role="tab"
                       aria-selected={active}
                       onClick={() => openSecondaryTab(sub.id)}
-                      className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
+                      className={`inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
                         active
                           ? 'bg-strand-data text-slate-950 shadow-2xs'
                           : 'text-slate-700 dark:text-slate-200 hover:bg-strand-data-tint hover:text-strand-data-deep'
@@ -2606,7 +3094,7 @@ export function PupilPortal({
             <button
               type="button"
               onClick={() => setShowNotificationsModal(true)}
-              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 sm:px-4 text-xs font-extrabold text-slate-800 hover:border-strand-systems hover:bg-blue-50"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 sm:px-4 text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:border-strand-systems hover:bg-blue-50 dark:hover:bg-slate-700"
             >
               <Bell className="h-4 w-4 text-strand-systems shrink-0" />
               <span className="truncate">Teacher Notices</span>
@@ -2677,7 +3165,7 @@ export function PupilPortal({
                   <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
                     Quick Class Exit Ticket · Anonymous
                   </p>
-                  <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-950">
+                  <h2 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">
                     {db.settings.schedule.activeExitPoll.question}
                   </h2>
                 </div>
@@ -2700,7 +3188,7 @@ export function PupilPortal({
                       className={`min-h-[44px] text-left rounded-xl border-2 px-4 py-2 text-xs sm:text-sm font-bold transition-all ${
                         chosen
                           ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
-                          : 'border-slate-300 bg-white text-slate-900 hover:border-blue-500 hover:bg-strand-systems-tint'
+                          : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 hover:border-blue-500 hover:bg-strand-systems-tint dark:hover:bg-slate-700'
                       }`}
                     >
                       {opt}
@@ -2733,28 +3221,28 @@ export function PupilPortal({
           <div className="space-y-5">
             {/* Teacher Forced Focus Lesson Banner */}
             {forcedLesson && forcedLessonObj && (
-              <section className="house-card-blue bg-blue-50/80 px-4 py-3.5 sm:px-5 no-print">
+              <section className="house-card-blue bg-blue-50/80 dark:bg-blue-950/60 px-4 py-3.5 sm:px-5 no-print">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-start gap-2.5">
                     <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-strand-systems text-white">
                       <Pin className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+                      <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-300">
                         Teacher’s Focus Lesson · Open Now
                       </p>
                       <h2 className="font-display text-sm sm:text-base font-extrabold text-ink-primary">
                         Lesson {forcedLessonObj.lessonNumber}: {forcedLessonObj.title}
                       </h2>
                       {forcedLesson.teacherNote && (
-                        <p className="mt-0.5 text-xs font-semibold text-strand-systems-deep">
+                        <p className="mt-0.5 text-xs font-semibold text-strand-systems-deep dark:text-blue-200">
                           Note from your teacher: “{forcedLesson.teacherNote}”
                         </p>
                       )}
                     </div>
                   </div>
                   {forcedLesson.lockedToLesson && (
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-strand-systems/30 bg-white px-2.5 py-1 text-xs font-extrabold text-strand-systems-deep">
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-strand-systems/30 bg-white dark:bg-slate-800 dark:border-blue-700 px-2.5 py-1 text-xs font-extrabold text-strand-systems-deep dark:text-blue-200">
                       <Lock className="h-3 w-3" />
                       Focused on this lesson
                     </span>
@@ -2771,18 +3259,18 @@ export function PupilPortal({
             />
 
             {/* Calm Today's Focus Strip: keeps Lesson Step 1 immediately above the fold while offering 1-tap Homework/Extras & Worry support */}
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-2.5 sm:px-3 sm:py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 no-print">
+            <div className="rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 sm:px-3 sm:py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 no-print">
               <button
                 type="button"
                 onClick={() => setShowTodayExtras((prev) => !prev)}
                 aria-expanded={showTodayExtras}
                 className={`min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center sm:justify-start gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-colors ${
                   showTodayExtras
-                    ? 'border-strand-systems bg-strand-systems-tint text-strand-systems-deep'
-                    : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
+                    ? 'border-strand-systems bg-strand-systems-tint text-strand-systems-deep dark:border-blue-400 dark:bg-blue-950/80 dark:text-blue-200'
+                    : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700'
                 }`}
               >
-                <Sparkles className="h-4 w-4 text-strand-systems shrink-0" />
+                <Sparkles className="h-4 w-4 text-strand-systems dark:text-blue-300 shrink-0" />
                 <span className="truncate">
                   {showTodayExtras ? 'Hide My Extras' : 'Homework, Catch-Up & Extras'}
                 </span>
@@ -2799,7 +3287,7 @@ export function PupilPortal({
             </div>
 
             {showTodayExtras && (
-              <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4 no-print">
+              <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/90 p-3 sm:p-4 no-print">
                 <PupilDigitalLeaderBanner student={liveStudent} />
                 <PupilCatchUpBanner student={liveStudent} />
                 <PupilHomeworkCard student={liveStudent} />
@@ -2891,7 +3379,22 @@ export function PupilPortal({
                       setShowHintDrawer(true);
                     }
                   }}
+                  reducedMotion={accessibilityPrefs.reducedMotion}
+                  showArabicGlossary={Boolean(accessibilityPrefs.arabicGlossary)}
+                  onFinishAndSignOut={handleFinishAndLock}
+                  earlyFinisherChallengeSlot={
+                    activeUnit && activeLesson ? (
+                      <SpacedRetrievalAndParsonsCard
+                        key={`early-${activeUnit.id}-${activeLesson.id}`}
+                        student={liveStudent}
+                        activeUnit={activeUnit}
+                        activeLesson={activeLesson}
+                        restrictToCurrentLesson={restrictToCurrentLesson}
+                      />
+                    ) : undefined
+                  }
                   requestedStep={requestedJourneyStep}
+                  nudgePulseActive={Boolean(visibleLiveNudge)}
                   headerNoticeSlot={
                     <>
                 {/* On-Demand Collapsible Week 1–12 & Past Learning Picker */}
@@ -2936,7 +3439,7 @@ export function PupilPortal({
                         <button
                           type="button"
                           onClick={() => setMissionDrawer(null)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-200 hover:bg-slate-100"
                           aria-label="Close week switcher"
                         >
                           <X className="h-4 w-4" />
@@ -2947,8 +3450,8 @@ export function PupilPortal({
                     {controls.allowPastLearning &&
                       termContext.pastTerms.length > 0 &&
                       (showPastLearning || isViewingPastTerm) && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2">
-                          <span className="text-xs font-bold text-amber-950">Revise an earlier term:</span>
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-950/55 px-3 py-2">
+                          <span className="text-xs font-bold text-amber-950 dark:text-amber-100">Revise an earlier term:</span>
                           <div className="flex flex-wrap items-center gap-1.5">
                             {termContext.pastTerms.map((pastTerm) => {
                               const active = selectedTerm === pastTerm;
@@ -2961,7 +3464,7 @@ export function PupilPortal({
                                   className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors whitespace-nowrap ${
                                     active
                                       ? 'border-amber-900 bg-amber-700 text-white'
-                                      : 'border-amber-300 bg-white text-amber-950 hover:bg-amber-100'
+                                      : 'border-amber-300 dark:border-amber-600 bg-white dark:bg-slate-800 text-amber-950 dark:text-amber-100 hover:bg-amber-100 dark:hover:bg-amber-900/60'
                                   }`}
                                 >
                                   {pastTerm} {unitSpan}
@@ -2978,15 +3481,15 @@ export function PupilPortal({
                           return (
                             <div
                               key={slot.week.id}
-                              className="flex w-[164px] h-[82px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-dashed border-amber-300 bg-amber-50/60 px-3 py-2 text-left"
+                              className="flex w-[164px] h-[82px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-dashed border-amber-300 dark:border-amber-700 bg-amber-50/60 dark:bg-amber-950/50 px-3 py-2 text-left"
                             >
-                              <span className="font-mono text-xs font-bold text-amber-800 truncate">
+                              <span className="font-mono text-xs font-bold text-amber-800 dark:text-amber-300 truncate">
                                 {slot.week.label}
                               </span>
-                              <span className="text-xs font-semibold text-amber-950 truncate">
+                              <span className="text-xs font-semibold text-amber-950 dark:text-amber-100 truncate">
                                 Holiday Break
                               </span>
-                              <span className="font-mono text-xs text-amber-800/80 truncate">
+                              <span className="font-mono text-xs text-amber-800/80 dark:text-amber-200/80 truncate">
                                 {slot.week.dateRangeLabel}
                               </span>
                             </div>
@@ -3122,7 +3625,7 @@ export function PupilPortal({
                             key={aid.id}
                             type="button"
                             onClick={() => handleOpenAssignedAid(aid)}
-                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700"
                           >
                             <BookOpen className="h-3.5 w-3.5" />
                             <span>{aid.aidTitle}</span>
@@ -3145,15 +3648,15 @@ export function PupilPortal({
                   }
                   step2SlidesAndGuideSlot={
                     <div className="space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xs no-print">
-                        <div className="grid grid-cols-2 gap-1.5 w-full sm:w-auto">
+                      <div className="surface-elevated flex flex-wrap items-center justify-between gap-2 rounded-2xl p-2 no-print">
+                        <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
                           <button
                             type="button"
                             onClick={() => setStep2View('slides')}
-                            className={`inline-flex min-h-[40px] items-center justify-center rounded-xl px-4 text-xs font-extrabold transition-colors ${
+                            className={`inline-flex min-h-[48px] items-center justify-center rounded-xl border-2 border-b-4 px-4 text-xs sm:text-sm font-extrabold transition-all duration-150 active:border-b-0 active:translate-y-[3px] ${
                               step2View === 'slides'
-                                ? 'bg-strand-systems text-white shadow-2xs'
-                                : 'bg-slate-50 text-slate-700 hover:bg-blue-50'
+                                ? 'border-strand-systems-deep bg-strand-systems text-white shadow-sm'
+                                : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-100 hover:bg-blue-50 dark:hover:bg-slate-700'
                             }`}
                           >
                             Lesson Slides
@@ -3161,10 +3664,10 @@ export function PupilPortal({
                           <button
                             type="button"
                             onClick={() => setStep2View('guide')}
-                            className={`inline-flex min-h-[40px] items-center justify-center rounded-xl px-4 text-xs font-extrabold transition-colors ${
+                            className={`inline-flex min-h-[48px] items-center justify-center rounded-xl border-2 border-b-4 px-4 text-xs sm:text-sm font-extrabold transition-all duration-150 active:border-b-0 active:translate-y-[3px] ${
                               step2View === 'guide'
-                                ? 'bg-strand-programming text-white shadow-2xs'
-                                : 'bg-slate-50 text-slate-700 hover:bg-emerald-50'
+                                ? 'border-strand-programming-deep bg-strand-programming text-white shadow-sm'
+                                : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-100 hover:bg-emerald-50 dark:hover:bg-slate-700'
                             }`}
                           >
                             Step-by-Step Checklist
@@ -3215,6 +3718,7 @@ export function PupilPortal({
                           dateRangeLabel={activeSlot?.week.dateRangeLabel}
                           requestedCategory={requestedPackCategory}
                           reducedMotion={accessibilityPrefs.reducedMotion}
+                          showArabicGlossary={Boolean(accessibilityPrefs.arabicGlossary)}
                           maxResources={controls.maxPupilResources}
                           sequencedMode="learn-steps"
                           onStartCheckIn={() => {
@@ -3277,6 +3781,7 @@ export function PupilPortal({
                         dateRangeLabel={activeSlot?.week.dateRangeLabel}
                         requestedCategory={requestedPackCategory}
                         reducedMotion={accessibilityPrefs.reducedMotion}
+                        showArabicGlossary={Boolean(accessibilityPrefs.arabicGlossary)}
                         maxResources={controls.maxPupilResources}
                         sequencedMode="practical-lab"
                         onStartCheckIn={() => {
@@ -3316,7 +3821,7 @@ export function PupilPortal({
                                   href={safeHref}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="group flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white/85 p-3 hover:border-strand-programming hover:bg-emerald-50/40 transition-colors"
+                                  className="group flex items-start justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/85 dark:bg-slate-900/90 p-3 hover:border-strand-programming hover:bg-emerald-50/40 dark:hover:bg-emerald-950/40 transition-colors"
                                 >
                                   <div className="min-w-0">
                                     <p className="text-sm font-extrabold text-ink-primary group-hover:text-strand-programming truncate">
@@ -3354,17 +3859,17 @@ export function PupilPortal({
                   step4ConfidenceSlot={
                     <div className="space-y-5">
                     {/* Step 4: RAG Self-Assessment */}
-                    <section ref={ragGoalsRef} className="scroll-mt-24 studio-card lesson-frame-cobalt p-6 sm:p-7">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-4">
+                    <section ref={ragGoalsRef} className="scroll-mt-24 surface-elevated lesson-frame-cobalt p-6 sm:p-7">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 dark:border-slate-700 pb-4">
                         <div>
-                          <h2 className="font-display text-lg font-bold text-slate-900">
+                          <h2 className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                             Step 4 — How confident do you feel?
                           </h2>
-                          <p className="mt-0.5 text-sm leading-relaxed text-slate-600">
+                          <p className="mt-0.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                             Rate all {totalObjectivesCount} “I can…” statements honestly to unlock Step 5’s Knowledge Check.
                           </p>
                         </div>
-                        <span className="font-mono text-xs font-semibold text-slate-500 tabular-nums">
+                        <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-300 tabular-nums">
                           {ratedObjectivesCount} / {totalObjectivesCount} rated
                         </span>
                       </div>
@@ -3495,10 +4000,10 @@ export function PupilPortal({
                                   <button
                                     type="button"
                                     onClick={() => handleToggleSilentHand(objective.id, needsHelp)}
-                                    className={`rounded-xl px-4 py-2 text-xs font-semibold transition-all duration-150 active:scale-95 whitespace-nowrap shrink-0 ${
+                                    className={`inline-flex min-h-[44px] items-center justify-center rounded-xl border-2 border-b-4 px-4 py-2 text-xs font-extrabold transition-all duration-150 active:border-b-0 active:translate-y-[3px] whitespace-nowrap shrink-0 ${
                                       needsHelp
-                                        ? 'border border-red-300 bg-white text-strand-media-deep hover:bg-strand-media-tint'
-                                        : 'bg-strand-media text-white hover:bg-strand-media shadow-xs'
+                                        ? 'border-red-300 bg-white text-strand-media-deep hover:bg-strand-media-tint'
+                                        : 'border-rose-900 bg-strand-media text-white shadow-sm'
                                     }`}
                                   >
                                     {needsHelp ? 'Lower Silent Hand' : 'Raise Silent Hand'}
@@ -3551,17 +4056,17 @@ export function PupilPortal({
                           existingScore={activeLessonScore}
                         />
                       ) : (
-                        <div className="studio-card lesson-frame-emerald p-8 text-center">
-                          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+                        <div className="surface-elevated lesson-frame-emerald p-8 text-center">
+                          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                             <Lock className="h-5 w-5" />
                           </div>
-                          <h3 className="mt-4 font-display text-lg font-bold text-slate-900">
+                          <h3 className="mt-4 font-display text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
                             Step 5 — Lesson Knowledge Check
                           </h3>
-                          <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-slate-600">
+                          <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                             Rate all {totalObjectivesCount} “I can…” statements in Step 4 to unlock this lesson’s quiz check ({ratedObjectivesCount} of {totalObjectivesCount} complete).
                           </p>
-                          <div className="mx-auto mt-4 h-2.5 w-60 overflow-hidden rounded-full bg-slate-100">
+                          <div className="mx-auto mt-4 h-2.5 w-60 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                             <div
                               className="h-full rounded-full bg-strand-systems transition-all duration-200"
                               style={{
@@ -3635,7 +4140,7 @@ export function PupilPortal({
                                 className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
                                   selected
                                     ? 'border-strand-programming bg-strand-programming text-white shadow-xs'
-                                    : 'border-amber-300 bg-amber-50/70 text-amber-950 hover:bg-amber-100'
+                                    : 'border-amber-300 dark:border-amber-600 bg-amber-50/70 dark:bg-amber-950/60 text-amber-950 dark:text-amber-100 hover:bg-amber-100 dark:hover:bg-amber-900/70'
                                 }`}
                               >
                                 {chipText}
@@ -3755,7 +4260,7 @@ export function PupilPortal({
             {/* Pro-Social Collaborative Class Computing Goal (Zero Individual Leaderboard) */}
             <section
               aria-label={`Class ${classGoalSummary.className} Collaborative Computing Goal`}
-              className="studio-card p-5 space-y-3 border-2 border-strand-programming/25 bg-gradient-to-br from-white via-white to-strand-programming-tint/50"
+              className="studio-card p-5 space-y-3 border-2 border-strand-programming/25 bg-gradient-to-br from-white via-white to-strand-programming-tint/50 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/45"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -4081,14 +4586,14 @@ export function PupilPortal({
         </Suspense>
       )}
 
-      <footer className="mt-auto border-t border-slate-200/80 bg-white/80 px-4 py-2.5 pb-24 lg:pb-2.5 no-print">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-500">
+      <footer className="mt-auto border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/90 px-4 py-2.5 pb-32 pr-28 sm:pr-32 lg:pb-4 lg:pr-32 no-print">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-500 dark:text-slate-300">
           <span>{IP_COPYRIGHT.shortNotice}</span>
           {!isHomeMode && !accessibilityPrefs.extraTimeNoPressure && (
             <AutoLockCountdown
               onExpire={() =>
                 onLockLogout(
-                  'Your session locked automatically after 10 minutes of inactivity to protect your work.'
+                  'Your session locked automatically after 15 minutes of inactivity to protect your work.'
                 )
               }
             />
@@ -4136,10 +4641,11 @@ export function PupilPortal({
                     }
                   }}
                   onClick={hub.onClick}
-                  className={`flex min-h-[50px] w-full flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-1.5 sm:px-2 text-xs font-extrabold transition-all whitespace-nowrap ${
+                  data-custom-sfx="true"
+                  className={`tactile-pill flex min-h-[50px] w-full flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-1.5 sm:px-2 text-xs font-extrabold transition-all duration-150 whitespace-nowrap ${
                     hub.active
-                      ? 'bg-strand-systems text-white shadow-sm'
-                      : 'text-slate-700 hover:bg-white/70'
+                      ? 'border-strand-systems-deep border-b-blue-950 bg-strand-systems text-white shadow-sm'
+                      : 'border-transparent border-b-slate-300/80 dark:border-b-slate-800 text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-slate-800/80'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
@@ -4157,7 +4663,7 @@ export function PupilPortal({
       ) : (
         <nav
           aria-label="Pupil portal sections"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md px-2.5 py-2 pb-safe shadow-[0_-4px_20px_rgba(15,23,42,0.08)] no-print"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-2.5 py-2 pb-safe shadow-[0_-4px_20px_rgba(15,23,42,0.08)] no-print"
         >
           <div
             role="tablist"
@@ -4193,7 +4699,8 @@ export function PupilPortal({
                     }
                   }}
                   onClick={hub.onClick}
-                  className={`flex min-h-[50px] w-full flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-xl border-2 px-1.5 sm:px-2 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                  data-custom-sfx="true"
+                  className={`tactile-pill flex min-h-[50px] w-full flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-1.5 sm:px-2 text-xs font-extrabold transition-all duration-150 whitespace-nowrap ${
                     hub.active ? hub.activeClass : hub.idleClass
                   }`}
                 >

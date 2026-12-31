@@ -23,6 +23,7 @@ import {
 import { isScratchUnit } from '../../data/scratchVisualLibrary';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Lesson, Student, Unit } from '../../types/afl';
+import { magicSoundFx } from '../../utils/magicSoundFx';
 import { printDomElement } from '../../utils/printHelper';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { toSafeResourceHref } from '../../utils/urlSafety';
@@ -58,12 +59,20 @@ interface HomeLearningPackViewProps {
   dateRangeLabel?: string;
   requestedCategory?: { category: PackCategory; nonce: number } | null;
   reducedMotion?: boolean;
+  showArabicGlossary?: boolean;
   maxResources?: number | null;
   sequencedMode?: 'learn-steps' | 'practical-lab';
   onStartCheckIn: () => void;
   onOpenScratchGuide?: () => void;
   onOpenToolsGuide?: () => void;
 }
+
+const SCRATCH_STEP_CALLOUTS = [
+  { cls: 'scratch-callout-events', badge: 'EVENTS', badgeBg: 'bg-strand-programming text-white' },
+  { cls: 'scratch-callout-motion', badge: 'MOTION', badgeBg: 'bg-strand-systems text-white' },
+  { cls: 'scratch-callout-control', badge: 'CONTROL', badgeBg: 'bg-strand-data text-slate-950' },
+  { cls: 'scratch-callout-sensing', badge: 'SENSING', badgeBg: 'bg-strand-systems-deep text-white' },
+] as const;
 
 function loadCheckedStepsMap(
   studentCode: string | undefined,
@@ -88,6 +97,7 @@ export function HomeLearningPackView({
   dateRangeLabel,
   requestedCategory,
   reducedMotion = false,
+  showArabicGlossary = false,
   maxResources = null,
   sequencedMode,
   onStartCheckIn,
@@ -105,6 +115,7 @@ export function HomeLearningPackView({
   const [selectedTier, setSelectedTier] = useState<'support' | 'core' | 'stretch'>('core');
   const [showBlueprint, setShowBlueprint] = useState(true);
   const [openHelpDrawer, setOpenHelpDrawer] = useState<'example' | 'fixes' | 'links' | null>(null);
+  const [exceedingOpen, setExceedingOpen] = useState(false);
   const packRef = useRef<HTMLDivElement | null>(null);
   const pack = lesson.homePack;
   const scratchLesson = isScratchUnit(unit);
@@ -114,6 +125,7 @@ export function HomeLearningPackView({
     setSelectedTier('core');
     setShowBlueprint(true);
     setOpenHelpDrawer(null);
+    setExceedingOpen(false);
     setCheckedSteps(loadCheckedStepsMap(studentCode, lesson.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lesson.id, studentCode]);
@@ -217,7 +229,7 @@ export function HomeLearningPackView({
                 key={tab.id}
                 type="button"
                 onClick={() => handleSelectCategory(tab.id)}
-                className={`inline-flex min-h-[44px] sm:min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                   active
                     ? 'bg-strand-systems text-white shadow-xs'
                     : 'bg-canvas text-slate-700 hover:bg-strand-systems-tint hover:text-strand-systems-deep'
@@ -235,7 +247,7 @@ export function HomeLearningPackView({
           onClick={handlePrintCard}
           title="Print Study Card"
           aria-label="Print Study Card"
-          className="inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-strand-systems hover:text-strand-systems shrink-0"
+          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-strand-systems hover:text-strand-systems shrink-0"
         >
           <Printer className="h-3.5 w-3.5 text-strand-systems" />
           <span className="hidden md:inline">Print</span>
@@ -310,7 +322,7 @@ export function HomeLearningPackView({
                 <button
                   type="button"
                   onClick={() => setShowBlueprint((prev) => !prev)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 bg-canvas px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-strand-systems hover:text-strand-systems"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-canvas px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-strand-systems hover:text-strand-systems"
                 >
                   <Sparkles className="h-3.5 w-3.5 text-strand-systems" />
                   {showBlueprint ? 'Hide Unit Diagram Blueprint' : 'View Unit Diagram Blueprint'}
@@ -340,22 +352,23 @@ export function HomeLearningPackView({
                 mode="compact"
                 pupilOnly
                 reducedMotion={reducedMotion}
+                showArabicGlossary={showArabicGlossary}
               />
             </div>
           )}
 
-          {/* Step-by-Step Guide RIGHT AT THE TOP */}
-          <section className="studio-card lesson-frame-emerald p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          {/* Step-by-Step Guide RIGHT AT THE TOP (Scratch-style colour-coded instruction callouts) */}
+          <section className="studio-card surface-elevated lesson-frame-emerald p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-3">
               <div>
-                <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900">
+                <h2 className="font-display text-base sm:text-lg font-extrabold tracking-tight text-ink-primary">
                   Step-by-Step Guide (Follow Along!)
                 </h2>
-                <p className="text-xs text-slate-600">
-                  Tick each step as you try it—ticks save automatically.
+                <p className="text-xs sm:text-sm text-ink-secondary">
+                  Tick each colour-coded Computing block as you try it—ticks save automatically.
                 </p>
               </div>
-              <span className="no-print rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-xs font-extrabold text-emerald-900 tabular-nums">
+              <span className="no-print rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 font-mono text-xs font-extrabold text-emerald-900 dark:text-emerald-200 tabular-nums">
                 {completedCount} / {pack.stepByStep.length} ticked
               </span>
             </div>
@@ -363,13 +376,14 @@ export function HomeLearningPackView({
             <ol className="mt-3.5 space-y-2.5">
               {pack.stepByStep.map((step, idx) => {
                 const done = Boolean(checkedSteps[idx]);
+                const callout = SCRATCH_STEP_CALLOUTS[idx % SCRATCH_STEP_CALLOUTS.length];
                 return (
                   <li key={idx}>
                     <div
-                      className={`flex items-start justify-between gap-2.5 rounded-xl border-2 p-3 sm:p-3.5 transition-colors ${
+                      className={`flex items-start justify-between gap-2.5 rounded-xl border p-3 sm:p-3.5 transition-all ${
                         done
-                          ? 'border-emerald-400 bg-emerald-50/70'
-                          : 'border-slate-200 bg-canvas/70 hover:border-strand-systems hover:bg-white'
+                          ? 'border-emerald-400 bg-emerald-50/75 dark:bg-emerald-950/35'
+                          : `border-slate-200 dark:border-slate-700 ${callout.cls} hover:border-strand-systems`
                       }`}
                     >
                       <button
@@ -386,17 +400,24 @@ export function HomeLearningPackView({
                         >
                           {done ? <CheckCircle2 className="h-4 w-4" /> : idx + 1}
                         </span>
-                        <span
-                          className={`text-sm sm:text-[15px] leading-relaxed ${
-                            done ? 'text-emerald-950 font-semibold' : 'text-slate-800'
-                          }`}
-                        >
-                          {step}
-                        </span>
+                        <div className="min-w-0 space-y-1">
+                          <span
+                            className={`inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider ${callout.badgeBg}`}
+                          >
+                            {callout.badge} · Block {idx + 1}
+                          </span>
+                          <span
+                            className={`block text-sm sm:text-base leading-relaxed ${
+                              done ? 'text-emerald-950 dark:text-emerald-100 font-semibold' : 'text-ink-primary'
+                            }`}
+                          >
+                            {step}
+                          </span>
+                        </div>
                       </button>
                       <SpeechButton
                         text={`Step ${idx + 1}. ${step}`}
-                        label={`Read step ${idx + 1} aloud`}
+                        label="Read to Me"
                       />
                     </div>
                   </li>
@@ -512,20 +533,20 @@ export function HomeLearningPackView({
           </section>
           )}
 
-          <section className="studio-card lesson-frame-cobalt p-5 flex flex-col justify-between gap-4">
+          <section className="studio-card surface-elevated lesson-frame-cobalt p-5 sm:p-6 flex flex-col justify-between gap-4">
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-strand-systems-deep">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-strand-systems-deep dark:text-blue-300">
                     <Home className="h-4 w-4" />
                     <span>Your Practical Task · {unit.yearGroup}</span>
                   </div>
-                  <h2 className="mt-1 font-display text-lg font-bold text-slate-900">
+                  <h2 className="mt-1 font-display text-lg sm:text-xl font-extrabold tracking-tight text-ink-primary">
                     {pack.tryAtHome.title}
                   </h2>
                 </div>
 
-                <div className="grid grid-cols-3 gap-1 w-full sm:w-auto rounded-xl border border-ink-primary/15 bg-canvas p-1 no-print">
+                <div className="grid grid-cols-3 gap-1.5 w-full sm:w-auto rounded-2xl border border-ink-primary/15 dark:border-slate-700 bg-canvas dark:bg-slate-800/80 p-1.5 no-print">
                   {(
                     [
                       { id: 'support', label: 'Support' },
@@ -536,11 +557,15 @@ export function HomeLearningPackView({
                     <button
                       key={tier.id}
                       type="button"
-                      onClick={() => setSelectedTier(tier.id)}
-                      className={`min-h-[40px] sm:min-h-[34px] w-full rounded-lg border px-3 text-xs font-bold transition-colors whitespace-nowrap ${
+                      data-custom-sfx="true"
+                      onClick={() => {
+                        magicSoundFx.playTap();
+                        setSelectedTier(tier.id);
+                      }}
+                      className={`tactile-pill min-h-[48px] w-full rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-3.5 text-xs font-extrabold transition-all duration-150 whitespace-nowrap ${
                         selectedTier === tier.id
-                          ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
-                          : 'border-transparent bg-white text-ink-primary hover:border-strand-systems/40'
+                          ? 'border-strand-systems-deep border-b-blue-950 bg-strand-systems text-white shadow-sm'
+                          : 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems/50'
                       }`}
                     >
                       {tier.label}
@@ -551,21 +576,21 @@ export function HomeLearningPackView({
 
               {sequencedMode === 'practical-lab' ? (
                 <div
-                  className={`rounded-xl border-2 p-4 space-y-1.5 transition-all ${
+                  className={`rounded-2xl border-2 p-4 space-y-1.5 transition-all ${
                     selectedTier === 'support'
-                      ? 'border-strand-systems bg-strand-systems/8'
+                      ? 'border-strand-systems bg-strand-systems/8 dark:bg-blue-950/35'
                       : selectedTier === 'stretch'
-                        ? 'border-strand-programming bg-strand-programming/10'
-                        : 'border-strand-data bg-strand-data/10'
+                        ? 'border-strand-programming bg-strand-programming/10 dark:bg-emerald-950/35'
+                        : 'border-strand-data bg-strand-data/10 dark:bg-amber-950/35'
                   }`}
                 >
                   <p
                     className={`font-mono text-xs font-extrabold uppercase tracking-wider ${
                       selectedTier === 'support'
-                        ? 'text-strand-systems'
+                        ? 'text-strand-systems dark:text-blue-300'
                         : selectedTier === 'stretch'
-                          ? 'text-strand-programming'
-                          : 'text-strand-data-deep'
+                          ? 'text-strand-programming dark:text-emerald-300'
+                          : 'text-strand-data-deep dark:text-amber-300'
                     }`}
                   >
                     {selectedTier === 'support'
@@ -574,7 +599,7 @@ export function HomeLearningPackView({
                         ? 'Stretch Pathway (Extra Challenge)'
                         : 'Core Pathway (Main Task)'}
                   </p>
-                  <p className="text-sm leading-relaxed text-slate-800">
+                  <p className="text-sm sm:text-base leading-relaxed text-ink-primary">
                     {selectedTier === 'support'
                       ? lesson.teachingAids?.assignableCards.find(
                           (c) => c.category === 'starter-scaffold'
@@ -645,8 +670,8 @@ export function HomeLearningPackView({
               </div>
               )}
 
-              <div className="rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700">
-                <strong className="text-slate-900">Recommended Tool:</strong> {pack.tryAtHome.toolName}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-xs sm:text-sm text-ink-secondary">
+                <strong className="text-ink-primary">Recommended Tool:</strong> {pack.tryAtHome.toolName}
               </div>
             </div>
 
@@ -656,7 +681,7 @@ export function HomeLearningPackView({
                   href={pack.tryAtHome.toolUrl.trim()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="studio-btn-primary min-h-[44px] text-xs px-4 whitespace-nowrap"
+                  className="tactile-btn-primary text-xs sm:text-sm px-4 whitespace-nowrap"
                 >
                   Open {pack.tryAtHome.toolName}
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -672,19 +697,83 @@ export function HomeLearningPackView({
               <button
                 type="button"
                 onClick={() => handleSelectCategory('studio')}
-                className="studio-btn-secondary min-h-[44px] w-full text-xs px-3"
+                className="tactile-btn-secondary w-full text-xs px-3"
               >
                 ← Back to Simulator
               </button>
               <button
                 type="button"
                 onClick={onStartCheckIn}
-                className="studio-btn-primary min-h-[44px] w-full text-xs px-3"
+                className="tactile-btn-primary w-full text-xs px-3"
               >
                 Go to Check-In &amp; Quiz
                 <ArrowRight className="h-3.5 w-3.5 shrink-0" />
               </button>
             </div>
+            )}
+          </section>
+
+          {/* Collapsible Gold-Bordered Exceeding Challenge Card */}
+          <section
+            aria-label="Exceeding Challenge"
+            className="exceeding-gold-card rounded-2xl p-4 sm:p-5 space-y-2.5 no-print"
+          >
+            <button
+              type="button"
+              data-custom-sfx="true"
+              onClick={() =>
+                setExceedingOpen((v) => {
+                  const next = !v;
+                  if (next) magicSoundFx.playHoloExpand();
+                  else magicSoundFx.playHoloCollapse();
+                  return next;
+                })
+              }
+              aria-expanded={exceedingOpen}
+              className="flex min-h-[48px] w-full items-center justify-between gap-3 text-left rounded-xl border-2 border-amber-400/70 border-b-4 border-b-amber-600/80 active:border-b-0 active:translate-y-[3px] bg-white/75 dark:bg-slate-900/75 px-3 py-2 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-slate-950 font-extrabold shadow-xs">
+                  <Sparkles className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <span className="block font-display text-sm sm:text-base font-extrabold text-amber-950 dark:text-amber-200">
+                    🌟 Exceeding Challenge
+                  </span>
+                  <span className="block text-xs font-semibold text-amber-900/90 dark:text-amber-300/90">
+                    Optional greater-depth mission if you finish your main build early
+                  </span>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-xl border border-amber-500/40 bg-white/80 dark:bg-slate-900/80 px-3 py-1.5 font-mono text-xs font-extrabold text-amber-950 dark:text-amber-200">
+                {exceedingOpen ? 'Hide ▲' : 'Open ▼'}
+              </span>
+            </button>
+
+            {exceedingOpen && (
+              <div className="rounded-xl border border-amber-300/70 bg-white/90 dark:bg-slate-900/90 p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <p className="flex-1 min-w-[200px] text-sm sm:text-base leading-relaxed font-medium text-ink-primary">
+                    {lesson.exceedingChallenge?.prompt ||
+                      lesson.teachingAids?.assignableCards.find((c) => c.category === 'stretch-challenge')?.summary ||
+                      'Add an extra conditional branch, timer, or custom sound effect to elevate your programme, then test it cleanly with zero bugs!'}
+                  </p>
+                  <SpeechButton
+                    text={`Exceeding Challenge: ${
+                      lesson.exceedingChallenge?.prompt ||
+                      lesson.teachingAids?.assignableCards.find((c) => c.category === 'stretch-challenge')?.summary ||
+                      'Add an extra conditional branch, timer, or custom sound effect to elevate your programme, then test it cleanly with zero bugs!'
+                    }${lesson.exceedingChallenge?.explanation ? `. Goal: ${lesson.exceedingChallenge.explanation}` : ''}`}
+                    label="Read to Me"
+                    size="sm"
+                  />
+                </div>
+                {lesson.exceedingChallenge?.explanation && (
+                  <p className="text-xs font-semibold text-amber-900 dark:text-amber-300">
+                    Goal: {lesson.exceedingChallenge.explanation}
+                  </p>
+                )}
+              </div>
             )}
           </section>
         </div>
@@ -707,7 +796,7 @@ export function HomeLearningPackView({
               <button
                 type="button"
                 onClick={() => setOpenHelpDrawer((prev) => (prev === 'example' ? null : 'example'))}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors ${
                   openHelpDrawer === 'example'
                     ? 'border-strand-programming bg-strand-programming text-white'
                     : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-strand-programming'
@@ -719,7 +808,7 @@ export function HomeLearningPackView({
               <button
                 type="button"
                 onClick={() => setOpenHelpDrawer((prev) => (prev === 'fixes' ? null : 'fixes'))}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors ${
                   openHelpDrawer === 'fixes'
                     ? 'border-strand-data bg-strand-data text-slate-950'
                     : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-strand-data'
@@ -732,7 +821,7 @@ export function HomeLearningPackView({
                 <button
                   type="button"
                   onClick={() => setOpenHelpDrawer((prev) => (prev === 'links' ? null : 'links'))}
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors ${
+                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors ${
                     openHelpDrawer === 'links'
                       ? 'border-strand-systems bg-strand-systems text-white'
                       : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-strand-systems'

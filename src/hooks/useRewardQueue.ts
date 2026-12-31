@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * Sequential staggered reward presentation queue.
- * Ensures badges, certificates, unlocks, and egg celebrations appear one at a time
+ * Ensures badges, certificates, unlocks, and milestone celebrations appear one at a time
  * in a calm, professional rhythm instead of popping up all at once.
  */
 export function useRewardQueue<T extends { id: string }>(gapMs = 1200) {

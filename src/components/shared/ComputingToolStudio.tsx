@@ -367,7 +367,7 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
                   <td className="px-2.5 py-1.5">Desert</td>
                 </tr>
                 <tr>
-                  <td className="px-2.5 py-1.5">Falcon</td>
+                  <td className="px-2.5 py-1.5">Sand Fox</td>
                   <td className="px-2.5 py-1.5">Carnivore</td>
                   <td className="px-2.5 py-1.5">Desert</td>
                 </tr>

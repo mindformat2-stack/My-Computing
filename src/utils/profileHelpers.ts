@@ -238,7 +238,7 @@ export const AVATAR_PRESETS: AvatarPresetMeta[] = [
   },
   {
     id: 'young-coder',
-    label: 'Owlbert',
+    label: 'Study Buddy',
     subtitle: 'Curious programmer',
     kind: 'illustrated',
     accentClass: 'bg-[#ECFBF6] text-[#0B6650]',
@@ -259,7 +259,7 @@ export const AVATAR_PRESETS: AvatarPresetMeta[] = [
   },
   {
     id: 'space-explorer',
-    label: 'AstroHawk',
+    label: 'Sky Ranger',
     subtitle: 'Sky network ranger',
     kind: 'illustrated',
     accentClass: 'bg-[#FFF8EB] text-[#9A5D0A]',

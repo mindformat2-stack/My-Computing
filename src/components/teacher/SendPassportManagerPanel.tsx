@@ -55,6 +55,7 @@ export function SendPassportManagerPanel({
   const [onlyWithPassport, setOnlyWithPassport] = useState(false);
   const [selectedCode, setSelectedCode] = useState<string>('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Editor state
   const [category, setCategory] = useState<SendSupportCategory>('SEND Support');
@@ -118,31 +119,44 @@ export function SendPassportManagerPanel({
   };
 
   const flash = (msg: string) => {
+    setErrorMsg(null);
     setStatusMsg(msg);
     window.setTimeout(() => setStatusMsg((prev) => (prev === msg ? null : prev)), 3200);
   };
 
   const handleSave = () => {
     if (!selectedStudent) return;
-    dataService.upsertSendPassport({
-      studentCode: selectedStudent.code,
-      category,
-      strategies,
-      preferredPcRow,
-      readingOverlay,
-      keyAdjustmentNote,
-      reviewedAt: new Date().toISOString(),
-      updatedBy: actorName || 'Computing Specialist',
-    });
-    flash(`Saved staff-only provision passport for ${selectedStudent.displayName}.`);
+    try {
+      dataService.upsertSendPassport({
+        studentCode: selectedStudent.code,
+        category,
+        strategies,
+        preferredPcRow,
+        readingOverlay,
+        keyAdjustmentNote,
+        reviewedAt: new Date().toISOString(),
+        updatedBy: actorName || 'Computing Specialist',
+      });
+      flash(`Saved staff-only provision passport for ${selectedStudent.displayName}.`);
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? err.message : 'Please check your connection and try again.';
+      setStatusMsg(null);
+      setErrorMsg(`Could not save provision passport: ${detail}`);
+    }
   };
 
   const handleDelete = () => {
     if (!selectedStudent) return;
-    dataService.deleteSendPassport(selectedStudent.code, actorName || 'Computing Specialist');
-    setKeyAdjustmentNote('');
-    setStrategies([]);
-    flash(`Removed provision passport for ${selectedStudent.displayName}.`);
+    try {
+      dataService.deleteSendPassport(selectedStudent.code, actorName || 'Computing Specialist');
+      setKeyAdjustmentNote('');
+      setStrategies([]);
+      flash(`Removed provision passport for ${selectedStudent.displayName}.`);
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? err.message : 'Please check your connection and try again.';
+      setStatusMsg(null);
+      setErrorMsg(`Could not remove provision passport: ${detail}`);
+    }
   };
 
   const totalPassports = useMemo(
@@ -226,9 +240,23 @@ export function SendPassportManagerPanel({
           </button>
         </div>
 
+        {errorMsg && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-xl border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/60 px-3.5 py-2 text-xs font-semibold text-rose-900 dark:text-rose-200"
+          >
+            <ShieldAlert className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
         {statusMsg && (
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 px-3.5 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 px-3.5 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
             <span>{statusMsg}</span>
           </div>
         )}

@@ -29,6 +29,7 @@ import type {
   VirtualPushActivityKind,
   YearGroup,
 } from '../../types/afl';
+import { shuffleQuestionOptions } from '../../utils/answerShuffle';
 import {
   INTERACTIVE_VISUAL_AIDS,
   InteractiveVisualAidsDeck,
@@ -124,15 +125,15 @@ export function VirtualClassroomTab({
   // Live Whiteboard state
   const [whiteboardDraft, setWhiteboardDraft] = useState(
     session?.whiteboardNote ??
-      'Welcome to our live Computing session! Follow the steps below and tap "I’m Ready ✓" once your simulator is open.'
+      'Welcome to our live Computing session! Follow the steps below and tap "I’m Ready" once your activity or 3D lab is open.'
   );
   const [checklistDraft, setChecklistDraft] = useState<string[]>(
     session?.whiteboardChecklist?.length
       ? session.whiteboardChecklist
       : [
-          'Open the pushed Interactive Simulator or Slides',
+          'Open the shared 3D Computing Lab or Slides',
           'Test at least 2 changes and check your prediction',
-          'Complete the Live Quick Assessment when pushed',
+          'Complete the Quick Class Question when shared',
         ]
   );
   const [newStepInput, setNewStepInput] = useState('');
@@ -261,20 +262,20 @@ export function VirtualClassroomTab({
     const aidObj = INTERACTIVE_VISUAL_AIDS.find((a) => a.id === selectedVisualAidId);
     const title =
       kind === 'visual-aid'
-        ? `Visual Diagram: ${aidObj?.title ?? 'Hardware Anatomy'}`
+        ? `3D Computing Lab · ${aidObj?.strandTag ? `${aidObj.strandTag}: ` : ''}${aidObj?.title ?? 'Computing Systems'}`
         : kind === 'studio'
           ? 'Creative Studio & Qatar Heritage Lab'
           : effectiveUnit && effectiveLesson
-            ? `${effectiveUnit.title} — L${effectiveLesson.lessonNumber}: ${effectiveLesson.title}`
+            ? `${effectiveUnit.title} — Lesson ${effectiveLesson.lessonNumber}: ${effectiveLesson.title}`
             : 'Computing Lab Activity';
 
     const defaultInstruction: Record<VirtualPushActivityKind, string> = {
-      simulator: 'Open the zero-install interactive simulator and complete today’s mission!',
+      simulator: 'Open the interactive Computing Lab and test today’s task.',
       slides: 'Follow along with Mr. Mohammed Omar on these lesson slides.',
       guide: 'Work through each step in the Step-by-Step Guide and tick them off as you go.',
-      checkin: 'Complete your RAG Confidence Check and Quick Check-In now.',
+      checkin: 'Complete your Red / Amber / Green Traffic Light check and Quick Check-In.',
       studio: 'Explore the Creative Studio & Qatar Heritage Lab challenge.',
-      'visual-aid': 'Tap every numbered hotspot on this diagram to inspect how the hardware works.',
+      'visual-aid': 'Inspect each 3D part, connect cables, and test what happens when you swap slots.',
     };
 
     dataService.updateVirtualClassroom((curr) => ({
@@ -292,7 +293,7 @@ export function VirtualClassroomTab({
       },
       updatedAt: now,
     }));
-    flashNotice(`Pushed "${title}" directly to pupils' Virtual Classroom bar!`);
+    flashNotice(`Shared "${title}" to pupils' Live Virtual Class bar.`);
   };
 
   const handlePullLessonQuestion = () => {
@@ -304,9 +305,12 @@ export function VirtualClassroomTab({
       flashNotice('No multiple-choice question found in this lesson—type your own custom question below.');
       return;
     }
+    const rawOpts = quizItem.options.slice(0, 4);
+    const safeCorrect = quizItem.correctIndex < rawOpts.length ? quizItem.correctIndex : 0;
+    const shuf = shuffleQuestionOptions(rawOpts, safeCorrect);
     setPollQuestion(quizItem.prompt);
-    setPollOptions(quizItem.options.slice(0, 4));
-    setPollCorrectIdx(quizItem.correctIndex);
+    setPollOptions(shuf.options);
+    setPollCorrectIdx(shuf.correctIndex);
     flashNotice(`Loaded Check-In question from L${effectiveLesson.lessonNumber}: ${effectiveLesson.title}.`);
   };
 
@@ -351,7 +355,9 @@ export function VirtualClassroomTab({
           ==================================================================== */}
       <section
         className={`${
-          session?.active ? 'house-card-green bg-strand-programming-tint/30' : 'house-card-blue bg-white'
+          session?.active
+            ? 'house-card-green bg-strand-programming-tint/30 dark:bg-emerald-950/35'
+            : 'house-card-blue bg-white dark:bg-slate-900'
         } p-5 sm:p-6 space-y-4`}
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -364,29 +370,29 @@ export function VirtualClassroomTab({
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-extrabold uppercase tracking-wider ${
                     session?.active
                       ? 'bg-strand-programming text-white'
-                      : 'bg-slate-200 text-slate-700'
+                      : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                   }`}
                 >
                   <Radio className={`h-3.5 w-3.5 ${session?.active ? 'animate-pulse' : ''}`} />
                   {session?.active ? 'Virtual Classroom LIVE' : 'Virtual Classroom Offline'}
                 </span>
               </div>
-              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-ink-primary">
-                Online Teaching &amp; Live Activity Pusher
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-ink-primary dark:text-slate-100">
+                Live Virtual Teaching &amp; Activity Share
               </h2>
-              <p className="text-xs sm:text-sm text-ink-secondary">
-                Teach remotely or in hybrid lab mode: broadcast a live whiteboard, link your Microsoft Teams call, push zero-install simulators &amp; visual aids, and run live assessments.
+              <p className="text-xs sm:text-sm text-ink-secondary dark:text-slate-300">
+                Share lesson slides, 3D Computing Labs, live whiteboard steps, Microsoft Teams links, and quick class questions directly to student screens.
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Synced Classroom Focus Light Quick Pills */}
-            <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1">
+            <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1">
               {(
                 [
                   { id: 'green', label: 'Lab', active: 'bg-emerald-600 text-white' },
-                  { id: 'amber', label: 'Partner', active: 'bg-amber-500 text-white' },
+                  { id: 'amber', label: 'Partner', active: 'bg-amber-500 text-slate-950' },
                   { id: 'red', label: 'Eyes on Board', active: 'bg-strand-media text-white' },
                 ] as const
               ).map((opt) => (
@@ -394,8 +400,8 @@ export function VirtualClassroomTab({
                   key={opt.id}
                   type="button"
                   onClick={() => dataService.updateScheduleSettings({ classroomFocusLight: opt.id })}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
-                    focusLight === opt.id ? opt.active : 'text-slate-700 hover:bg-slate-100'
+                  className={`min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                    focusLight === opt.id ? opt.active : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   {opt.label}
@@ -583,10 +589,10 @@ export function VirtualClassroomTab({
               <div>
                 <h3 className="font-display text-base font-extrabold text-ink-primary inline-flex items-center gap-2">
                   <Send className="h-4 w-4 text-strand-systems" />
-                  Push Activity, Simulator or Visual Aid to Students
+                  Send Activity or 3D Lab to Students
                 </h3>
                 <p className="text-xs text-ink-secondary">
-                  Push any of the 24 unit simulators, slides, guides, or hardware diagrams directly to every pupil’s screen.
+                  Send any lesson slides, guide, check-in, or 3D lab straight to every student’s screen.
                 </p>
               </div>
               {session?.pushedActivity && (
@@ -599,14 +605,14 @@ export function VirtualClassroomTab({
                   }
                   className="text-xs font-bold text-strand-media-deep hover:underline"
                 >
-                  Clear Active Push
+                  Stop Sharing
                 </button>
               )}
             </div>
 
             <div className="space-y-2.5 text-xs">
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Curriculum Unit (All 24 Units)</label>
+                <label className="block font-bold text-slate-700 mb-1">Choose Unit (24 Units)</label>
                 <PrismSelect
                   value={effectiveUnit?.id ?? ''}
                   onChange={(e) => {
@@ -641,7 +647,7 @@ export function VirtualClassroomTab({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Hardware / Concept Visual Aid</label>
+                <label className="block font-bold text-slate-700 mb-1">Choose 3D Lab Topic</label>
                 <PrismSelect
                   value={selectedVisualAidId}
                   onChange={(e) => setSelectedVisualAidId(e.target.value as VisualAidId)}
@@ -655,12 +661,12 @@ export function VirtualClassroomTab({
                 </PrismSelect>
               </div>
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Optional Custom Pupil Instruction</label>
+                <label className="block font-bold text-slate-700 mb-1">Message for Students (Optional)</label>
                 <input aria-label="Test the Crumble motor at 80% speed then tap Ready!"
                   type="text"
                   value={pushInstruction}
                   onChange={(e) => setPushInstruction(e.target.value)}
-                  placeholder="e.g. Test the Crumble motor at 80% speed then tap Ready!"
+                  placeholder="e.g. Swap two parts in the 3D lab and test what happens!"
                   className="studio-input w-full py-1.5 px-3 text-xs font-semibold"
                 />
               </div>
@@ -670,60 +676,60 @@ export function VirtualClassroomTab({
               <button
                 type="button"
                 onClick={() => handlePushActivity('simulator')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-3 py-2 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-3 py-2 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
               >
                 <Cpu className="h-3.5 w-3.5 shrink-0" />
-                Push Simulator
+                Send Lesson Lab
               </button>
               <button
                 type="button"
                 onClick={() => handlePushActivity('slides')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3 py-2 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/60 px-3 py-2 text-xs font-extrabold text-strand-systems-deep dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/70"
               >
                 <Presentation className="h-3.5 w-3.5 shrink-0" />
-                Push Slides
+                Send Slides
               </button>
               <button
                 type="button"
                 onClick={() => handlePushActivity('guide')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-2 text-xs font-extrabold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/70"
               >
                 <BookOpen className="h-3.5 w-3.5 shrink-0" />
-                Push Guide
+                Send Guide
               </button>
               <button
                 type="button"
                 onClick={() => handlePushActivity('checkin')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-extrabold text-amber-950 hover:bg-amber-100"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 px-3 py-2 text-xs font-extrabold text-amber-950 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/70"
               >
                 <ClipboardCheck className="h-3.5 w-3.5 shrink-0" />
-                Push Check-In
+                Send Check-In
               </button>
               <button
                 type="button"
                 onClick={() => handlePushActivity('visual-aid')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-strand-systems/40 bg-strand-systems-tint px-3 py-2 text-xs font-extrabold text-strand-systems-deep hover:bg-strand-systems/15"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-strand-systems/40 dark:border-blue-600 bg-strand-systems-tint dark:bg-blue-950/60 px-3 py-2 text-xs font-extrabold text-strand-systems-deep dark:text-blue-200 hover:bg-strand-systems/15 dark:hover:bg-blue-900/70"
               >
                 <Eye className="h-3.5 w-3.5 shrink-0" />
-                Push Visual Aid
+                Send 3D Lab
               </button>
               <button
                 type="button"
                 onClick={() => handlePushActivity('studio')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-300 bg-strand-media-tint px-3 py-2 text-xs font-extrabold text-strand-media-deep hover:bg-strand-media-tint"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-red-300 dark:border-rose-700 bg-strand-media-tint dark:bg-rose-950/60 px-3 py-2 text-xs font-extrabold text-strand-media-deep dark:text-rose-200 hover:bg-red-100 dark:hover:bg-rose-900/70"
               >
                 <Palette className="h-3.5 w-3.5 shrink-0" />
-                Push Studio
+                Send Studio
               </button>
             </div>
 
             {session?.pushedActivity && (
-              <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2.5 text-xs">
-                <div className="font-mono text-xs font-extrabold uppercase text-strand-systems">
-                  Currently Pushed to Pupils ({session.pushedActivity.kind})
+              <div className="rounded-xl border border-blue-200 dark:border-blue-700 bg-blue-50/70 dark:bg-blue-950/45 px-3.5 py-2.5 text-xs">
+                <div className="font-mono text-xs font-extrabold uppercase text-strand-systems dark:text-blue-300">
+                  Shared on Student Screens
                 </div>
-                <div className="mt-0.5 font-extrabold text-slate-900">{session.pushedActivity.title}</div>
-                <p className="mt-0.5 text-slate-600">{session.pushedActivity.instruction}</p>
+                <div className="mt-0.5 font-extrabold text-slate-900 dark:text-slate-100">{session.pushedActivity.title}</div>
+                <p className="mt-0.5 text-slate-600 dark:text-slate-300">{session.pushedActivity.instruction}</p>
               </div>
             )}
           </section>
@@ -817,16 +823,16 @@ export function VirtualClassroomTab({
           {/* Push Live Assessment Question & Real-Time Bar Chart */}
           <section className="studio-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-base font-extrabold text-ink-primary inline-flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-strand-data-deep" />
-                Push Live Assessment / Quick Poll
+              <h3 className="font-display text-base font-extrabold text-ink-primary dark:text-slate-100 inline-flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-strand-data-deep dark:text-amber-300" />
+                Share Live Class Question
               </h3>
               <button
                 type="button"
                 onClick={handlePullLessonQuestion}
-                className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-blue-100"
+                className="min-h-[36px] rounded-lg border border-blue-200 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 text-xs font-bold text-strand-systems-deep dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/70"
               >
-                Pull from Selected Lesson
+                Use Lesson Question
               </button>
             </div>
 
@@ -848,7 +854,7 @@ export function VirtualClassroomTab({
                       className={`h-7 w-7 rounded-lg border font-mono text-xs font-extrabold shrink-0 ${
                         pollCorrectIdx === idx
                           ? 'border-emerald-600 bg-emerald-600 text-white'
-                          : 'border-slate-300 bg-slate-50 text-slate-500'
+                          : 'border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-300'
                       }`}
                     >
                       {String.fromCharCode(65 + idx)}
@@ -871,10 +877,10 @@ export function VirtualClassroomTab({
                 <button
                   type="button"
                   onClick={handlePushLivePoll}
-                  className="studio-btn-primary text-xs px-3.5 py-2 flex-1"
+                  className="studio-btn-primary min-h-[44px] text-xs px-3.5 py-2 flex-1"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  Push Live Question
+                  Share Live Question
                 </button>
                 {session?.livePoll && (
                   <button
@@ -884,9 +890,9 @@ export function VirtualClassroomTab({
                         curr ? { ...curr, livePoll: null, updatedAt: new Date().toISOString() } : null
                       )
                     }
-                    className="studio-btn-secondary text-xs px-3 py-2"
+                    className="studio-btn-secondary min-h-[44px] text-xs px-3 py-2"
                   >
-                    Clear Poll
+                    Clear Question
                   </button>
                 )}
               </div>
@@ -894,9 +900,9 @@ export function VirtualClassroomTab({
 
             {/* Real-Time Response Tally */}
             {session?.livePoll && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5 space-y-2.5 text-xs">
+              <div className="rounded-xl border border-amber-200 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/45 p-3.5 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-amber-950">
+                  <span className="font-extrabold text-amber-950 dark:text-amber-200">
                     Live Responses ({liveResponses.length})
                   </span>
                   <button
@@ -912,12 +918,12 @@ export function VirtualClassroomTab({
                           : curr
                       )
                     }
-                    className="rounded-md bg-white border border-amber-300 px-2 py-0.5 text-xs font-extrabold text-amber-900"
+                    className="rounded-md bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-600 px-2 py-0.5 text-xs font-extrabold text-amber-900 dark:text-amber-200"
                   >
-                    {session.livePoll.closed ? 'Reopen Voting' : 'Lock Answers'}
+                    {session.livePoll.closed ? 'Reopen Answers' : 'Lock Answers'}
                   </button>
                 </div>
-                <p className="font-bold text-slate-900">{session.livePoll.question}</p>
+                <p className="font-bold text-slate-900 dark:text-slate-100">{session.livePoll.question}</p>
                 <div className="space-y-1.5">
                   {session.livePoll.options.map((opt, idx) => {
                     const count = liveResponses.filter((r) => r.optionIndex === idx).length;
@@ -929,14 +935,14 @@ export function VirtualClassroomTab({
                     return (
                       <div key={`${opt}-${idx}`} className="space-y-0.5">
                         <div className="flex justify-between text-xs font-bold">
-                          <span className={isCorrect ? 'text-emerald-800' : 'text-slate-700'}>
+                          <span className={isCorrect ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-700 dark:text-slate-200'}>
                             {String.fromCharCode(65 + idx)}. {opt} {isCorrect ? '✓' : ''}
                           </span>
-                          <span className="font-mono">
+                          <span className="font-mono dark:text-slate-200">
                             {count} ({pct}%)
                           </span>
                         </div>
-                        <div className="h-2.5 w-full rounded-full bg-white border border-slate-200 overflow-hidden">
+                        <div className="h-2.5 w-full rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all ${
                               isCorrect ? 'bg-emerald-500' : 'bg-strand-systems'
@@ -955,23 +961,23 @@ export function VirtualClassroomTab({
           {/* Live Online Pupil Pulse Roster */}
           <section className="studio-card p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-base font-extrabold text-ink-primary inline-flex items-center gap-2">
-                <Users className="h-4 w-4 text-strand-programming" />
-                Live Pupil Check-In Pulse
+              <h3 className="font-display text-base font-extrabold text-ink-primary dark:text-slate-100 inline-flex items-center gap-2">
+                <Users className="h-4 w-4 text-strand-programming dark:text-emerald-400" />
+                Student Ready &amp; Help Status
               </h3>
               <div className="flex items-center gap-1.5 font-mono text-xs font-extrabold">
-                <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-800">
+                <span className="rounded-md bg-emerald-100 dark:bg-emerald-950/75 px-2 py-0.5 text-emerald-800 dark:text-emerald-200">
                   ✓ {readyCount} Ready
                 </span>
-                <span className="rounded-md bg-strand-media-tint px-2 py-0.5 text-strand-media-deep">
-                  ✋ {hintCount} Hint
+                <span className="rounded-md bg-strand-media-tint dark:bg-rose-950/75 px-2 py-0.5 text-strand-media-deep dark:text-rose-200">
+                  ✋ {hintCount} Need Help
                 </span>
               </div>
             </div>
 
             {pupilStatuses.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-300 bg-canvas p-4 text-xs text-slate-600">
-                When pupils are signed in during a live Virtual Classroom session, their <strong>I’m Ready ✓</strong> and <strong>Need a Hint ✋</strong> pulses appear here instantly!
+              <p className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-canvas dark:bg-slate-900 p-4 text-xs text-slate-600 dark:text-slate-300">
+                When students are signed in during a live class, their <strong>I’m Ready</strong> and <strong>Need Help</strong> buttons show up here right away.
               </p>
             ) : (
               <div className="space-y-1.5 max-h-52 overflow-y-auto">
@@ -980,15 +986,15 @@ export function VirtualClassroomTab({
                     key={ps.studentCode}
                     className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs ${
                       ps.status === 'needs-hint'
-                        ? 'border-red-300 bg-strand-media-tint'
+                        ? 'border-red-300 dark:border-rose-700 bg-strand-media-tint dark:bg-rose-950/55'
                         : ps.status === 'ready'
-                          ? 'border-emerald-200 bg-emerald-50/60'
-                          : 'border-slate-200 bg-white'
+                          ? 'border-emerald-200 dark:border-emerald-700 bg-emerald-50/60 dark:bg-emerald-950/50'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'
                     }`}
                   >
                     <div>
-                      <span className="font-bold text-slate-900">{ps.displayName}</span>
-                      <span className="ml-1.5 font-mono text-xs text-slate-500">
+                      <span className="font-bold text-slate-900 dark:text-slate-100">{ps.displayName}</span>
+                      <span className="ml-1.5 font-mono text-xs text-slate-500 dark:text-slate-400">
                         {ps.className}
                       </span>
                     </div>
@@ -998,12 +1004,12 @@ export function VirtualClassroomTab({
                           ? 'bg-strand-media text-white'
                           : ps.status === 'ready'
                             ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-200 text-slate-700'
+                            : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                       }`}
                     >
                       {ps.status === 'needs-hint' ? (
                         <>
-                          <Hand className="h-3 w-3" /> Needs Hint
+                          <Hand className="h-3 w-3" /> Need Help
                         </>
                       ) : ps.status === 'ready' ? (
                         <>

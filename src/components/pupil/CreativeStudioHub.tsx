@@ -27,6 +27,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Lesson, PeerKudosStamp, Student, Unit, YearGroup } from '../../types/afl';
+import { shuffleQuestionOptionsDeterministic } from '../../utils/answerShuffle';
 import { getRelevantStudioTabsForTopic } from '../../utils/gameTopicFilter';
 import { sanitiseStudentProfile } from '../../utils/profileHelpers';
 import { FourStrandBar, HouseStyleIcon } from '../shared/SchoolBrandMark';
@@ -285,17 +286,17 @@ const CODE_DOCTOR_CASES: CodeDoctorCase[] = [
     ],
     options: [
       {
-        label: 'Swap lines 2 and 3 so the sprite glides to the stage BEFORE playing the sound',
-        isCorrect: true,
-        explanation: 'Spot on! Sequence order matters—putting glide first makes the drum play right on cue.',
-      },
-      {
-        label: 'Delete the green flag block completely',
+        label: 'Delete the green flag hat block from the top',
         isCorrect: false,
         explanation: 'Without the event block, the script will never start automatically!',
       },
       {
-        label: 'Add a second sprite with no code',
+        label: 'Swap lines 2 and 3 so glide runs first',
+        isCorrect: true,
+        explanation: 'Spot on! Sequence order matters—putting glide first makes the drum play right on cue.',
+      },
+      {
+        label: 'Add a second sprite with no code attached',
         isCorrect: false,
         explanation: 'Adding an empty sprite does not fix the sequence bug in this script.',
       },
@@ -314,19 +315,19 @@ const CODE_DOCTOR_CASES: CodeDoctorCase[] = [
     ],
     options: [
       {
-        label: 'Change RT 45 to RT 90 (360° ÷ 4 corners = 90°)',
-        isCorrect: true,
-        explanation: 'Brilliant geometry debugging! A square needs four 90-degree right turns.',
-      },
-      {
-        label: 'Change REPEAT 4 to REPEAT 2',
+        label: 'Change REPEAT 4 to REPEAT 2 on line 1',
         isCorrect: false,
         explanation: 'That would only draw 2 sides instead of all 4 sides of a square.',
       },
       {
-        label: 'Change FD 100 to FD 10',
+        label: 'Change FD 100 to FD 10 on line 2',
         isCorrect: false,
         explanation: 'Shorter sides still turn 45°, so it would remain an open half-octagon.',
+      },
+      {
+        label: 'Change RT 45 to RT 90 (360° ÷ 4)',
+        isCorrect: true,
+        explanation: 'Brilliant geometry debugging! A square needs four 90-degree right turns.',
       },
     ],
   },
@@ -343,17 +344,17 @@ const CODE_DOCTOR_CASES: CodeDoctorCase[] = [
     ],
     options: [
       {
-        label: 'Fix the condition on line 2 to check if (answer = "Doha")',
+        label: 'Change line 2 to check answer = "Doha"',
         isCorrect: true,
         explanation: 'Excellent diagnosis! Selection conditions must test the true expected value.',
       },
       {
-        label: 'Remove the else branch completely',
+        label: 'Delete the entire else branch on line 4',
         isCorrect: false,
         explanation: 'Removing else would silence wrong answers, but "Doha" still would not match "London".',
       },
       {
-        label: 'Put the question inside a forever loop',
+        label: 'Wrap the whole quiz inside a forever loop',
         isCorrect: false,
         explanation: 'Repeating a broken condition still checks the wrong answer!',
       },
@@ -371,17 +372,17 @@ const CODE_DOCTOR_CASES: CodeDoctorCase[] = [
     ],
     options: [
       {
-        label: 'Initialise the variable with "set [score] to 0" right after "when green flag clicked"',
-        isCorrect: true,
-        explanation: 'Textbook Year 6 variable hygiene! Always initialise variables before the game loop begins.',
-      },
-      {
-        label: 'Put "set [score] to 0" INSIDE the forever loop',
+        label: 'Put "set [score] to 0" inside the forever loop',
         isCorrect: false,
         explanation: 'Resetting inside forever would wipe the player’s points back to 0 every fraction of a second!',
       },
       {
-        label: 'Rename the variable from score to points',
+        label: 'Add "set [score] to 0" right under line 1',
+        isCorrect: true,
+        explanation: 'Textbook Year 6 variable hygiene! Always initialise variables before the game loop begins.',
+      },
+      {
+        label: 'Rename the variable from score to total points',
         isCorrect: false,
         explanation: 'Renaming a variable does not reset its stored value at game start.',
       },
@@ -706,8 +707,23 @@ export function CreativeStudioHub({
   const [selectedDoctorYear, setSelectedDoctorYear] = useState<YearGroup>(liveStudent.yearGroup);
   const [doctorChoiceIdx, setDoctorChoiceIdx] = useState<number | null>(null);
   const [solvedDoctorCases, setSolvedDoctorCases] = useState<string[]>([]);
-  const activeDoctorCase =
+  const rawDoctorCase =
     CODE_DOCTOR_CASES.find((c) => c.yearGroup === selectedDoctorYear) ?? CODE_DOCTOR_CASES[0];
+  const activeDoctorCase = useMemo(() => {
+    const correctIdx = Math.max(
+      0,
+      rawDoctorCase.options.findIndex((o) => o.isCorrect)
+    );
+    const shuffled = shuffleQuestionOptionsDeterministic(
+      rawDoctorCase.options.map((o) => o.label),
+      correctIdx,
+      `codedoctor:${liveStudent.code}:${rawDoctorCase.id}`
+    );
+    return {
+      ...rawDoctorCase,
+      options: shuffled.indexMap.map((origIdx) => rawDoctorCase.options[origIdx]),
+    };
+  }, [rawDoctorCase, liveStudent.code]);
   const earnedStampsCount = profile.codeDoctorStamps ?? 0;
 
   const handleDiagnoseBug = (optionIdx: number) => {
@@ -1023,7 +1039,7 @@ export function CreativeStudioHub({
                   key={t.id}
                   type="button"
                   onClick={() => setActiveSubTab(t.id)}
-                  className={`min-h-[36px] rounded-lg px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                  className={`min-h-[44px] rounded-lg px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                     activeSubTab === t.id
                       ? 'bg-strand-systems text-white'
                       : 'bg-canvas text-slate-700 hover:bg-strand-systems-tint'

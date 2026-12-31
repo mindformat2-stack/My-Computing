@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { getStrandColorHex, getUnitBlueprintLink } from '../../data/brandStudioLinks';
 import { getLocalUnitBlueprintSvg } from '../../data/houseStyleAssets';
+import { getNcceUnitReference } from '../../data/ncceKs2CurriculumMap';
 import { VerticalProgressionSpine } from './VerticalProgressionSpine';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase } from '../../services/dataService';
@@ -562,12 +563,12 @@ export function CurriculumTab() {
         {/* Left Unit Selector Sidebar */}
         <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
           <div className="studio-card p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-700">
               <div>
-                <h3 className="font-display text-sm font-extrabold text-slate-900">
+                <h3 className="font-display text-sm font-extrabold text-slate-900 dark:text-slate-100">
                   Computing Units
                 </h3>
-                <p className="text-xs font-medium text-slate-500">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Organised by Year Group &amp; Term
                 </p>
               </div>
@@ -591,10 +592,10 @@ export function CurriculumTab() {
                       key={yg}
                       type="button"
                       onClick={() => setBuilderYearFilter(yg)}
-                      className={`rounded-lg border-2 px-2 py-1.5 text-xs font-bold transition-colors ${
+                      className={`rounded-lg border-2 px-2 py-1.5 text-xs font-bold transition-colors min-h-[40px] ${
                         active
                           ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
-                          : 'border-slate-300 bg-slate-100 text-slate-800 hover:border-blue-500 hover:bg-strand-systems-tint'
+                          : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:border-blue-500 hover:bg-strand-systems-tint'
                       }`}
                     >
                       {yg.replace('Year ', 'Y')}
@@ -610,10 +611,10 @@ export function CurriculumTab() {
                       key={t}
                       type="button"
                       onClick={() => setBuilderTermFilter(t)}
-                      className={`rounded-lg border-2 px-2 py-1 text-xs font-bold transition-colors ${
+                      className={`rounded-lg border-2 px-2 py-1 text-xs font-bold transition-colors min-h-[40px] ${
                         active
-                          ? 'border-slate-950 bg-slate-900 text-white shadow-xs'
-                          : 'border-slate-300 bg-white text-slate-800 hover:border-blue-500 hover:bg-strand-systems-tint'
+                          ? 'border-slate-950 bg-slate-900 dark:bg-blue-600 dark:border-blue-400 text-white shadow-xs'
+                          : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:border-blue-500 hover:bg-strand-systems-tint'
                       }`}
                     >
                       {t === 'All' ? 'All' : t}
@@ -627,6 +628,7 @@ export function CurriculumTab() {
               {filteredBuilderUnits.map((u) => {
                 const active = selectedUnit?.id === u.id;
                 const count = db.lessons.filter((l) => l.unitId === u.id).length;
+                const ncceRef = getNcceUnitReference(u);
                 return (
                   <button
                     key={u.id}
@@ -635,7 +637,7 @@ export function CurriculumTab() {
                     className={`w-full rounded-xl border-2 px-3.5 py-2.5 text-left transition-all ${
                       active
                         ? 'border-strand-systems-deep bg-strand-systems-tint text-strand-systems-deep shadow-xs'
-                        : 'border-slate-300 bg-slate-50 text-slate-900 hover:border-blue-500 hover:bg-white'
+                        : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/75 text-slate-900 dark:text-slate-100 hover:border-blue-500 hover:bg-white dark:hover:bg-slate-800'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -645,13 +647,18 @@ export function CurriculumTab() {
                           style={{ backgroundColor: getStrandColorHex(u.strand || u.title) }}
                           aria-hidden="true"
                         />
+                        {ncceRef && (
+                          <span className="rounded bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 font-mono text-xs font-extrabold text-slate-800 dark:text-slate-100 shrink-0">
+                            {ncceRef.quickCode}
+                          </span>
+                        )}
                         <span className="truncate">{u.title}</span>
                       </span>
                       {u.isArchived && (
-                        <span className="text-xs font-bold text-amber-700">Archived</span>
+                        <span className="text-xs font-bold text-amber-700 dark:text-amber-300">Archived</span>
                       )}
                     </div>
-                    <div className="mt-0.5 text-xs font-medium text-slate-600">
+                    <div className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
                       {u.yearGroup} · {u.term} · {count} lesson{count === 1 ? '' : 's'}
                     </div>
                   </button>
@@ -724,10 +731,29 @@ export function CurriculumTab() {
           {/* Unit & Word Wall Editor */}
           {unitDraft && (
             <div className="studio-card p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-                <h3 className="font-display text-base font-bold text-slate-900">
-                  Edit Unit Details &amp; Word Wall
-                </h3>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-4">
+                <div className="space-y-1">
+                  <h3 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
+                    Edit Unit Details &amp; Word Wall
+                  </h3>
+                  {(() => {
+                    const ncceRef = getNcceUnitReference(unitDraft);
+                    if (!ncceRef) return null;
+                    return (
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className="rounded-md bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-700 px-2 py-0.5 font-mono font-extrabold text-blue-900 dark:text-blue-200">
+                          Teach Computing {ncceRef.quickCode}
+                        </span>
+                        <span className="rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-700 px-2 py-0.5 font-bold text-emerald-900 dark:text-emerald-200">
+                          Tool: {ncceRef.recommendedSoftwareOrHardware}
+                        </span>
+                        <span className="text-slate-600 dark:text-slate-300 font-medium">
+                          Taxonomy: {ncceRef.taxonomyStrands.join(' · ')}
+                        </span>
+                      </div>
+                    );
+                  })()}
+                </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {(() => {
                     const localBlueprint = getLocalUnitBlueprintSvg(unitDraft);
@@ -779,6 +805,8 @@ export function CurriculumTab() {
                     <img
                       src={localBlueprint}
                       alt={`${unitDraft.yearGroup} ${unitDraft.title} official curriculum blueprint`}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-auto object-contain block"
                     />
                   </div>

@@ -173,7 +173,8 @@ export function buildPupilYearbookHtml(db: AfLDatabase, student: Student): strin
 
   return `<div class="yb-doc">
   <style>
-    .yb-doc { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; color: #111827; line-height: 1.45; }
+    @page { size: A4 portrait; margin: 12mm; }
+    .yb-doc { font-family: 'Plus Jakarta Sans', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif; color: #111827; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .yb-hero { border: 2px solid #1E3A8A; border-radius: 12px; padding: 14px 18px; background: #F8FAFC; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 14px; }
     .yb-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #2554D4; margin: 0 0 3px 0; }
     .yb-hero h1 { font-size: 20px; margin: 0 0 4px 0; color: #0F172A; }
@@ -186,17 +187,19 @@ export function buildPupilYearbookHtml(db: AfLDatabase, student: Student): strin
     .stat-sub { font-size: 10px; color: #475569; }
     .yb-doc h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #0B6650; border-bottom: 1.5px solid #E2E8F0; padding-bottom: 4px; margin: 14px 0 8px 0; }
     .yb-doc table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 12px; }
+    .yb-doc thead { display: table-header-group; }
+    .yb-doc tr { break-inside: avoid; page-break-inside: avoid; }
     .yb-doc th, .yb-doc td { border: 1px solid #E2E8F0; padding: 6px 8px; text-align: left; }
     .yb-doc th { background: #F1F5F9; font-weight: 800; color: #334155; }
     .gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .proj-card { border: 1px solid #CBD5E1; border-radius: 10px; overflow: hidden; page-break-inside: avoid; }
+    .proj-card { border: 1px solid #CBD5E1; border-radius: 10px; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
     .proj-img { width: 100%; height: 105px; object-fit: cover; display: block; background: #F8FAFC; }
     .proj-placeholder { height: 64px; display: flex; align-items: center; justify-content: center; background: #EEF3FF; color: #1E3A8A; font-weight: 800; font-size: 12px; }
     .proj-body { padding: 8px 10px; }
     .proj-title { font-size: 11px; font-weight: 800; color: #0F172A; }
     .proj-meta { font-size: 10px; color: #64748B; }
     .proj-note { font-size: 10.5px; color: #334155; margin: 4px 0 0 0; font-style: italic; }
-    .fb-card { border-left: 4px solid #0B6650; background: #F8FAFC; border-radius: 0 8px 8px 0; padding: 8px 10px; margin-bottom: 8px; font-size: 11px; page-break-inside: avoid; }
+    .fb-card { border-left: 4px solid #0B6650; background: #F8FAFC; border-radius: 0 8px 8px 0; padding: 8px 10px; margin-bottom: 8px; font-size: 11px; break-inside: avoid; page-break-inside: avoid; }
     .fb-www { color: #065F46; margin-bottom: 2px; }
     .fb-ebi { color: #9A3412; margin-bottom: 2px; }
     .fb-meta { font-size: 9.5px; color: #64748B; }

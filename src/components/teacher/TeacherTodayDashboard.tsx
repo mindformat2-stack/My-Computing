@@ -45,6 +45,7 @@ import {
 } from '../../utils/schoolTimetableEngine';
 import { computeLiveClassMisconceptions } from '../../utils/misconceptionRadarEngine';
 import { resolveLiveRoomTimetableState } from '../../utils/timetableLessonResolver';
+import { formatClassDisplayName } from '../../utils/classHouseNames';
 import { PrismSelect } from '../shared/PrismSelect';
 import { EarlyWarningRadarPanel } from './EarlyWarningRadarPanel';
 import { InterventionGroupBuilderPanel } from './InterventionGroupBuilderPanel';
@@ -59,6 +60,8 @@ interface TeacherTodayDashboardProps {
   onOpenInbox: (initial: 'notices' | 'messages') => void;
   onOpenAssistant: () => void;
   onFlashToast: (message: string) => void;
+  syncedClass?: string;
+  onSelectClass?: (className: string, isFollowingTimetable: boolean) => void;
 }
 
 const ROOM_SIGNALS: Array<{
@@ -92,6 +95,8 @@ export function TeacherTodayDashboard({
   onOpenInbox,
   onOpenAssistant,
   onFlashToast,
+  syncedClass,
+  onSelectClass,
 }: TeacherTodayDashboardProps) {
   const db = useAfLDatabase();
   void db.settings.schedule.uiLayoutSettings;
@@ -171,6 +176,13 @@ export function TeacherTodayDashboard({
   const livePeriod = timetableState.livePeriod;
 
   useEffect(() => {
+    if (syncedClass && allClasses.includes(syncedClass)) {
+      if (selectedClass !== syncedClass) {
+        setSelectedClass(syncedClass);
+      }
+      setIsFollowingTimetable(syncedClass === timetableState.timetableSuggestedClass);
+      return;
+    }
     const suggested = timetableState.timetableSuggestedClass;
     if (isFollowingTimetable && suggested && allClasses.includes(suggested)) {
       if (selectedClass !== suggested) {
@@ -181,7 +193,7 @@ export function TeacherTodayDashboard({
     if (allClasses.length > 0 && (!selectedClass || !allClasses.includes(selectedClass))) {
       setSelectedClass(allClasses[0]);
     }
-  }, [allClasses, selectedClass, isFollowingTimetable, timetableState.timetableSuggestedClass]);
+  }, [syncedClass, allClasses, selectedClass, isFollowingTimetable, timetableState.timetableSuggestedClass]);
 
   const misconceptionRadar = useMemo(
     () => (selectedClass ? computeLiveClassMisconceptions(db, selectedClass, 3) : null),
@@ -199,13 +211,13 @@ export function TeacherTodayDashboard({
   };
 
   const handleSelectClass = (nextClass: string) => {
-    setSelectedClass(nextClass);
-    setIsFollowingTimetable(
-      Boolean(
-        timetableState.timetableSuggestedClass &&
-          nextClass === timetableState.timetableSuggestedClass
-      )
+    const following = Boolean(
+      timetableState.timetableSuggestedClass &&
+        nextClass === timetableState.timetableSuggestedClass
     );
+    setSelectedClass(nextClass);
+    setIsFollowingTimetable(following);
+    onSelectClass?.(nextClass, following);
   };
 
   const handleFollowTimetableClass = () => {
@@ -214,6 +226,7 @@ export function TeacherTodayDashboard({
     setIsFollowingTimetable(true);
     if (allClasses.includes(target)) {
       setSelectedClass(target);
+      onSelectClass?.(target, true);
     }
   };
 
@@ -536,7 +549,7 @@ export function TeacherTodayDashboard({
             ) : (
               allClasses.map((cls) => (
                 <option key={cls} value={cls}>
-                  Class {cls}
+                  Class {formatClassDisplayName(cls)}
                   {liveSlot?.slot.className === cls ? ' (Live)' : ''}
                 </option>
               ))
@@ -798,18 +811,18 @@ export function TeacherTodayDashboard({
       {!quickGuideDismissed ? (
         <section
           aria-label="Start teaching in 60 seconds quick guide"
-          className="rounded-2xl border border-strand-systems/25 bg-strand-systems-tint/60 p-3.5 sm:p-4"
+          className="surface-elevated border-strand-systems/25 bg-strand-systems-tint/60 dark:bg-slate-900/90 p-3.5 sm:p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div className="flex items-center gap-2">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-strand-systems text-white shrink-0">
-                <HelpCircle className="h-3.5 w-3.5" />
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-strand-systems text-white shrink-0 shadow-xs">
+                <HelpCircle className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="font-display text-sm font-black text-ink-primary leading-tight">
+                <h2 className="font-display text-sm font-extrabold tracking-tight text-ink-primary leading-tight">
                   Start Teaching in 60 Seconds
                 </h2>
-                <p className="text-xs font-medium text-slate-600">
+                <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
                   Three fast steps for daily lessons or cover classes — dismiss any time.
                 </p>
               </div>
@@ -817,7 +830,7 @@ export function TeacherTodayDashboard({
             <button
               type="button"
               onClick={() => handleToggleQuickGuide(true)}
-              className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:border-strand-systems hover:text-strand-systems-deep"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-strand-systems hover:text-strand-systems-deep"
               aria-label="Dismiss 60-second quick guide"
             >
               <X className="h-3.5 w-3.5" />
@@ -828,7 +841,7 @@ export function TeacherTodayDashboard({
             <button
               type="button"
               onClick={() => onNavigateTab('timetable')}
-              className="flex items-start gap-2.5 rounded-xl border border-slate-200/90 bg-white p-3 text-left transition-colors hover:border-strand-systems"
+              className="flex min-h-[48px] items-start gap-2.5 rounded-xl border-2 border-b-4 border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3 text-left transition-all duration-150 hover:border-strand-systems active:border-b-2 active:translate-y-[2px]"
             >
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-strand-systems-tint font-mono text-xs font-black text-strand-systems-deep">
                 1
@@ -837,7 +850,7 @@ export function TeacherTodayDashboard({
                 <span className="block text-xs font-extrabold text-ink-primary">
                   Confirm Class &amp; Lesson
                 </span>
-                <span className="block text-xs text-slate-600 mt-0.5">
+                <span className="block text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                   {selectedClass
                     ? `Class ${selectedClass} active · Check timetable`
                     : 'Verify class & period on timetable'}
@@ -847,7 +860,7 @@ export function TeacherTodayDashboard({
             <button
               type="button"
               onClick={() => onNavigateTab('resources')}
-              className="flex items-start gap-2.5 rounded-xl border border-slate-200/90 bg-white p-3 text-left transition-colors hover:border-strand-programming"
+              className="flex min-h-[48px] items-start gap-2.5 rounded-xl border-2 border-b-4 border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3 text-left transition-all duration-150 hover:border-strand-programming active:border-b-2 active:translate-y-[2px]"
             >
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-strand-programming-tint font-mono text-xs font-black text-strand-programming-deep">
                 2
@@ -856,7 +869,7 @@ export function TeacherTodayDashboard({
                 <span className="block text-xs font-extrabold text-ink-primary">
                   Launch Projector Slides
                 </span>
-                <span className="block text-xs text-slate-600 mt-0.5">
+                <span className="block text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                   Open slide deck, demo script &amp; vocab
                 </span>
               </span>
@@ -864,7 +877,7 @@ export function TeacherTodayDashboard({
             <button
               type="button"
               onClick={() => onNavigateTab('heatmap')}
-              className="flex items-start gap-2.5 rounded-xl border border-slate-200/90 bg-white p-3 text-left transition-colors hover:border-strand-data"
+              className="flex min-h-[48px] items-start gap-2.5 rounded-xl border-2 border-b-4 border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3 text-left transition-all duration-150 hover:border-strand-data active:border-b-2 active:translate-y-[2px]"
             >
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-strand-data-tint font-mono text-xs font-black text-strand-data-deep">
                 3
@@ -873,7 +886,7 @@ export function TeacherTodayDashboard({
                 <span className="block text-xs font-extrabold text-ink-primary">
                   Open Live Heatmap &amp; Mark
                 </span>
-                <span className="block text-xs text-slate-600 mt-0.5">
+                <span className="block text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                   Track silent hands &amp; verify RAG greens
                 </span>
               </span>
@@ -897,9 +910,9 @@ export function TeacherTodayDashboard({
         <>
           {/* Calm 2-Tile Modern Bento Hero */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <section className="modern-bento-tile lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <section className="surface-elevated modern-bento-tile lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-4">
               <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-strand-systems">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-strand-systems dark:text-blue-300">
                   <Clock className="h-4 w-4 shrink-0" />
                   <span>
                     {liveSlot
@@ -913,23 +926,23 @@ export function TeacherTodayDashboard({
                             : 'No period running right now'}
                   </span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
                       schoolHours.inSchoolHours
-                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                        : 'bg-amber-50 text-amber-900 border border-amber-200'
+                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-700'
+                        : 'bg-amber-50 text-amber-900 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700'
                     }`}
                   >
                     {schoolHours.inSchoolHours ? 'School Hours' : 'Home Mode'}
                   </span>
                 </div>
-                <h2 className="font-display text-xl sm:text-2xl font-black text-ink-primary leading-tight">
+                <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-ink-primary leading-tight tabular-nums">
                   {liveSlot
                     ? `Class ${liveSlot.slot.className} — ${liveSlot.remainingMin} min left`
                     : livePeriod?.activePeriod
                       ? `${livePeriod.activePeriod.label} — ${Math.max(1, Math.ceil(livePeriod.remainingSec / 60))} min left`
                       : `Ready for Class ${selectedClass || 'Computing'}`}
                 </h2>
-                <p className="text-xs sm:text-sm font-semibold text-slate-700">
+                <p className="text-sm font-semibold leading-relaxed text-slate-700 dark:text-slate-300">
                   {activeLessonInfo?.lesson
                     ? `${activeLessonTitle}${activeLessonMeta ? ` · ${activeLessonMeta}` : ''}`
                     : 'Launch today’s slides & resources or jump straight into live progress monitoring.'}
@@ -939,7 +952,7 @@ export function TeacherTodayDashboard({
                 <button
                   type="button"
                   onClick={() => onNavigateTab('heatmap')}
-                  className="studio-btn-primary min-h-[42px] w-full justify-center px-4 py-2 text-xs whitespace-nowrap"
+                  className="tactile-btn-primary w-full justify-center px-4 py-2 text-xs sm:text-sm font-extrabold whitespace-nowrap"
                 >
                   <LayoutGrid className="h-4 w-4 shrink-0" />
                   <span className="truncate">Open Live Class</span>
@@ -948,59 +961,59 @@ export function TeacherTodayDashboard({
                 <button
                   type="button"
                   onClick={() => onNavigateTab('resources')}
-                  className="studio-btn-secondary min-h-[42px] w-full justify-center px-4 py-2 text-xs whitespace-nowrap"
+                  className="tactile-btn-secondary w-full justify-center px-4 py-2 text-xs sm:text-sm font-extrabold whitespace-nowrap"
                 >
-                  <BookOpen className="h-4 w-4 text-strand-systems shrink-0" />
+                  <BookOpen className="h-4 w-4 text-strand-systems dark:text-blue-300 shrink-0" />
                   <span className="truncate">Resources &amp; Slides</span>
                 </button>
               </div>
             </section>
 
-            <section className="modern-bento-tile lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between gap-3">
+            <section className="surface-elevated modern-bento-tile lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between gap-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-display text-base font-extrabold text-ink-primary">
+                <h3 className="font-display text-base font-extrabold tracking-tight text-ink-primary">
                   Live Class Pulse
                 </h3>
                 <button
                   type="button"
                   onClick={() => onOpenInbox('messages')}
-                  className="text-xs font-extrabold text-strand-systems hover:underline whitespace-nowrap"
+                  className="text-xs font-extrabold text-strand-systems dark:text-blue-300 hover:underline whitespace-nowrap"
                 >
                   Inbox →
                 </button>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-2 tabular-nums">
                 <button
                   type="button"
                   onClick={() => onNavigateTab('heatmap')}
-                  className="rounded-xl border border-red-200/80 bg-strand-media-tint/80 p-3 text-left hover:bg-strand-media-tint transition-colors"
+                  className="rounded-xl border-2 border-b-4 border-red-200/90 dark:border-rose-800 bg-strand-media-tint/80 dark:bg-rose-950/50 p-3 text-left transition-all duration-150 hover:bg-strand-media-tint active:border-b-2 active:translate-y-[2px]"
                 >
-                  <Hand className="h-4 w-4 text-strand-media-deep mb-1" />
-                  <div className="font-display text-xl font-black text-strand-media-deep">{silentHands.length}</div>
-                  <div className="text-xs font-bold text-strand-media-deep leading-tight">Silent Hands</div>
+                  <Hand className="h-4 w-4 text-strand-media-deep dark:text-rose-300 mb-1" />
+                  <div className="font-mono text-xl font-black text-strand-media-deep dark:text-rose-200">{silentHands.length}</div>
+                  <div className="text-xs font-bold text-strand-media-deep dark:text-rose-200 leading-tight">Silent Hands</div>
                 </button>
                 <button
                   type="button"
                   onClick={() => onOpenInbox('messages')}
-                  className="rounded-xl border border-blue-200/80 bg-blue-50/80 p-3 text-left hover:bg-blue-100 transition-colors"
+                  className="rounded-xl border-2 border-b-4 border-blue-200/90 dark:border-blue-800 bg-blue-50/80 dark:bg-blue-950/50 p-3 text-left transition-all duration-150 hover:bg-blue-100 dark:hover:bg-blue-900/50 active:border-b-2 active:translate-y-[2px]"
                 >
-                  <Inbox className="h-4 w-4 text-strand-systems mb-1" />
-                  <div className="font-display text-xl font-black text-strand-systems-deep">{unreadMessages}</div>
-                  <div className="text-xs font-bold text-blue-900 leading-tight">Messages</div>
+                  <Inbox className="h-4 w-4 text-strand-systems dark:text-blue-300 mb-1" />
+                  <div className="font-mono text-xl font-black text-strand-systems-deep dark:text-blue-200">{unreadMessages}</div>
+                  <div className="text-xs font-bold text-blue-900 dark:text-blue-200 leading-tight">Messages</div>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigateTab('heatmap')}
-                  className="rounded-xl border border-emerald-200/80 bg-emerald-50/80 p-3 text-left hover:bg-emerald-100 transition-colors"
+                  className="rounded-xl border-2 border-b-4 border-emerald-200/90 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/50 p-3 text-left transition-all duration-150 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 active:border-b-2 active:translate-y-[2px]"
                 >
-                  <Send className="h-4 w-4 text-strand-programming mb-1" />
-                  <div className="font-display text-xl font-black text-emerald-900">
+                  <Send className="h-4 w-4 text-strand-programming dark:text-emerald-300 mb-1" />
+                  <div className="font-mono text-xl font-black text-emerald-900 dark:text-emerald-200">
                     {pendingSubmissions.length}
                   </div>
-                  <div className="text-xs font-bold text-emerald-800 leading-tight">To Mark</div>
+                  <div className="text-xs font-bold text-emerald-800 dark:text-emerald-200 leading-tight">To Mark</div>
                 </button>
               </div>
-              <p className="text-xs font-semibold text-slate-500">
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                 Class {selectedClass || '—'} · {classRoster.length} active pupil{classRoster.length === 1 ? '' : 's'}
               </p>
             </section>
@@ -1051,7 +1064,7 @@ export function TeacherTodayDashboard({
                   type="button"
                   onClick={() => setActiveTodaySection(sec.id)}
                   aria-pressed={active}
-                  className={`group flex items-center justify-between gap-2 rounded-2xl border-2 px-3.5 py-3 text-left transition-all active:scale-[0.98] ${
+                  className={`group flex min-h-[56px] items-center justify-between gap-2 rounded-2xl border-2 border-b-4 px-3.5 py-3 text-left transition-all duration-150 active:border-b-2 active:translate-y-[2px] ${
                     active
                       ? 'border-strand-systems bg-strand-systems text-white dark:border-blue-500 dark:bg-blue-600 dark:text-white shadow-sm'
                       : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems/50 hover:bg-strand-systems-tint/30'
@@ -1111,9 +1124,9 @@ export function TeacherTodayDashboard({
       ) : (
         <>
           {/* 2. Classic Current / Next Lesson Card */}
-          <section className="studio-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 border-t-[3px] border-t-[#2554D4]">
+          <section className="surface-elevated p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 border-t-[3px] border-t-strand-systems">
             <div className="space-y-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-strand-systems">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-strand-systems dark:text-blue-300">
                 <Clock className="h-4 w-4 shrink-0" />
                 <span>
                   {liveSlot
@@ -1127,14 +1140,14 @@ export function TeacherTodayDashboard({
                           : 'No period running right now'}
                 </span>
               </div>
-              <h2 className="font-display text-lg sm:text-xl font-black text-ink-primary">
+              <h2 className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-ink-primary tabular-nums">
                 {liveSlot
                   ? `Class ${liveSlot.slot.className} — ${liveSlot.remainingMin} min remaining`
                   : livePeriod?.activePeriod
                     ? `${livePeriod.activePeriod.label} — ${Math.max(1, Math.ceil(livePeriod.remainingSec / 60))} min remaining`
                     : `Ready for Class ${selectedClass || 'Computing'}`}
               </h2>
-              <p className="text-xs font-medium text-slate-600">
+              <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300">
                 {activeLessonInfo?.lesson
                   ? `${activeLessonTitle}${activeLessonMeta ? ` · ${activeLessonMeta}` : ''}`
                   : 'Open today’s slides and resources, or jump straight into live student progress.'}
@@ -1145,15 +1158,15 @@ export function TeacherTodayDashboard({
               <button
                 type="button"
                 onClick={() => onNavigateTab('resources')}
-                className="studio-btn-secondary min-h-[42px] w-full md:w-auto md:min-w-[172px] justify-center px-4 py-2 text-xs whitespace-nowrap"
+                className="tactile-btn-secondary w-full md:w-auto md:min-w-[172px] justify-center px-4 py-2 text-xs font-extrabold whitespace-nowrap"
               >
-                <BookOpen className="h-4 w-4 text-strand-systems shrink-0" />
+                <BookOpen className="h-4 w-4 text-strand-systems dark:text-blue-300 shrink-0" />
                 <span className="truncate">Resources &amp; Slides</span>
               </button>
               <button
                 type="button"
                 onClick={() => onNavigateTab('heatmap')}
-                className="studio-btn-primary min-h-[42px] w-full md:w-auto md:min-w-[172px] justify-center px-4 py-2 text-xs whitespace-nowrap"
+                className="tactile-btn-primary w-full md:w-auto md:min-w-[172px] justify-center px-4 py-2 text-xs font-extrabold whitespace-nowrap"
               >
                 <LayoutGrid className="h-4 w-4 shrink-0" />
                 <span className="truncate">Live Class View</span>

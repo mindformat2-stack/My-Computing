@@ -23,7 +23,7 @@ export function redactSecretsForLocalCache(
     ? sched.staffAccounts.map((s) => {
         if (!s.quickPin) return s;
         const { quickPin: _qp, ...rest } = s;
-        return rest;
+        return { ...rest, hasQuickPin: true };
       })
     : sched.staffAccounts;
   const { coverPin: _cp, sltPin: _sp, ...cleanSched } = sched;

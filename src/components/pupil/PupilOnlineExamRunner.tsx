@@ -2,6 +2,7 @@ import { CheckCircle2, ClipboardCheck, Clock, Play, Sparkles } from 'lucide-reac
 import { useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLSelector } from '../../services/dataService';
 import type { OnlineExamAttempt, OnlineExamConfig, Student } from '../../types/afl';
+import { shuffleQuestionOptionsDeterministic } from '../../utils/answerShuffle';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import { ModalDialog } from '../shared/ModalDialog';
 
@@ -41,12 +42,37 @@ export function PupilOnlineExamRunner({
     return map;
   }, [onlineExamAttempts, student.code]);
 
+  const shuffledExamQuestions = useMemo(() => {
+    if (!activeExam) return [];
+    return activeExam.questions.map((q) => {
+      const shuf = shuffleQuestionOptionsDeterministic(
+        q.options,
+        q.correctIndex,
+        `online-exam:${student.code}:${activeExam.id}:${q.id}`
+      );
+      return {
+        ...q,
+        options: shuf.options,
+        correctIndex: shuf.correctIndex,
+        indexMap: shuf.indexMap,
+      };
+    });
+  }, [activeExam, student.code]);
+
   const handleSubmitExam = () => {
     if (!activeExam || resultAttempt) return;
+    // Remap displayed shuffled option index back to the exam's canonical option index
+    const canonicalAnswers: Record<string, number> = {};
+    for (const sq of shuffledExamQuestions) {
+      const pickedDisplayedIdx = answers[sq.id];
+      if (typeof pickedDisplayedIdx === 'number' && sq.indexMap[pickedDisplayedIdx] !== undefined) {
+        canonicalAnswers[sq.id] = sq.indexMap[pickedDisplayedIdx];
+      }
+    }
     const attempt = dataService.recordOnlineExamAttempt({
       exam: activeExam,
       student,
-      answers,
+      answers: canonicalAnswers,
       startedAt: startedAt || new Date().toISOString(),
     });
     magicSoundFx.playSaveSuccess();
@@ -181,7 +207,7 @@ export function PupilOnlineExamRunner({
             </div>
 
             <div className="space-y-3.5 max-h-[55vh] overflow-y-auto pr-1">
-              {activeExam.questions.map((q, qIdx) => (
+              {shuffledExamQuestions.map((q, qIdx) => (
                 <div
                   key={q.id}
                   className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2"

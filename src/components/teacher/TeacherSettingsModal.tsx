@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react';
 import { SAMPLE_KS2_STUDENTS } from '../../data/seedData';
+import { apiClient } from '../../services/apiClient';
 import { dataService, useAfLDatabase, useCloudSyncStatus } from '../../services/dataService';
 import { useScheduleSettings, useTeacherPin } from '../../services/domain';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
@@ -106,9 +107,26 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
     }, 1800);
   };
 
-  const handleSavePin = (e: FormEvent) => {
+  const handleSavePin = async (e: FormEvent) => {
     e.preventDefault();
-    if (!dataService.authenticateTeacher(currentPinDraft)) {
+    const cleanedCurrent = currentPinDraft.trim();
+    if (!cleanedCurrent) {
+      setPinSavedMsg({ ok: false, text: 'Enter your current PIN first.' });
+      return;
+    }
+    let currentVerified = false;
+    try {
+      const res = await apiClient.verifyTeacherPin(cleanedCurrent, 'admin');
+      if (res.ok && res.data?.ok) {
+        currentVerified = true;
+      } else {
+        setPinSavedMsg({ ok: false, text: res.error || 'Current PIN does not match. Please try again.' });
+        return;
+      }
+    } catch {
+      currentVerified = dataService.authenticateTeacher(cleanedCurrent);
+    }
+    if (!currentVerified) {
       setPinSavedMsg({ ok: false, text: 'Current PIN does not match. Please try again.' });
       return;
     }
@@ -318,7 +336,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
       {/* SECTION 2: PINs & Role Security */}
       {activeSection === 'security' && (
         <div className="space-y-5 pt-2">
-          <form onSubmit={handleSavePin} className="space-y-3">
+          <form onSubmit={(e) => void handleSavePin(e)} className="space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
               <ShieldCheck className="h-4 w-4 text-strand-systems-deep dark:text-blue-400" />
               <span>Teacher Access PIN</span>
@@ -488,10 +506,12 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
                     setRbacPinError('Both Cover Teacher and SLT Observer PINs must be 4–6 digits.');
                     return;
                   }
+                  const effectiveAdminPin =
+                    teacherPin && teacherPin !== 'server-managed' ? teacherPin : null;
                   if (
                     coverPinDraft === sltPinDraft ||
-                    coverPinDraft === teacherPin ||
-                    sltPinDraft === teacherPin
+                    (effectiveAdminPin &&
+                      (coverPinDraft === effectiveAdminPin || sltPinDraft === effectiveAdminPin))
                   ) {
                     setRbacPinError('Admin, Cover, and SLT PINs must all be different.');
                     return;

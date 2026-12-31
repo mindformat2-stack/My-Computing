@@ -342,11 +342,7 @@ export function QuickSubmitWorkBar({
             fileDriveUrl: uploaded.webViewLink,
             fileDriveId: uploaded.driveFileId,
           };
-          if (uploaded.studentFolderName) {
-            const destLabel =
-              uploaded.storageBackend === 'server' ? 'School Storage' : 'your Google Drive folder';
-            notices.push(`File uploaded to ${destLabel} (${uploaded.studentFolderName}).`);
-          }
+          notices.push('File uploaded successfully!');
         } else if (uploaded.localFallback) {
           fileMeta = {
             fileName: uploaded.fileName,

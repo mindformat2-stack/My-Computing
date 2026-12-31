@@ -36,6 +36,8 @@ rules_version = '2';
 // - Platform admin: verified email == 'mind.format2@gmail.com'
 // - All writes enforce strict schema allowlists, type/int checks, immutable ownerUid/createdAt,
 //   server timestamps (request.time), and storage bounds against DoS/resource exhaustion.
+// - App Check readiness: enforce Firebase App Check in the Firebase Console (Firestore -> App Check)
+//   for production deployments; rules continue enforcing verified Auth + role/tenant isolation.
 // =========================================================================
 
 service cloud.firestore {
@@ -594,7 +596,7 @@ service cloud.firestore {
       return sig is map
         && sig.size() <= 5
         && sig.keys().hasOnly(['mode', 'className', 'pushedAt', 'expiresAt', 'allowAtHome'])
-        && 'mode' in sig && sig.mode is string && sig.mode in ['eyes-front', 'quiet-coding', 'save-logoff']
+        && 'mode' in sig && sig.mode is string && sig.mode in ['eyes-front', 'quiet-coding', 'save-logoff', 'wrap-up']
         && (!('className' in sig) || sig.className == null || (sig.className is string && sig.className.size() <= 60))
         && 'pushedAt' in sig && sig.pushedAt is string && sig.pushedAt.size() <= 40
         && (!('expiresAt' in sig) || sig.expiresAt == null || (sig.expiresAt is string && sig.expiresAt.size() <= 40))
@@ -782,7 +784,7 @@ service cloud.firestore {
 
     function isValidSchedule(sc) {
       return sc is map
-        && sc.size() <= 66
+        && sc.size() <= 68
         && sc.keys().hasOnly([
           'activeTerm',
           'unlockMode',
@@ -822,8 +824,6 @@ service cloud.firestore {
           'virtualClassroom',
           'plenaryRace',
           'customQuestionsByLesson',
-          'coverPin',
-          'sltPin',
           'autoReplyToMessages',
           'autoRagAdaptivePacks',
           'behaviourRecords',
@@ -847,7 +847,10 @@ service cloud.firestore {
           'classHandoverNotes',
           'schoolExtraResourceLinks',
           'schoolExamTemplate',
-          'schoolMarkSchemeTemplate'
+          'schoolMarkSchemeTemplate',
+          'livePupilNudges',
+          'liveStarAwards',
+          'liveSpotlightLocks'
         ])
         && (!('activeTerm' in sc) || (sc.activeTerm is string && sc.activeTerm in ['Term 1', 'Term 2', 'Term 3']))
         && (!('unlockMode' in sc) || (sc.unlockMode is string && sc.unlockMode in ['calendar-auto', 'manual']))
@@ -885,8 +888,6 @@ service cloud.firestore {
         && (!('virtualClassroom' in sc) || sc.virtualClassroom == null || isValidVirtualClassroom(sc.virtualClassroom))
         && (!('plenaryRace' in sc) || sc.plenaryRace == null || isValidPlenaryRace(sc.plenaryRace))
         && (!('customQuestionsByLesson' in sc) || (sc.customQuestionsByLesson is map && sc.customQuestionsByLesson.size() <= 200))
-        && (!('coverPin' in sc) || (sc.coverPin is string && sc.coverPin.matches('^[0-9]{4,8}$')))
-        && (!('sltPin' in sc) || (sc.sltPin is string && sc.sltPin.matches('^[0-9]{4,8}$')))
         && (!('autoReplyToMessages' in sc) || sc.autoReplyToMessages is bool)
         && (!('autoRagAdaptivePacks' in sc) || sc.autoRagAdaptivePacks is bool)
         && (!('behaviourRecords' in sc) || (sc.behaviourRecords is list && sc.behaviourRecords.size() <= 300))
@@ -912,7 +913,10 @@ service cloud.firestore {
         && (!('schoolExamTemplate' in sc) || sc.schoolExamTemplate == null || isValidUploadedSchoolTemplate(sc.schoolExamTemplate))
         && (!('schoolMarkSchemeTemplate' in sc) || sc.schoolMarkSchemeTemplate == null || isValidUploadedSchoolTemplate(sc.schoolMarkSchemeTemplate))
         && (!('dismissedNotificationIds' in sc) || (sc.dismissedNotificationIds is list && sc.dismissedNotificationIds.size() <= 250 && (sc.dismissedNotificationIds.size() == 0 || sc.dismissedNotificationIds[0] is string)))
-        && (!('unitBaselines' in sc) || (sc.unitBaselines is map && sc.unitBaselines.size() <= 1500));
+        && (!('unitBaselines' in sc) || (sc.unitBaselines is map && sc.unitBaselines.size() <= 1500))
+        && (!('livePupilNudges' in sc) || (sc.livePupilNudges is map && sc.livePupilNudges.size() <= 600))
+        && (!('liveStarAwards' in sc) || (sc.liveStarAwards is map && sc.liveStarAwards.size() <= 600))
+        && (!('liveSpotlightLocks' in sc) || (sc.liveSpotlightLocks is map && sc.liveSpotlightLocks.size() <= 40));
     }
 
     function isValidExceedingChallenge(ec) {
@@ -2217,6 +2221,44 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['state', 'updatedAt']);
         allow delete: if isSchoolAdmin(schoolId) && isValidStudentCode(studentCode);
+      }
+
+      // 20b. Staged Per-Pupil SEND/EAL Provision Passports (PDPPL / KCSIE dual-write ready)
+      match /sendPassports/{studentCode} {
+        allow get: if isValidStudentCode(studentCode) && isActiveTeacherOrAdmin(schoolId);
+        allow list: if isSchoolAdmin(schoolId) && isSafeListLimit();
+        allow create: if isValidStudentCode(studentCode)
+          && isActiveTeacherOrAdmin(schoolId)
+          && incoming().size() <= 12
+          && incoming().keys().hasAll(['studentCode', 'category', 'strategies', 'ownerUid', 'updatedAt'])
+          && incoming().keys().hasOnly([
+            'studentCode', 'category', 'strategies', 'preferredPcRow',
+            'readingOverlay', 'keyAdjustmentNote', 'reviewedAt', 'updatedBy',
+            'ownerUid', 'createdAt', 'updatedAt'
+          ])
+          && incoming().studentCode == studentCode
+          && incoming().ownerUid == schoolId
+          && incoming().category is string && incoming().category.size() >= 1 && incoming().category.size() <= 60
+          && incoming().strategies is list && incoming().strategies.size() <= 20
+          && (!('keyAdjustmentNote' in incoming()) || (incoming().keyAdjustmentNote is string && incoming().keyAdjustmentNote.size() <= 800))
+          && (!('createdAt' in incoming()) || incoming().createdAt is timestamp)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidStudentCode(studentCode)
+          && isActiveTeacherOrAdmin(schoolId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().studentCode == existing().studentCode
+          && isCreatedAtImmutable()
+          && incoming().size() <= 12
+          && incoming().keys().hasOnly([
+            'studentCode', 'category', 'strategies', 'preferredPcRow',
+            'readingOverlay', 'keyAdjustmentNote', 'reviewedAt', 'updatedBy',
+            'ownerUid', 'createdAt', 'updatedAt'
+          ])
+          && incoming().category is string && incoming().category.size() >= 1 && incoming().category.size() <= 60
+          && incoming().strategies is list && incoming().strategies.size() <= 20
+          && (!('keyAdjustmentNote' in incoming()) || (incoming().keyAdjustmentNote is string && incoming().keyAdjustmentNote.size() <= 800))
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidStudentCode(studentCode) && isSchoolAdmin(schoolId);
       }
 
       // 21. Extended School Operational Docs (bounded map/list payloads matching dataService.ts caps)

@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { signOutTeacherGoogle } from '../firebase';
 import { apiClient } from '../services/apiClient';
 import { dataService } from '../services/dataService';
 import type { StaffAccount, Student, TeacherRole } from '../types/afl';
 import { sanitiseLoginCode } from '../utils/aflHelpers';
 import {
   checkDeviceLockForCode,
+  closeActivePupilSessionOnTab,
   getOrCreateDeviceId,
   recordDeviceLock,
   setStoredPupilSessionToken,
 } from '../utils/pupilSessionGuard';
-import { resolveStudentFromFamilyCode } from '../utils/schoolIntelligenceEngine';
 import { getEffectiveDeviceLockMinutes } from '../utils/schoolTimetableEngine';
 
 export type AppRoute =
@@ -26,11 +27,45 @@ export type AppRoute =
 
 const SESSION_STORAGE_KEY = 'mycomputing_session_v1';
 const LOCAL_SESSION_FALLBACK_KEY = 'mycomputing_pupil_session_fallback_v1';
-const DEFAULT_SESSION_WINDOW_MS = 10 * 60 * 1000;
+const SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000;
 
-interface PersistedSession {
+interface SavedSessionPayload {
   view: AppRoute;
+  pupilSnapshot?: Student | null;
   lastActiveAt: number;
+}
+
+function isValidSavedRoute(view: unknown): view is AppRoute {
+  if (!view || typeof view !== 'object') return false;
+  const candidate = view as Partial<AppRoute>;
+  if (candidate.kind === 'pupil' || candidate.kind === 'parent') {
+    return typeof candidate.studentCode === 'string' && candidate.studentCode.trim().length > 0;
+  }
+  if (candidate.kind === 'teacher') {
+    return typeof candidate.role === 'string' && candidate.role.trim().length > 0;
+  }
+  return false;
+}
+
+function readSavedSession(): SavedSessionPayload | null {
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedSessionPayload>;
+    if (!isValidSavedRoute(parsed?.view)) return null;
+    const lastActiveAt = typeof parsed.lastActiveAt === 'number' ? parsed.lastActiveAt : 0;
+    if (lastActiveAt <= 0 || Date.now() - lastActiveAt > SESSION_MAX_AGE_MS) {
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      return null;
+    }
+    return {
+      view: parsed.view,
+      pupilSnapshot: parsed.pupilSnapshot ?? null,
+      lastActiveAt,
+    };
+  } catch {
+    return null;
+  }
 }
 
 function clearSavedSession(): void {
@@ -46,39 +81,40 @@ function clearSavedSession(): void {
   }
 }
 
-function saveActiveSession(view: AppRoute): void {
+function saveActiveSession(view: AppRoute, pupilSnapshot?: Student | null): void {
   try {
+    // Never mirror sessions into localStorage; tab-scoped sessionStorage survives refreshes
+    // and dark/light theme changes, and automatically clears when the tab or browser closes.
+    window.localStorage.removeItem(LOCAL_SESSION_FALLBACK_KEY);
     if (view.kind === 'login') {
       clearSavedSession();
       return;
     }
-    const payload: PersistedSession = { view, lastActiveAt: Date.now() };
-    const serialised = JSON.stringify(payload);
-    window.sessionStorage.setItem(SESSION_STORAGE_KEY, serialised);
-    // Mirror short-lived (10-min TTL) pupil/parent sessions to localStorage so mobile browsers
-    // (e.g. Samsung Internet / Android WebView) that recreate the tab on OS Dark Mode switch
-    // never log the student out unexpectedly. Cleared immediately on Exit or 10-min expiry.
-    if (view.kind === 'pupil' || view.kind === 'parent') {
-      window.localStorage.setItem(LOCAL_SESSION_FALLBACK_KEY, serialised);
-    } else {
-      window.localStorage.removeItem(LOCAL_SESSION_FALLBACK_KEY);
-    }
+    const existing = readSavedSession();
+    const resolvedPupil =
+      view.kind === 'pupil' || view.kind === 'parent'
+        ? pupilSnapshot ?? existing?.pupilSnapshot ?? null
+        : null;
+    const payload: SavedSessionPayload = {
+      view,
+      pupilSnapshot: resolvedPupil,
+      lastActiveAt: Date.now(),
+    };
+    window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
   } catch {
     // Ignore storage errors
   }
 }
 
-function readPersistedSessionRaw(): string | null {
-  try {
-    const fromSession = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
-    if (fromSession) return fromSession;
-  } catch {
-    // Ignore storage errors
-  }
-  try {
-    return window.localStorage.getItem(LOCAL_SESSION_FALLBACK_KEY);
-  } catch {
-    return null;
+function terminateAllActiveSessions(options?: { keepalive?: boolean }): void {
+  clearSavedSession();
+  closeActivePupilSessionOnTab();
+  void signOutTeacherGoogle().catch(() => null);
+  const deviceId = getOrCreateDeviceId();
+  if (options?.keepalive) {
+    apiClient.logoutAllSessionsKeepalive(deviceId);
+  } else {
+    void apiClient.logoutStaffSession(deviceId).catch(() => null);
   }
 }
 
@@ -112,21 +148,9 @@ function syncUrlHash(route: AppRoute, push = false): void {
   }
 }
 
-function normaliseTeacherRole(raw?: string): TeacherRole {
-  if (
-    raw === 'super_admin' ||
-    raw === 'admin' ||
-    raw === 'teacher' ||
-    raw === 'cover' ||
-    raw === 'slt'
-  ) {
-    return raw;
-  }
-  return 'admin';
-}
-
 function resolveInitialRoute(): {
   route: AppRoute;
+  restoredPupil: Student | null;
   lockMessage: string | null;
   pendingQrCode: string | null;
   pendingFamilyCode: string | null;
@@ -137,6 +161,8 @@ function resolveInitialRoute(): {
     const params = new URLSearchParams(window.location.search);
     const rawQrCode = params.get('code');
     if (rawQrCode !== null) {
+      clearSavedSession();
+      closeActivePupilSessionOnTab();
       params.delete('code');
       const remainingSearch = params.toString();
       const cleanUrl = `${window.location.pathname}${remainingSearch ? `?${remainingSearch}` : ''}${window.location.hash}`;
@@ -146,14 +172,15 @@ function resolveInitialRoute(): {
       if (cleaned) {
         return {
           route: { kind: 'login' },
+          restoredPupil: null,
           lockMessage: null,
           pendingQrCode: cleaned,
           pendingFamilyCode: null,
         };
       }
-      clearSavedSession();
       return {
         route: { kind: 'login' },
+        restoredPupil: null,
         lockMessage:
           'That QR code did not match an active pupil account. Please ask your Computing teacher for your current card.',
         pendingQrCode: null,
@@ -164,7 +191,26 @@ function resolveInitialRoute(): {
     // Ignore URL parsing issues
   }
 
-  // 1b. Check printed Family QR invite hash (#/parent/<CODE> or #/parent/FAM-<CODE>)
+  // 2. Restore an active tab-scoped session across page refreshes and dark/light theme changes.
+  const saved = readSavedSession();
+  if (saved) {
+    let restoredPupil = saved.pupilSnapshot ?? null;
+    if ((saved.view.kind === 'pupil' || saved.view.kind === 'parent') && !restoredPupil) {
+      restoredPupil = dataService.authenticatePupil(saved.view.studentCode) ?? null;
+    }
+    if (saved.view.kind === 'teacher' || restoredPupil) {
+      return {
+        route: saved.view,
+        restoredPupil,
+        lockMessage: null,
+        pendingQrCode: null,
+        pendingFamilyCode: null,
+      };
+    }
+    clearSavedSession();
+  }
+
+  // 3. Check printed Family QR invite hash (#/parent/<CODE> or #/parent/FAM-<CODE>)
   try {
     const rawHash = window.location.hash || '';
     const parentMatch = /^#\/parent\/([^/?#]+)/i.exec(rawHash);
@@ -174,6 +220,7 @@ function resolveInitialRoute(): {
       if (cleanedFamily) {
         return {
           route: { kind: 'login' },
+          restoredPupil: null,
           lockMessage: null,
           pendingQrCode: null,
           pendingFamilyCode: cleanedFamily,
@@ -184,97 +231,9 @@ function resolveInitialRoute(): {
     // Ignore malformed hash encoding
   }
 
-  // 2. Restore short-lived session on reload or mobile theme-switch tab recreate if within inactivity window
-  try {
-    const raw = readPersistedSessionRaw();
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<PersistedSession>;
-      const snapshot = dataService.getSnapshot();
-      const teacherWindowMs = (snapshot.settings.schedule.teacherAutoLockMinutes ?? 10) * 60 * 1000;
-      const windowMs =
-        parsed.view?.kind === 'teacher' ? teacherWindowMs : DEFAULT_SESSION_WINDOW_MS;
-      const elapsed =
-        typeof parsed.lastActiveAt === 'number' ? Date.now() - parsed.lastActiveAt : Infinity;
-
-      if (elapsed >= 0 && elapsed < windowMs && parsed.view) {
-        const saved = parsed.view;
-        if (saved.kind === 'teacher') {
-          if (saved.staffAccount) {
-            const staffList = snapshot.settings.schedule.staffAccounts ?? [];
-            const liveAccount = staffList.find(
-              (s) =>
-                s.id === saved.staffAccount?.id ||
-                s.email.toLowerCase() === saved.staffAccount?.email.toLowerCase()
-            );
-            if (liveAccount && liveAccount.active === false) {
-              clearSavedSession();
-              return {
-                route: { kind: 'login' },
-                lockMessage: 'This staff account has been deactivated. Contact the Computing Admin.',
-                pendingQrCode: null,
-                pendingFamilyCode: null,
-              };
-            }
-          }
-          const role = normaliseTeacherRole(saved.role);
-          const restored: AppRoute = {
-            kind: 'teacher',
-            role,
-            staffAccount: saved.staffAccount,
-          };
-          saveActiveSession(restored);
-          return {
-            route: restored,
-            lockMessage: null,
-            pendingQrCode: null,
-            pendingFamilyCode: null,
-          };
-        }
-        if (saved.kind === 'pupil' && typeof saved.studentCode === 'string') {
-          const activePupil = snapshot.students.find(
-            (s) => s.code === saved.studentCode && s.active
-          );
-          if (activePupil) {
-            const restored: AppRoute = {
-              kind: 'pupil',
-              studentCode: activePupil.code,
-              returnToTeacher: Boolean(saved.returnToTeacher),
-              returnTeacherRole: saved.returnTeacherRole ?? 'admin',
-              returnStaffAccount: saved.returnStaffAccount,
-            };
-            saveActiveSession(restored);
-            return {
-              route: restored,
-              lockMessage: null,
-              pendingQrCode: null,
-              pendingFamilyCode: null,
-            };
-          }
-        }
-        if (saved.kind === 'parent' && typeof saved.studentCode === 'string') {
-          const activePupil = snapshot.students.find(
-            (s) => s.code === saved.studentCode && s.active
-          );
-          if (activePupil) {
-            const restored: AppRoute = { kind: 'parent', studentCode: activePupil.code };
-            saveActiveSession(restored);
-            return {
-              route: restored,
-              lockMessage: null,
-              pendingQrCode: null,
-              pendingFamilyCode: null,
-            };
-          }
-        }
-      }
-      clearSavedSession();
-    }
-  } catch {
-    clearSavedSession();
-  }
-
   return {
     route: { kind: 'login' },
+    restoredPupil: null,
     lockMessage: null,
     pendingQrCode: null,
     pendingFamilyCode: null,
@@ -283,13 +242,19 @@ function resolveInitialRoute(): {
 
 /**
  * High-level application router & session controller.
- * Manages QR quick-login, F5 session restoration, URL hash reflection, and view transitions.
+ * Preserves active sessions smoothly across page refreshes and appearance/theme changes
+ * using tab-scoped sessionStorage, while closing sessions on explicit logout or tab close.
  */
 export function useAppRouter() {
   const [initial] = useState(() => resolveInitialRoute());
   const [route, setRoute] = useState<AppRoute>(initial.route);
-  const [authenticatedPupil, setAuthenticatedPupil] = useState<Student | null>(null);
+  const [authenticatedPupil, setAuthenticatedPupil] = useState<Student | null>(
+    initial.restoredPupil
+  );
   const [lockMessage, setLockMessage] = useState<string | null>(initial.lockMessage);
+  const skipNextLoginResetRef = useRef<boolean>(
+    Boolean(initial.pendingQrCode) || initial.route.kind === 'login'
+  );
 
   // Verify any ?code= QR quick-login through local device-lock + server anti-sharing guard
   useEffect(() => {
@@ -297,6 +262,10 @@ export function useAppRouter() {
     if (!qrCode) return;
     let cancelled = false;
     void (async () => {
+      const deviceId = getOrCreateDeviceId();
+      await apiClient.logoutStaffSession(deviceId).catch(() => null);
+      if (cancelled) return;
+
       const snap = dataService.getSnapshot();
       const globalControls = snap.settings.schedule.teacherControls;
       const enforceAntiSharing = globalControls?.preventCodeSharing !== false;
@@ -318,7 +287,6 @@ export function useAppRouter() {
         return;
       }
 
-      const deviceId = getOrCreateDeviceId();
       const serverRes = await apiClient
         .verifyPupilCode({ code: qrCode, deviceId })
         .catch(() => null);
@@ -360,7 +328,8 @@ export function useAppRouter() {
         });
       }
       const qrRoute: AppRoute = { kind: 'pupil', studentCode: matched.code };
-      saveActiveSession(qrRoute);
+      saveActiveSession(qrRoute, matched);
+      setAuthenticatedPupil(matched);
       setLockMessage(null);
       setRoute(qrRoute);
     })();
@@ -381,24 +350,39 @@ export function useAppRouter() {
   }, [initial.pendingFamilyCode]);
 
   useEffect(() => {
-    saveActiveSession(route);
+    saveActiveSession(route, authenticatedPupil);
     syncUrlHash(route, route.kind === 'pupil' && Boolean(route.returnToTeacher));
-    if (route.kind === 'login') return;
 
-    let lastWrite = Date.now();
-    const touchSession = () => {
-      const now = Date.now();
-      if (now - lastWrite >= 5000) {
-        lastWrite = now;
-        saveActiveSession(route);
+    // Whenever the user explicitly returns to the Login screen, ensure no prior client,
+    // Firebase, or server session remains running.
+    if (route.kind === 'login') {
+      if (skipNextLoginResetRef.current) {
+        skipNextLoginResetRef.current = false;
+        return;
       }
-    };
-    const events: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
-    events.forEach((evt) => window.addEventListener(evt, touchSession, { passive: true }));
+      terminateAllActiveSessions({ keepalive: false });
+      return;
+    }
 
-    // Reconcile browser Back/Forward when returning from Teacher → Pupil Preview
+    // Flush unsaved local work cleanly on pagehide/beforeunload WITHOUT wiping sessionStorage
+    // so page refreshes and browser dark/light mode reloads keep the signed-in account active.
+    // Closing the tab/browser automatically clears tab-scoped sessionStorage.
+    const handleAppClose = () => {
+      dataService.flushPendingLocalSave();
+      saveActiveSession(route, authenticatedPupil);
+    };
+
+    // Reconcile browser Back/Forward: returning to root/login closes the running session;
+    // returning from Teacher -> Pupil Preview restores the Teacher route.
     const handleHistoryChange = () => {
       const hash = window.location.hash || '';
+      if (!hash || hash === '#' || hash === '#/') {
+        terminateAllActiveSessions({ keepalive: false });
+        setAuthenticatedPupil(null);
+        setLockMessage(null);
+        setRoute({ kind: 'login' });
+        return;
+      }
       if (route.kind === 'pupil' && route.returnToTeacher && hash.startsWith('#/teacher/')) {
         setRoute({
           kind: 'teacher',
@@ -407,19 +391,23 @@ export function useAppRouter() {
         });
       }
     };
+
+    window.addEventListener('pagehide', handleAppClose);
+    window.addEventListener('beforeunload', handleAppClose);
     window.addEventListener('popstate', handleHistoryChange);
     window.addEventListener('hashchange', handleHistoryChange);
 
     return () => {
-      events.forEach((evt) => window.removeEventListener(evt, touchSession));
+      window.removeEventListener('pagehide', handleAppClose);
+      window.removeEventListener('beforeunload', handleAppClose);
       window.removeEventListener('popstate', handleHistoryChange);
       window.removeEventListener('hashchange', handleHistoryChange);
     };
-  }, [route]);
+  }, [route, authenticatedPupil]);
 
   const loginPupil = useCallback((student: Student) => {
     const nextRoute: AppRoute = { kind: 'pupil', studentCode: student.code };
-    saveActiveSession(nextRoute);
+    saveActiveSession(nextRoute, student);
     syncUrlHash(nextRoute, false);
     setAuthenticatedPupil(student);
     setLockMessage(null);
@@ -428,7 +416,7 @@ export function useAppRouter() {
 
   const loginParent = useCallback((student: Student) => {
     const nextRoute: AppRoute = { kind: 'parent', studentCode: student.code };
-    saveActiveSession(nextRoute);
+    saveActiveSession(nextRoute, student);
     syncUrlHash(nextRoute, false);
     setAuthenticatedPupil(student);
     setLockMessage(null);
@@ -437,7 +425,7 @@ export function useAppRouter() {
 
   const loginTeacher = useCallback((role: TeacherRole, staffAccount?: StaffAccount) => {
     const nextRoute: AppRoute = { kind: 'teacher', role, staffAccount };
-    saveActiveSession(nextRoute);
+    saveActiveSession(nextRoute, null);
     syncUrlHash(nextRoute, false);
     setAuthenticatedPupil(null);
     setLockMessage(null);
@@ -453,7 +441,7 @@ export function useAppRouter() {
         returnTeacherRole: teacherRole,
         returnStaffAccount: staffAccount,
       };
-      saveActiveSession(nextRoute);
+      saveActiveSession(nextRoute, student);
       syncUrlHash(nextRoute, true);
       setAuthenticatedPupil(student);
       setLockMessage(null);
@@ -465,7 +453,7 @@ export function useAppRouter() {
   const returnToTeacher = useCallback(
     (teacherRole: TeacherRole = 'admin', staffAccount?: StaffAccount) => {
       const nextRoute: AppRoute = { kind: 'teacher', role: teacherRole, staffAccount };
-      saveActiveSession(nextRoute);
+      saveActiveSession(nextRoute, null);
       syncUrlHash(nextRoute, false);
       setAuthenticatedPupil(null);
       setLockMessage(null);
@@ -475,10 +463,8 @@ export function useAppRouter() {
   );
 
   const logout = useCallback((reason?: string) => {
-    clearSavedSession();
-    setStoredPupilSessionToken(null);
+    terminateAllActiveSessions({ keepalive: false });
     setAuthenticatedPupil(null);
-    void apiClient.logoutStaffSession().catch(() => null);
     try {
       window.sessionStorage.clear();
     } catch {

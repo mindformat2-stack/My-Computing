@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Maze Obstacle Mangrove — elevated 3D studio vector">
+  <defs>
+    <radialGradient id="mBg" cx="50%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#11323A"/>
+      <stop offset="56%" stop-color="#081A24"/>
+      <stop offset="100%" stop-color="#040C14"/>
+    </radialGradient>
+    <radialGradient id="mWater" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.4"/>
+      <stop offset="65%" stop-color="#0F766E" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mRockL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#94A3B8"/>
+      <stop offset="45%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="mRockR" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="65%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="mLeafHi" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A7F3D0"/>
+      <stop offset="45%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="mLeafMid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="65%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+    <linearGradient id="mTrunk" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#B45309"/>
+      <stop offset="55%" stop-color="#78350F"/>
+      <stop offset="100%" stop-color="#451A03"/>
+    </linearGradient>
+    <filter id="mGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#mBg)"/>
+
+  <!-- Water ripple pedestal -->
+  <ellipse cx="256" cy="404" rx="186" ry="52" fill="url(#mWater)"/>
+  <ellipse cx="256" cy="404" rx="154" ry="38" fill="none" stroke="#5EEAD4" stroke-width="2.5" opacity="0.45"/>
+  <ellipse cx="256" cy="404" rx="122" ry="28" fill="none" stroke="#99F6E4" stroke-width="1.5" stroke-dasharray="14 10" opacity="0.5"/>
+
+  <!-- Sculpted stratified volcanic island boulder -->
+  <polygon points="104,368 148,292 256,262 246,406 146,402" fill="url(#mRockL)" stroke="#CBD5E1" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="246,406 256,262 362,288 408,364 364,404" fill="url(#mRockR)" stroke="#475569" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="148,292 256,246 362,288 256,316" fill="#334155" stroke="#94A3B8" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Moss carpet rim -->
+  <path d="M144,294 Q194,254 256,248 Q322,254 366,290 Q314,322 256,320 Q196,320 144,294 Z" fill="url(#mLeafHi)" stroke="#D1FAE5" stroke-width="1.5"/>
+
+  <!-- Stylized arching mangrove roots -->
+  <g fill="none" stroke="url(#mTrunk)" stroke-linecap="round">
+    <path d="M238,246 Q188,286 164,344" stroke-width="16"/>
+    <path d="M268,246 Q318,282 344,340" stroke-width="16"/>
+    <path d="M254,238 Q232,302 224,350" stroke-width="14"/>
+    <path d="M256,238 Q282,298 292,348" stroke-width="14"/>
+    <path d="M256,248 L256,162" stroke-width="26"/>
+  </g>
+  <!-- Root highlight rim strokes -->
+  <g fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" opacity="0.5">
+    <path d="M236,244 Q190,282 168,334"/>
+    <path d="M248,236 L248,168"/>
+  </g>
+
+  <!-- Layered sculpted 3D mangrove canopy -->
+  <g>
+    <circle cx="174" cy="196" r="64" fill="#065F46"/>
+    <circle cx="336" cy="194" r="62" fill="#064E3B"/>
+    <circle cx="256" cy="146" r="82" fill="url(#mLeafMid)"/>
+    <circle cx="182" cy="184" r="52" fill="url(#mLeafMid)"/>
+    <circle cx="328" cy="182" r="50" fill="url(#mLeafMid)"/>
+    <circle cx="230" cy="128" r="54" fill="url(#mLeafHi)"/>
+    <circle cx="294" cy="142" r="46" fill="url(#mLeafHi)" opacity="0.88"/>
+    <circle cx="196" cy="166" r="32" fill="#6EE7B7" opacity="0.72"/>
+    <ellipse cx="222" cy="100" rx="26" ry="12" transform="rotate(-18 222 100)" fill="#ECFDF5" opacity="0.55"/>
+    <ellipse cx="296" cy="116" rx="16" ry="8" transform="rotate(14 296 116)" fill="#ECFDF5" opacity="0.4"/>
+  </g>
+
+  <!-- Glowing turquoise firefly spores -->
+  <g filter="url(#mGlow)">
+    <circle cx="118" cy="212" r="5" fill="#99F6E4"/>
+    <circle cx="394" cy="154" r="5.5" fill="#FDE047"/>
+    <circle cx="164" cy="96" r="4" fill="#6EE7B7"/>
+    <circle cx="364" cy="264" r="4.5" fill="#5EEAD4"/>
+    <circle cx="268" cy="212" r="3.5" fill="#FEF08A"/>
+  </g>
+</svg>

@@ -1,6 +1,7 @@
 import { getVisibleSchoolStudents } from '../../utils/aflHelpers';
 import {
   Activity,
+  AlertTriangle,
   BookOpenCheck,
   CalendarClock,
   Check,
@@ -12,8 +13,10 @@ import {
   Lock,
   Palette,
   Pin,
+  RefreshCw,
   RotateCcw,
   Search,
+  Server,
   Settings,
   Shield,
   Sliders,
@@ -26,8 +29,16 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  apiClient,
+  type ServerSecurityAuditEventRecord,
+} from '../../services/apiClient';
+import {
+  dataService,
+  useAfLDatabase,
+  type GovernanceAuditLogEntry,
+} from '../../services/dataService';
 import {
   backupWholeWebsiteToGoogleDrive,
   DEDICATED_GOOGLE_DRIVE_ROOT_URL,
@@ -313,7 +324,8 @@ export function TeacherControlsAndLogsTab({
       db.settings.schedule.teacherControls?.classOverrides?.[controlScope]
   );
 
-  // 3. Platform Activity Log state
+  // 3. Platform Activity Log & Admin Audit Viewer state
+  const [auditSubTab, setAuditSubTab] = useState<'activity' | 'governance' | 'security'>('activity');
   const [logCategory, setLogCategory] = useState<PlatformActivityCategory | 'all'>('all');
   const [logClassFilter, setLogClassFilter] = useState<string>('ALL');
   useEffect(() => {
@@ -323,6 +335,124 @@ export function TeacherControlsAndLogsTab({
   }, [allClasses, logClassFilter]);
   const [logSearch, setLogSearch] = useState('');
   const [confirmClearLog, setConfirmClearLog] = useState(false);
+
+  // Admin-only Immutable Governance Ledger state
+  const [governanceLogs, setGovernanceLogs] = useState<GovernanceAuditLogEntry[]>([]);
+  const [governanceLoading, setGovernanceLoading] = useState(false);
+  const [governanceError, setGovernanceError] = useState<string | null>(null);
+  const [governanceCategory, setGovernanceCategory] = useState<string>('all');
+  const [governanceSearch, setGovernanceSearch] = useState('');
+
+  // Admin-only Server Security & Client Error Feed state
+  const [securityEvents, setSecurityEvents] = useState<ServerSecurityAuditEventRecord[]>([]);
+  const [securityLoading, setSecurityLoading] = useState(false);
+  const [securityError, setSecurityError] = useState<string | null>(null);
+  const [securityEventFilter, setSecurityEventFilter] = useState<string>('all');
+  const [securitySearch, setSecuritySearch] = useState('');
+
+  const loadGovernanceLogs = useCallback(async () => {
+    if (!isAdmin) return;
+    setGovernanceLoading(true);
+    setGovernanceError(null);
+    try {
+      const items = await dataService.fetchGovernanceAuditLogs(100);
+      setGovernanceLogs(items);
+    } catch {
+      setGovernanceError(
+        'Could not load the cloud governance ledger. Please ensure you are signed in with a verified Admin school account.'
+      );
+    } finally {
+      setGovernanceLoading(false);
+    }
+  }, [isAdmin]);
+
+  const loadSecurityAuditLog = useCallback(async () => {
+    if (!isAdmin) return;
+    setSecurityLoading(true);
+    setSecurityError(null);
+    try {
+      const resp = await apiClient.fetchAdminSecurityAuditLog();
+      if (!resp.ok || !resp.data) {
+        setSecurityError(
+          resp.error ||
+            'Could not load server security events. Please refresh your Admin session and try again.'
+        );
+      } else {
+        setSecurityEvents(Array.isArray(resp.data.events) ? resp.data.events : []);
+      }
+    } catch {
+      setSecurityError('Could not reach the server security audit endpoint.');
+    } finally {
+      setSecurityLoading(false);
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin || activeSection !== 'staff-logs') return;
+    if (auditSubTab === 'governance' && governanceLogs.length === 0 && !governanceLoading) {
+      void loadGovernanceLogs();
+    } else if (auditSubTab === 'security' && securityEvents.length === 0 && !securityLoading) {
+      void loadSecurityAuditLog();
+    }
+  }, [
+    isAdmin,
+    activeSection,
+    auditSubTab,
+    governanceLogs.length,
+    governanceLoading,
+    loadGovernanceLogs,
+    securityEvents.length,
+    securityLoading,
+    loadSecurityAuditLog,
+  ]);
+
+  const governanceCategories = useMemo(() => {
+    const set = new Set<string>();
+    governanceLogs.forEach((g) => {
+      if (g.category) set.add(g.category);
+    });
+    return Array.from(set).sort();
+  }, [governanceLogs]);
+
+  const filteredGovernanceLogs = useMemo(() => {
+    const q = governanceSearch.trim().toLowerCase();
+    return governanceLogs.filter((entry) => {
+      if (governanceCategory !== 'all' && entry.category !== governanceCategory) return false;
+      if (!q) return true;
+      return (
+        entry.actorName.toLowerCase().includes(q) ||
+        entry.action.toLowerCase().includes(q) ||
+        (entry.detail ?? '').toLowerCase().includes(q) ||
+        (entry.targetId ?? '').toLowerCase().includes(q) ||
+        (entry.beforeSummary ?? '').toLowerCase().includes(q) ||
+        (entry.afterSummary ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [governanceLogs, governanceCategory, governanceSearch]);
+
+  const securityEventTypes = useMemo(() => {
+    const set = new Set<string>();
+    securityEvents.forEach((e) => {
+      if (e.eventType) set.add(e.eventType);
+    });
+    return Array.from(set).sort();
+  }, [securityEvents]);
+
+  const filteredSecurityEvents = useMemo(() => {
+    const q = securitySearch.trim().toLowerCase();
+    return securityEvents.filter((entry) => {
+      if (securityEventFilter !== 'all' && entry.eventType !== securityEventFilter) return false;
+      if (!q) return true;
+      return (
+        entry.eventType.toLowerCase().includes(q) ||
+        entry.detail.toLowerCase().includes(q) ||
+        entry.outcome.toLowerCase().includes(q) ||
+        (entry.actorRole ?? '').toLowerCase().includes(q) ||
+        (entry.actorLabel ?? '').toLowerCase().includes(q) ||
+        (entry.route ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [securityEvents, securityEventFilter, securitySearch]);
 
   const activityLogs = db.settings.schedule.platformActivityLog ?? [];
   const filteredLogs = useMemo(() => {
@@ -364,8 +494,32 @@ export function TeacherControlsAndLogsTab({
     window.setTimeout(() => setForceFeedback(null), 3500);
   };
 
+  const downloadAuditCsv = (filenamePrefix: string, header: string[], rows: string[][]) => {
+    const qatarDate = getQatarClockParts().isoDate;
+    const csv = buildUtf8Csv(header, rows);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${filenamePrefix}_${qatarDate}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const handleExportLogCsv = () => {
-    const header = ['Timestamp', 'Category', 'Actor', 'Role', 'Class', 'Action', 'Detail'];
+    const header = [
+      'Timestamp',
+      'Category',
+      'Actor',
+      'Role',
+      'Class',
+      'Action',
+      'Detail',
+      'Export Date (Qatar UTC+3)',
+    ];
+    const qatarDate = getQatarClockParts().isoDate;
     const rows = filteredLogs.map((e) => [
       e.timestamp,
       e.category,
@@ -374,17 +528,67 @@ export function TeacherControlsAndLogsTab({
       e.className ?? '',
       e.action,
       e.detail ?? '',
+      qatarDate,
     ]);
-    const csv = buildUtf8Csv(header, rows);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `MyComputing_Activity_Log_${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    downloadAuditCsv('MyComputing_Activity_Log', header, rows);
+  };
+
+  const handleExportGovernanceCsv = () => {
+    const qatarDate = getQatarClockParts().isoDate;
+    const header = [
+      'Timestamp',
+      'Category',
+      'Actor',
+      'Role',
+      'Action',
+      'Target',
+      'Before',
+      'After',
+      'Detail',
+      'Export Date (Qatar UTC+3)',
+    ];
+    const rows = filteredGovernanceLogs.map((e) => [
+      e.timestamp || e.clientTimestamp || '',
+      e.category,
+      e.actorName,
+      e.actorRole,
+      e.action,
+      e.targetId ?? '',
+      e.beforeSummary ?? '',
+      e.afterSummary ?? '',
+      e.detail ?? '',
+      qatarDate,
+    ]);
+    downloadAuditCsv('MyComputing_Governance_Audit_Ledger', header, rows);
+  };
+
+  const handleExportSecurityCsv = () => {
+    const qatarDate = getQatarClockParts().isoDate;
+    const header = [
+      'Timestamp',
+      'Qatar Date (UTC+3)',
+      'Event Type',
+      'Outcome',
+      'Actor Role',
+      'Actor Label',
+      'Route',
+      'Detail',
+      'Anonymised IP Ref',
+      'Export Date (Qatar UTC+3)',
+    ];
+    const rows = filteredSecurityEvents.map((e) => [
+      e.timestamp,
+      e.qatarDate,
+      e.eventType,
+      e.outcome,
+      e.actorRole,
+      e.actorLabel,
+      e.route ?? '',
+      e.detail,
+      e.ipHash ?? '',
+      qatarDate,
+    ]);
+    downloadAuditCsv('MyComputing_Security_Audit_Feed', header, rows);
   };
 
   return (
@@ -1519,155 +1723,506 @@ export function TeacherControlsAndLogsTab({
           <StaffAndGovernancePanel actorName={actorName} isAdmin={isAdmin} />
           <PupilActivityLogsPanel actorName={actorName} isAdmin={isAdmin} />
 
-          {/* SECTION 4: LIVE PLATFORM ACTIVITY LOG */}
-          <section className="house-card-red bg-white p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-          <div className="flex items-center gap-2.5">
-            <Activity className="h-5 w-5 text-strand-media" />
-            <div>
-              <h2 className="font-display text-lg font-extrabold text-ink-primary">
-                4. Live Platform Activity Log
-              </h2>
-              <p className="text-xs text-ink-secondary">
-                Automatic record of pupil lessons, games, awards, certificate printing and teacher changes.
-              </p>
-            </div>
-          </div>
+          {/* SECTION 4: PLATFORM ACTIVITY, GOVERNANCE LEDGER & SECURITY AUDIT LOGS */}
+          <section className="house-card-red bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-3">
+              <div className="flex items-center gap-2.5">
+                <Activity className="h-5 w-5 text-strand-media" />
+                <div>
+                  <h2 className="font-display text-lg font-extrabold text-ink-primary">
+                    4. Platform Activity &amp; Audit Logs
+                  </h2>
+                  <p className="text-xs text-ink-secondary">
+                    Classroom activity stream, append-only governance ledger, and server security &amp; runtime error events (Qatar UTC+3 exports).
+                  </p>
+                </div>
+              </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleExportLogCsv}
-              disabled={filteredLogs.length === 0}
-              className="studio-btn-secondary text-xs px-3 py-1.5 disabled:opacity-40"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Export CSV
-            </button>
-            {isAdmin && (!confirmClearLog ? (
-              <button
-                type="button"
-                onClick={() => setConfirmClearLog(true)}
-                disabled={activityLogs.length === 0}
-                className="inline-flex items-center gap-1 rounded-xl border border-red-300 bg-strand-media-tint px-3 py-1.5 text-xs font-extrabold text-strand-media-deep hover:bg-strand-media-tint disabled:opacity-40"
+              <div className="flex flex-wrap items-center gap-2">
+                {auditSubTab === 'activity' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleExportLogCsv}
+                      disabled={filteredLogs.length === 0}
+                      className="studio-btn-secondary min-h-[44px] text-xs px-3.5 py-2 disabled:opacity-40"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Export CSV
+                    </button>
+                    {isAdmin &&
+                      (!confirmClearLog ? (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmClearLog(true)}
+                          disabled={activityLogs.length === 0}
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-red-300 bg-strand-media-tint px-3.5 py-2 text-xs font-extrabold text-strand-media-deep hover:bg-strand-media-tint disabled:opacity-40"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Clear Log
+                        </button>
+                      ) : (
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              dataService.clearPlatformActivityLog(actorName);
+                              setConfirmClearLog(false);
+                            }}
+                            className="inline-flex min-h-[44px] items-center rounded-xl bg-strand-media px-3.5 py-2 text-xs font-extrabold text-white"
+                          >
+                            Confirm Clear
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmClearLog(false)}
+                            className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ))}
+                  </>
+                )}
+
+                {isAdmin && auditSubTab === 'governance' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void loadGovernanceLogs()}
+                      disabled={governanceLoading}
+                      className="studio-btn-secondary min-h-[44px] text-xs px-3.5 py-2 disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${governanceLoading ? 'animate-spin' : ''}`}
+                      />
+                      Refresh Ledger
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportGovernanceCsv}
+                      disabled={filteredGovernanceLogs.length === 0}
+                      className="studio-btn-secondary min-h-[44px] text-xs px-3.5 py-2 disabled:opacity-40"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Export CSV
+                    </button>
+                  </>
+                )}
+
+                {isAdmin && auditSubTab === 'security' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void loadSecurityAuditLog()}
+                      disabled={securityLoading}
+                      className="studio-btn-secondary min-h-[44px] text-xs px-3.5 py-2 disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${securityLoading ? 'animate-spin' : ''}`}
+                      />
+                      Refresh Feed
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportSecurityCsv}
+                      disabled={filteredSecurityEvents.length === 0}
+                      className="studio-btn-secondary min-h-[44px] text-xs px-3.5 py-2 disabled:opacity-40"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Export CSV
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Admin-Only 3-Tab Audit Switcher */}
+            {isAdmin && (
+              <div
+                role="tablist"
+                aria-label="Audit log views"
+                className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-1.5"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-                Clear Log
-              </button>
-            ) : (
-              <div className="inline-flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    dataService.clearPlatformActivityLog();
-                    setConfirmClearLog(false);
-                  }}
-                  className="rounded-lg bg-strand-media px-2.5 py-1.5 text-xs font-extrabold text-white"
+                  role="tab"
+                  aria-selected={auditSubTab === 'activity'}
+                  onClick={() => setAuditSubTab('activity')}
+                  className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-extrabold transition-colors ${
+                    auditSubTab === 'activity'
+                      ? 'bg-white dark:bg-slate-900 text-ink-primary shadow-sm border border-slate-200 dark:border-slate-700'
+                      : 'text-ink-secondary hover:text-ink-primary'
+                  }`}
                 >
-                  Confirm Clear
+                  <Activity className="h-4 w-4 text-strand-media" />
+                  <span>Live Activity ({activityLogs.length})</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setConfirmClearLog(false)}
-                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700"
+                  role="tab"
+                  aria-selected={auditSubTab === 'governance'}
+                  onClick={() => setAuditSubTab('governance')}
+                  className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-extrabold transition-colors ${
+                    auditSubTab === 'governance'
+                      ? 'bg-white dark:bg-slate-900 text-ink-primary shadow-sm border border-slate-200 dark:border-slate-700'
+                      : 'text-ink-secondary hover:text-ink-primary'
+                  }`}
                 >
-                  Cancel
+                  <Lock className="h-4 w-4 text-strand-systems" />
+                  <span>Governance Ledger ({governanceLogs.length})</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={auditSubTab === 'security'}
+                  onClick={() => setAuditSubTab('security')}
+                  className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-extrabold transition-colors ${
+                    auditSubTab === 'security'
+                      ? 'bg-white dark:bg-slate-900 text-ink-primary shadow-sm border border-slate-200 dark:border-slate-700'
+                      : 'text-ink-secondary hover:text-ink-primary'
+                  }`}
+                >
+                  <Server className="h-4 w-4 text-strand-programming" />
+                  <span>Security &amp; Errors ({securityEvents.length})</span>
                 </button>
               </div>
-            ))}
-          </div>
-        </div>
+            )}
 
-        {/* Log Filters */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input aria-label="Search pupil name, action or detail"
-              type="text"
-              value={logSearch}
-              onChange={(e) => setLogSearch(e.target.value)}
-              placeholder="Search pupil name, action or detail..."
-              className="w-full rounded-xl border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-slate-900 focus:border-strand-systems focus:outline-none"
-            />
-          </div>
+            {/* TAB 1: LIVE CLASSROOM ACTIVITY LOG */}
+            {auditSubTab === 'activity' && (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative flex-1 min-w-[200px]">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      aria-label="Search pupil name, action or detail"
+                      type="text"
+                      value={logSearch}
+                      onChange={(e) => setLogSearch(e.target.value)}
+                      placeholder="Search pupil name, action or detail..."
+                      className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-2 pl-8 pr-3 text-xs font-medium text-slate-900 dark:text-slate-100 focus:border-strand-systems focus:outline-none"
+                    />
+                  </div>
 
-          <PrismSelect
-            value={logClassFilter}
-            onChange={(e) => setLogClassFilter(e.target.value)}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800"
-          >
-            <option value="ALL">All Classes</option>
-            {allClasses.map((c) => (
-              <option key={c} value={c}>
-                Class {c}
-              </option>
-            ))}
-          </PrismSelect>
+                  <PrismSelect
+                    value={logClassFilter}
+                    onChange={(e) => setLogClassFilter(e.target.value)}
+                    className="min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100"
+                  >
+                    <option value="ALL">All Classes</option>
+                    {allClasses.map((c) => (
+                      <option key={c} value={c}>
+                        Class {c}
+                      </option>
+                    ))}
+                  </PrismSelect>
 
-          <PrismSelect
-            value={logCategory}
-            onChange={(e) => setLogCategory(e.target.value as PlatformActivityCategory | 'all')}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800"
-          >
-            <option value="all">All Categories</option>
-            {(Object.keys(CATEGORY_META) as PlatformActivityCategory[]).map((cat) => (
-              <option key={cat} value={cat}>
-                {CATEGORY_META[cat].label}
-              </option>
-            ))}
-          </PrismSelect>
-        </div>
+                  <PrismSelect
+                    value={logCategory}
+                    onChange={(e) =>
+                      setLogCategory(e.target.value as PlatformActivityCategory | 'all')
+                    }
+                    className="min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100"
+                  >
+                    <option value="all">All Categories</option>
+                    {(Object.keys(CATEGORY_META) as PlatformActivityCategory[]).map((cat) => (
+                      <option key={cat} value={cat}>
+                        {CATEGORY_META[cat].label}
+                      </option>
+                    ))}
+                  </PrismSelect>
+                </div>
 
-        {/* Log Table */}
-        {filteredLogs.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 py-10 text-center text-xs font-semibold text-slate-500">
-            No activity recorded yet for this filter. Student actions and teacher control changes appear here automatically.
-          </div>
-        ) : (
-          <div className="max-h-96 overflow-y-auto rounded-2xl border border-slate-200">
-            <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 bg-slate-100 text-xs font-extrabold uppercase tracking-wider text-slate-600">
-                <tr>
-                  <th className="px-3 py-2.5">Time</th>
-                  <th className="px-3 py-2.5">Who</th>
-                  <th className="px-3 py-2.5">Type</th>
-                  <th className="px-3 py-2.5">Action</th>
-                  <th className="px-3 py-2.5">Details</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
-                {filteredLogs.map((entry) => {
-                  const meta = CATEGORY_META[entry.category] ?? CATEGORY_META.lesson;
-                  return (
-                    <tr key={entry.id} className="hover:bg-slate-50/80">
-                      <td className="px-3 py-2 font-mono text-xs text-slate-500 whitespace-nowrap">
-                        {formatLogTime(entry.timestamp)}
-                      </td>
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        <span className="font-bold text-slate-900">{entry.actorName}</span>
-                        {entry.className && (
-                          <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-bold text-slate-600">
-                            {entry.className}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        <span
-                          className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-extrabold ${meta.pillClass}`}
-                        >
-                          {meta.label}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 font-bold text-slate-800">{entry.action}</td>
-                      <td className="px-3 py-2 text-slate-600">{entry.detail ?? '—'}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+                {filteredLogs.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 py-10 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    No activity recorded yet for this filter. Pupil actions and teacher control changes appear here automatically.
+                  </div>
+                ) : (
+                  <div className="max-h-96 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700">
+                    <table className="w-full text-left text-xs">
+                      <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                        <tr>
+                          <th className="px-3 py-2.5">Time</th>
+                          <th className="px-3 py-2.5">Who</th>
+                          <th className="px-3 py-2.5">Type</th>
+                          <th className="px-3 py-2.5">Action</th>
+                          <th className="px-3 py-2.5">Details</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                        {filteredLogs.map((entry) => {
+                          const meta = CATEGORY_META[entry.category] ?? CATEGORY_META.lesson;
+                          return (
+                            <tr
+                              key={entry.id}
+                              className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50"
+                            >
+                              <td className="px-3 py-2 font-mono text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                                {formatLogTime(entry.timestamp)}
+                              </td>
+                              <td className="px-3 py-2 whitespace-nowrap">
+                                <span className="font-bold text-slate-900 dark:text-slate-100">
+                                  {entry.actorName}
+                                </span>
+                                {entry.className && (
+                                  <span className="ml-1.5 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-bold text-slate-600 dark:text-slate-300">
+                                    {entry.className}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-3 py-2 whitespace-nowrap">
+                                <span
+                                  className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-extrabold ${meta.pillClass}`}
+                                >
+                                  {meta.label}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2 font-bold text-slate-800 dark:text-slate-200">
+                                {entry.action}
+                              </td>
+                              <td className="px-3 py-2 text-slate-600 dark:text-slate-400">
+                                {entry.detail ?? '—'}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* TAB 2: IMMUTABLE GOVERNANCE AUDIT LEDGER (ADMIN ONLY) */}
+            {isAdmin && auditSubTab === 'governance' && (
+              <div className="space-y-3">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 text-xs text-ink-secondary flex items-center gap-2">
+                  <Lock className="h-4 w-4 shrink-0 text-strand-systems" />
+                  <span>
+                    Append-only school governance ledger stored in Firestore. Records cannot be edited or deleted by any client session.
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative flex-1 min-w-[200px]">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      aria-label="Search governance ledger by actor, action or target"
+                      type="text"
+                      value={governanceSearch}
+                      onChange={(e) => setGovernanceSearch(e.target.value)}
+                      placeholder="Search actor, action, before/after summary..."
+                      className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-2 pl-8 pr-3 text-xs font-medium text-slate-900 dark:text-slate-100 focus:border-strand-systems focus:outline-none"
+                    />
+                  </div>
+                  <PrismSelect
+                    value={governanceCategory}
+                    onChange={(e) => setGovernanceCategory(e.target.value)}
+                    className="min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100"
+                  >
+                    <option value="all">All Governance Categories</option>
+                    {governanceCategories.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </PrismSelect>
+                </div>
+
+                {governanceError && (
+                  <div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-xs font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    <span>{governanceError}</span>
+                  </div>
+                )}
+
+                {governanceLoading ? (
+                  <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 py-10 text-center text-xs font-semibold text-ink-secondary">
+                    Loading immutable governance records…
+                  </div>
+                ) : filteredGovernanceLogs.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 py-10 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    No immutable governance records match this filter yet. Grade overrides, duty swaps, PIN rotations, and staff changes appear here automatically.
+                  </div>
+                ) : (
+                  <div className="max-h-96 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700">
+                    <table className="w-full text-left text-xs">
+                      <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                        <tr>
+                          <th className="px-3 py-2.5">Time</th>
+                          <th className="px-3 py-2.5">Actor</th>
+                          <th className="px-3 py-2.5">Category</th>
+                          <th className="px-3 py-2.5">Action</th>
+                          <th className="px-3 py-2.5">Details / Diff</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                        {filteredGovernanceLogs.map((entry) => (
+                          <tr
+                            key={entry.id}
+                            className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50"
+                          >
+                            <td className="px-3 py-2 font-mono text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                              {formatLogTime(entry.timestamp || entry.clientTimestamp || '')}
+                            </td>
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              <span className="font-bold text-slate-900 dark:text-slate-100">
+                                {entry.actorName}
+                              </span>
+                              <span className="ml-1.5 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-bold text-slate-600 dark:text-slate-300">
+                                {entry.actorRole}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              <span className="inline-flex rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs font-bold text-ink-primary">
+                                {entry.category}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 font-bold text-slate-800 dark:text-slate-200">
+                              {entry.action}
+                            </td>
+                            <td className="px-3 py-2 text-slate-600 dark:text-slate-400 space-y-1">
+                              {entry.detail && <div>{entry.detail}</div>}
+                              {(entry.beforeSummary || entry.afterSummary) && (
+                                <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                                  {entry.beforeSummary ? `Before: ${entry.beforeSummary}` : ''}
+                                  {entry.beforeSummary && entry.afterSummary ? ' → ' : ''}
+                                  {entry.afterSummary ? `After: ${entry.afterSummary}` : ''}
+                                </div>
+                              )}
+                              {!entry.detail && !entry.beforeSummary && !entry.afterSummary && '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 3: SERVER SECURITY & CLIENT ERROR AUDIT FEED (ADMIN ONLY) */}
+            {isAdmin && auditSubTab === 'security' && (
+              <div className="space-y-3">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 text-xs text-ink-secondary flex items-center gap-2">
+                  <Server className="h-4 w-4 shrink-0 text-strand-programming" />
+                  <span>
+                    Server-recorded security events (PIN/parent lockouts, session revocations, pupil erasures, safeguarding reviews) and sanitised client runtime error telemetry.
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative flex-1 min-w-[200px]">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      aria-label="Search security audit feed by event type, route or summary"
+                      type="text"
+                      value={securitySearch}
+                      onChange={(e) => setSecuritySearch(e.target.value)}
+                      placeholder="Search event type, route or summary..."
+                      className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-2 pl-8 pr-3 text-xs font-medium text-slate-900 dark:text-slate-100 focus:border-strand-systems focus:outline-none"
+                    />
+                  </div>
+                  <PrismSelect
+                    value={securityEventFilter}
+                    onChange={(e) => setSecurityEventFilter(e.target.value)}
+                    className="min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100"
+                  >
+                    <option value="all">All Event Types</option>
+                    {securityEventTypes.map((evt) => (
+                      <option key={evt} value={evt}>
+                        {evt}
+                      </option>
+                    ))}
+                  </PrismSelect>
+                </div>
+
+                {securityError && (
+                  <div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-xs font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    <span>{securityError}</span>
+                  </div>
+                )}
+
+                {securityLoading ? (
+                  <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 py-10 text-center text-xs font-semibold text-ink-secondary">
+                    Loading server security &amp; runtime error feed…
+                  </div>
+                ) : filteredSecurityEvents.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 py-10 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    No server security events or runtime errors recorded for this filter. Everything is operating cleanly.
+                  </div>
+                ) : (
+                  <div className="max-h-96 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700">
+                    <table className="w-full text-left text-xs">
+                      <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                        <tr>
+                          <th className="px-3 py-2.5">Time (Qatar)</th>
+                          <th className="px-3 py-2.5">Event</th>
+                          <th className="px-3 py-2.5">Outcome</th>
+                          <th className="px-3 py-2.5">Actor / IP Ref</th>
+                          <th className="px-3 py-2.5">Detail &amp; Route</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                        {filteredSecurityEvents.map((entry) => {
+                          const isAlertEvent =
+                            entry.eventType === 'pin-lockout' ||
+                            entry.eventType === 'parent-lockout' ||
+                            entry.eventType === 'client-error';
+                          const outcomeBadge = isAlertEvent
+                            ? 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200'
+                            : 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200';
+                          return (
+                            <tr
+                              key={entry.id}
+                              className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50"
+                            >
+                              <td className="px-3 py-2 font-mono text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                                <div>{formatLogTime(entry.timestamp)}</div>
+                                <div className="text-xs opacity-80">{entry.qatarDate}</div>
+                              </td>
+                              <td className="px-3 py-2 whitespace-nowrap">
+                                <span className="inline-flex rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs font-bold text-ink-primary">
+                                  {entry.eventType}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2 whitespace-nowrap">
+                                <span
+                                  className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-extrabold uppercase ${outcomeBadge}`}
+                                >
+                                  {entry.outcome}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2 whitespace-nowrap font-mono text-xs text-slate-600 dark:text-slate-300">
+                                <div>
+                                  {entry.actorLabel} ({entry.actorRole})
+                                </div>
+                                {entry.ipHash && (
+                                  <div className="text-xs text-slate-400">
+                                    ip:{entry.ipHash}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="px-3 py-2 text-slate-700 dark:text-slate-300 space-y-0.5">
+                                <div>{entry.detail}</div>
+                                {entry.route && (
+                                  <div className="font-mono text-xs text-slate-400">
+                                    route: {entry.route}
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
         </div>
       )}
 

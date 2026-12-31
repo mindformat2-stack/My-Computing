@@ -12,6 +12,8 @@ export interface SchoolAchievementMeta {
   shortLabel: string;
   /** Exact wording from the official school student report card */
   officialDescriptor: string;
+  /** Teach Computing Curriculum (NCCE KS2) attainment descriptor */
+  ks2CurriculumExpectation: string;
   arLabel: string;
   minPct: number;
   minMark25: number;
@@ -40,6 +42,8 @@ export const SCHOOL_ACHIEVEMENT_SCALE: readonly SchoolAchievementMeta[] = [
     code: 'M',
     shortLabel: 'Mastery Level',
     officialDescriptor: 'Mastery Level',
+    ks2CurriculumExpectation:
+      'Independently decomposes complex KS2 tasks, applies precise Computing terminology, optimises programs or digital artefacts, and evaluates outcomes thoughtfully.',
     arLabel: 'مستوى الإتقان',
     minPct: 90,
     minMark25: 22.5,
@@ -54,6 +58,8 @@ export const SCHOOL_ACHIEVEMENT_SCALE: readonly SchoolAchievementMeta[] = [
     code: 'WD',
     shortLabel: 'Well-developed',
     officialDescriptor: 'Well-developed - above the required level',
+    ks2CurriculumExpectation:
+      'Consistently exceeds Year-group success criteria, explains how systems, media, data, or code structures work, and debugs or refines solutions with confidence.',
     arLabel: 'متقدم — أعلى من المستوى المطلوب',
     minPct: 80,
     minMark25: 20,
@@ -68,6 +74,8 @@ export const SCHOOL_ACHIEVEMENT_SCALE: readonly SchoolAchievementMeta[] = [
     code: 'P',
     shortLabel: 'Proficient',
     officialDescriptor: 'Proficient – demonstrating a good understanding of the required level',
+    ks2CurriculumExpectation:
+      'Securely meets Year-group Teach Computing learning objectives, applies core tools and key vocabulary accurately, and tests work reliably.',
     arLabel: 'متمكن — يُظهر فهماً جيداً للمستوى المطلوب',
     minPct: 68,
     minMark25: 17,
@@ -82,6 +90,8 @@ export const SCHOOL_ACHIEVEMENT_SCALE: readonly SchoolAchievementMeta[] = [
     code: 'C',
     shortLabel: 'Capable',
     officialDescriptor: 'Capable - working at the required level',
+    ks2CurriculumExpectation:
+      'Meets core Year-group expectations with occasional prompts, follows structured steps accurately, and uses key Computing terms with growing independence.',
     arLabel: 'مؤهل / قادر — يحقق المستوى المطلوب',
     minPct: 55,
     minMark25: 13.75,
@@ -96,6 +106,8 @@ export const SCHOOL_ACHIEVEMENT_SCALE: readonly SchoolAchievementMeta[] = [
     code: 'D',
     shortLabel: 'Developing',
     officialDescriptor: 'Developing – working towards the required level',
+    ks2CurriculumExpectation:
+      'Working towards Year-group success criteria with scaffolded support, step-by-step worked examples, and guided vocabulary reinforcement.',
     arLabel: 'في طور النمو — يعمل باتجاه المستوى المطلوب',
     minPct: 0,
     minMark25: 0,
@@ -165,6 +177,7 @@ export const UNASSESSED_ACHIEVEMENT_META = {
   code: 'Unassessed' as const,
   shortLabel: 'Unassessed',
   officialDescriptor: 'Not yet assessed this term',
+  ks2CurriculumExpectation: 'Formative assessment evidence is still being gathered for this term.',
   arLabel: 'لم يُقيّم بعد',
   badgeClass:
     'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600',

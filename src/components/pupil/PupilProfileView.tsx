@@ -34,6 +34,16 @@ import {
   PROFILE_THEMES,
   resolveEquippedProfileEffects,
 } from '../../utils/profileUnlocks';
+import {
+  COMPANION_MOVE_UNLOCKS,
+  type CompanionMoveId,
+  type CompanionPrefs,
+  dispatchCompanionCheer,
+  getCompanionPrefs,
+  isCompanionMoveUnlocked,
+  saveCompanionPrefs,
+} from '../../utils/companionPrefs';
+import { PLATFORM_ROAMING_CHARACTERS } from '../shared/BitBotBottomWalker';
 import { AvatarPhotoPicker } from '../shared/AvatarPhotoPicker';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
 import { EducatorAttribution, SCHOOL_INFO } from '../shared/SchoolBrandMark';
@@ -71,10 +81,24 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
   const firstName = getPupilFirstName(liveStudent);
   const [draft, setDraft] = useState<StudentProfile>(storedProfile);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [companionPrefs, setCompanionPrefs] = useState<CompanionPrefs>(() =>
+    getCompanionPrefs(liveStudent.code)
+  );
 
   useEffect(() => {
     setDraft(storedProfile);
   }, [storedProfile]);
+
+  useEffect(() => {
+    setCompanionPrefs(getCompanionPrefs(liveStudent.code));
+  }, [liveStudent.code]);
+
+  const updateCompanionPrefs = (next: Partial<CompanionPrefs>) => {
+    setCompanionPrefs((prev) => {
+      const merged = { ...prev, ...next };
+      return saveCompanionPrefs(liveStudent.code, merged);
+    });
+  };
 
   const gamification = useMemo(
     () => dataService.getPupilGamification(liveStudent.code),
@@ -161,7 +185,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                 {draft.saduBannerSvg ? 'Woven Sadu Banner' : equippedEffects.theme.name}
               </span>
               <span className="relative z-10 rounded-lg bg-black/50 px-2 py-0.5 font-mono text-xs font-bold text-white backdrop-blur-xs">
-                Lv {awardsProfile.rank.level} · {awardsProfile.xp} XP
+                <bdi dir="ltr">Lv {awardsProfile.rank.level} · {awardsProfile.xp} XP</bdi>
               </span>
             </div>
 
@@ -184,7 +208,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                     Class {liveStudent.className} · {liveStudent.yearGroup}
                   </p>
                   <p className="mt-0.5 font-mono text-xs text-slate-500">
-                    Code: {liveStudent.code}
+                    Code: <bdi dir="ltr">{liveStudent.code}</bdi>
                   </p>
                 </div>
               </div>
@@ -588,6 +612,130 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                           <Lock className="h-3 w-3 text-slate-400 shrink-0" />
                         ) : null}
                       </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* 4. My Roaming Companion & XP-Unlocked Celebrations */}
+          <div className="border-t border-slate-200/80 pt-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="inline-flex items-center gap-2 font-display text-base font-extrabold text-slate-900">
+                  <Sparkles className="h-4 w-4 text-strand-systems" />
+                  <span>My Roaming Companion &amp; Cheers</span>
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Pick your favourite buddy to cheer you on at the bottom of the screen, and unlock extra celebration moves with your XP!
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  dispatchCompanionCheer({
+                    message: `Great coding, ${displayLabel}! Ready for our next challenge?`,
+                    kind: 'preview',
+                    characterId:
+                      companionPrefs.favouriteCharacterId === 'auto'
+                        ? undefined
+                        : companionPrefs.favouriteCharacterId,
+                  })
+                }
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-strand-systems/40 bg-blue-50 px-3.5 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100 transition-colors whitespace-nowrap"
+              >
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                <span>Test Cheer</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+              <button
+                type="button"
+                aria-pressed={companionPrefs.favouriteCharacterId === 'auto'}
+                onClick={() => updateCompanionPrefs({ favouriteCharacterId: 'auto' })}
+                className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border-2 px-2.5 py-2 text-xs font-extrabold transition-all ${
+                  companionPrefs.favouriteCharacterId === 'auto'
+                    ? 'border-strand-systems bg-blue-50/80 text-strand-systems-deep ring-2 ring-strand-systems/20'
+                    : 'border-slate-200 bg-white text-slate-800 hover:border-strand-systems/60'
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                <span className="truncate">Auto Surprise</span>
+              </button>
+              {PLATFORM_ROAMING_CHARACTERS.map((char) => {
+                const active = companionPrefs.favouriteCharacterId === char.id;
+                return (
+                  <button
+                    key={char.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => updateCompanionPrefs({ favouriteCharacterId: char.id })}
+                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 px-2.5 py-1.5 text-left text-xs font-extrabold transition-all min-w-0 ${
+                      active
+                        ? 'border-strand-systems bg-blue-50/80 text-strand-systems-deep ring-2 ring-strand-systems/20'
+                        : 'border-slate-200 bg-white text-slate-800 hover:border-strand-systems/60'
+                    }`}
+                  >
+                    <img
+                      src={char.portraitSrc}
+                      alt=""
+                      aria-hidden="true"
+                      className="h-7 w-7 shrink-0 rounded-full object-cover bg-slate-100 border border-slate-200"
+                    />
+                    <span className="truncate flex-1">{char.name}</span>
+                    {active && <Check className="h-3.5 w-3.5 shrink-0 text-strand-systems" />}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-ink-primary">
+                <Trophy className="h-3.5 w-3.5 text-strand-data-deep" />
+                <span>XP Celebration Moves (<bdi dir="ltr">{awardsProfile.xp} XP</bdi>)</span>
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                {COMPANION_MOVE_UNLOCKS.map((move) => {
+                  const unlocked = isCompanionMoveUnlocked(move.id, awardsProfile.xp);
+                  const active = companionPrefs.celebrationMoveId === move.id;
+                  return (
+                    <button
+                      key={move.id}
+                      type="button"
+                      disabled={!unlocked}
+                      aria-pressed={active}
+                      onClick={() =>
+                        updateCompanionPrefs({ celebrationMoveId: move.id as CompanionMoveId })
+                      }
+                      className={`flex min-h-[64px] flex-col justify-between rounded-xl border-2 p-2.5 text-left transition-all ${
+                        active
+                          ? 'border-strand-programming bg-emerald-50/75 ring-2 ring-strand-programming/25'
+                          : unlocked
+                            ? 'border-slate-200 bg-white hover:border-strand-programming/60'
+                            : 'border-slate-200/80 bg-slate-50 opacity-70 cursor-not-allowed'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="truncate text-xs font-extrabold text-ink-primary">
+                          {move.label}
+                        </span>
+                        {active ? (
+                          <Check className="h-3.5 w-3.5 shrink-0 text-strand-programming" />
+                        ) : !unlocked ? (
+                          <Lock className="h-3 w-3 shrink-0 text-slate-400" />
+                        ) : null}
+                      </div>
+                      <span className="text-xs font-medium text-slate-600 leading-snug">
+                        {unlocked ? (
+                          move.shortDesc
+                        ) : (
+                          <>
+                            Unlock at <bdi dir="ltr">{move.requiredXp} XP</bdi>
+                          </>
+                        )}
+                      </span>
                     </button>
                   );
                 })}

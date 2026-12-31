@@ -282,7 +282,7 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
                   key={`${activeItem.id}-${idx}`}
                   type="button"
                   onClick={() => handleAnswer(idx)}
-                  className="rounded-xl border-2 border-slate-400 bg-slate-50 px-4 py-3 text-left text-sm font-bold text-slate-900 shadow-xs hover:border-strand-systems-deep hover:bg-strand-systems-tint active:scale-[0.98] transition-all"
+                  className="min-h-[48px] rounded-xl border-2 border-slate-400 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-4 py-3 text-left text-sm font-bold text-slate-900 dark:text-slate-100 shadow-xs hover:border-strand-systems-deep dark:hover:border-blue-400 hover:bg-strand-systems-tint dark:hover:bg-blue-950/60 active:scale-[0.98] transition-all"
                 >
                   {opt}
                 </button>
@@ -292,14 +292,14 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
         )}
 
         {phase === 'finished' && (
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-300 bg-emerald-50/70 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/55 p-5">
             <div className="flex items-start gap-3">
-              <Award className="h-6 w-6 text-emerald-700 shrink-0 mt-0.5" />
+              <Award className="h-6 w-6 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
               <div>
-                <h4 className="font-display text-base font-bold text-slate-900">
+                <h4 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
                   Time’s Up — You scored {score} in 60 seconds!
                 </h4>
-                <p className="mt-0.5 text-sm text-slate-700">
+                <p className="mt-0.5 text-sm text-slate-700 dark:text-slate-200">
                   Best streak this round: <strong className="font-mono">{bestRunStreak}</strong>.{' '}
                   {personalBest && score >= personalBest.bestSprintScore
                     ? 'New Personal Best recorded on the Class Sprint Wall!'
@@ -307,7 +307,7 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
                 </p>
               </div>
             </div>
-            <button type="button" onClick={startSprint} className="studio-btn-primary">
+            <button type="button" onClick={startSprint} className="studio-btn-primary min-h-[44px]">
               <RotateCcw className="h-4 w-4" />
               Sprint Again
             </button>

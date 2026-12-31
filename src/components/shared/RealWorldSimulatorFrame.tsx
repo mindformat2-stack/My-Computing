@@ -260,6 +260,40 @@ function RealWorldReferenceDiagram({ kind }: { kind: SimulatorVisualTheme['diagr
     );
   }
 
+  if (kind === 'audio') {
+    return (
+      <svg viewBox="0 0 360 140" className="w-full max-w-sm rounded-xl border border-slate-300 bg-slate-50 p-1">
+        {/* Top transport bar */}
+        <rect x="8" y="8" width="344" height="22" rx="5" fill="#1E293B" />
+        <polygon points="22,14 22,24 31,19" fill="#10B981" />
+        <rect x="37" y="14" width="9" height="10" rx="1.5" fill="#F59E0B" />
+        <circle cx="57" cy="19" r="5" fill="#EF4444" />
+        <text x="72" y="22" fontSize="8" fontWeight="700" fill="#E2E8F0">
+          0:00    0:04    0:08    0:12    0:16  ·  44.1 kHz
+        </text>
+        {/* Track 1 Voice waveform */}
+        <rect x="8" y="36" width="344" height="44" rx="5" fill="#FFFFFF" stroke="#CBD5E1" />
+        <line x1="8" y1="58" x2="352" y2="58" stroke="#94A3B8" strokeWidth="1" />
+        <path
+          d="M14,58 L28,58 L36,48 L44,68 L52,42 L60,74 L68,46 L76,70 L84,54 L94,58 L108,58 L116,44 L124,72 L132,39 L140,77 L148,47 L156,69 L164,51 L172,65 L182,58 L200,58 L208,46 L216,70 L224,41 L232,75 L240,49 L248,67 L256,55 L268,58 L346,58 L268,58 L256,61 L248,49 L240,67 L232,41 L224,75 L216,46 L208,70 L200,58 L182,58 L172,51 L164,65 L156,47 L148,69 L140,39 L132,77 L124,44 L116,72 L108,58 L94,58 L84,62 L76,46 L68,70 L60,42 L52,74 L44,48 L36,68 L28,58 Z"
+          fill="#2554D4"
+          fillOpacity="0.82"
+        />
+        <text x="16" y="47" fontSize="7.5" fontWeight="800" fill="#1E3A8A">Voice</text>
+        {/* Track 2 Music bed */}
+        <rect x="8" y="86" width="344" height="44" rx="5" fill="#FFFFFF" stroke="#CBD5E1" />
+        <line x1="8" y1="108" x2="352" y2="108" stroke="#94A3B8" strokeWidth="1" />
+        <path
+          d="M14,108 L34,102 L54,97 L74,100 L94,96 L114,101 L134,97 L154,100 L174,97 L194,101 L214,96 L234,100 L254,98 L274,101 L294,98 L314,101 L334,104 L346,108 L334,112 L314,115 L294,118 L274,115 L254,118 L234,116 L214,120 L194,115 L174,119 L154,116 L134,119 L114,115 L94,120 L74,116 L54,119 L34,114 Z"
+          fill="#0F8B6D"
+          fillOpacity="0.72"
+        />
+        <text x="16" y="97" fontSize="7.5" fontWeight="800" fill="#065F46">Music Bed</text>
+        <line x1="158" y1="30" x2="158" y2="132" stroke="#D98A16" strokeWidth="2" />
+      </svg>
+    );
+  }
+
   return (
     <svg viewBox="0 0 360 120" className="w-full max-w-sm rounded-xl border border-slate-300 bg-white p-1">
       <rect x="10" y="10" width="340" height="24" rx="6" fill="#1E293B" />

@@ -273,6 +273,8 @@ export function ClassroomLabMagicTab({
             <img
               src={LAB_BANNER_SRC}
               alt="25-PC KS2 Computing Laboratory"
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               onError={() => setBannerFailed(true)}
               className="absolute inset-0 h-full w-full object-cover opacity-45"

@@ -183,7 +183,7 @@ export function GovernorsExecutiveBriefingPanel({
             {metrics.esafetyCompliancePct}%
           </div>
           <p className="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            Signed Digital Lab Licenses
+            Signed Digital Lab Licences
           </p>
         </div>
 
@@ -227,7 +227,7 @@ export function GovernorsExecutiveBriefingPanel({
               <th className="px-3.5 py-2.5 text-right">Assessed / Active</th>
               <th className="px-3.5 py-2.5 text-right">Expected+ (C–M)</th>
               <th className="px-3.5 py-2.5 text-right">Greater Depth (WD–M)</th>
-              <th className="px-3.5 py-2.5 text-right">E-Safety License</th>
+              <th className="px-3.5 py-2.5 text-right">E-Safety Licence</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">

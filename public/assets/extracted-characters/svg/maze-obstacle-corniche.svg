@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Maze Obstacle Corniche — elevated 3D studio vector">
+  <defs>
+    <radialGradient id="cBg" cx="50%" cy="44%" r="68%">
+      <stop offset="0%" stop-color="#292344"/>
+      <stop offset="56%" stop-color="#121428"/>
+      <stop offset="100%" stop-color="#070A14"/>
+    </radialGradient>
+    <radialGradient id="cSun" cx="50%" cy="46%" r="45%">
+      <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#D97706" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cSandTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="55%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="cSandL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#92400E"/>
+    </linearGradient>
+    <linearGradient id="cSandR" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#B45309"/>
+      <stop offset="60%" stop-color="#78350F"/>
+      <stop offset="100%" stop-color="#451A03"/>
+    </linearGradient>
+    <linearGradient id="cLantern" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ECFEFF"/>
+      <stop offset="45%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#0E7490"/>
+    </linearGradient>
+    <filter id="cGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#cBg)"/>
+  <circle cx="256" cy="236" r="220" fill="url(#cSun)"/>
+
+  <!-- Floor glow shadow -->
+  <ellipse cx="256" cy="426" rx="164" ry="34" fill="#F59E0B" opacity="0.22"/>
+  <polygon points="256,446 112,374 256,314 400,374" fill="#1C1410" stroke="#FBBF24" stroke-width="2" stroke-opacity="0.4"/>
+
+  <!-- Isometric sandstone base platform -->
+  <polygon points="256,432 134,370 134,342 256,404" fill="#B45309" stroke="#FDE68A" stroke-width="1.5"/>
+  <polygon points="256,432 378,370 378,342 256,404" fill="#78350F" stroke="#D97706" stroke-width="1.5"/>
+  <polygon points="256,404 134,342 256,282 378,342" fill="url(#cSandTop)" stroke="#FEF3C7" stroke-width="1.5"/>
+
+  <!-- Main sculpted Corniche sandstone block -->
+  <polygon points="256,384 156,334 156,162 256,212" fill="url(#cSandL)" stroke="#FEF3C7" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="256,384 356,334 356,162 256,212" fill="url(#cSandR)" stroke="#F59E0B" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="256,212 156,162 256,112 356,162" fill="url(#cSandTop)" stroke="#FFFBEB" stroke-width="2" stroke-linejoin="round"/>
+
+  <!-- Stepped crown parapet -->
+  <polygon points="256,184 186,149 256,114 326,149" fill="#FEF3C7" opacity="0.6"/>
+  <polygon points="256,174 198,145 198,118 256,147" fill="url(#cSandL)" stroke="#FFFBEB" stroke-width="1.5"/>
+  <polygon points="256,174 314,145 314,118 256,147" fill="url(#cSandR)" stroke="#FBBF24" stroke-width="1.5"/>
+  <polygon points="256,147 198,118 256,89 314,118" fill="url(#cSandTop)" stroke="#FFFBEB" stroke-width="1.8"/>
+
+  <!-- Carved Moorish geometric archway insets -->
+  <path d="M180,322 L180,248 Q206,204 232,262 L232,348 Z" fill="#451A03" stroke="#FEF3C7" stroke-width="2"/>
+  <path d="M280,348 L280,262 Q306,204 332,248 L332,322 Z" fill="#270E02" stroke="#F59E0B" stroke-width="2"/>
+
+  <!-- Glowing turquoise Corniche beacon lanterns inside arches -->
+  <g filter="url(#cGlow)">
+    <ellipse cx="206" cy="284" rx="14" ry="26" fill="url(#cLantern)"/>
+    <ellipse cx="206" cy="278" rx="6" ry="12" fill="#FFFFFF" opacity="0.75"/>
+    <ellipse cx="306" cy="284" rx="13" ry="24" fill="url(#cLantern)" opacity="0.9"/>
+    <ellipse cx="306" cy="278" rx="5" ry="11" fill="#ECFEFF" opacity="0.7"/>
+  </g>
+
+  <!-- Floating golden dome finial -->
+  <g filter="url(#cGlow)">
+    <polygon points="256,44 278,76 256,92 234,76" fill="url(#cLantern)" stroke="#FFFFFF" stroke-width="1.8"/>
+    <path d="M256,30 L260,44 L274,48 L260,52 L256,66 L252,52 L238,48 L252,44 Z" fill="#FEF9C3" opacity="0.95"/>
+  </g>
+
+  <!-- Warm atmospheric gold sparkles -->
+  <g fill="#FDE68A" filter="url(#cGlow)">
+    <circle cx="116" cy="186" r="4"/>
+    <circle cx="394" cy="202" r="4.5" fill="#22D3EE"/>
+    <circle cx="144" cy="112" r="3.5"/>
+    <circle cx="372" cy="118" r="3.5"/>
+  </g>
+</svg>

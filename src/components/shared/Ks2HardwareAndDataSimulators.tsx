@@ -438,9 +438,9 @@ export function InteractiveBranchingTreeLab() {
   const resultAnimal = useMemo(() => {
     if (step1Wings === null || step2Detail === null) return null;
     if (step1Wings && step2Detail)
-      return { name: 'Al Thakira Greater Flamingo', clue: 'Has wings AND wades in coastal mangroves!' };
+      return { name: 'Al Thakira Coastal Dragonfly', clue: 'Has wings AND glides above coastal mangroves!' };
     if (step1Wings && !step2Detail)
-      return { name: 'Al-Hurr the Saker Falcon', clue: 'Has wings AND hunts high above desert dunes!' };
+      return { name: 'Arabian Painted Butterfly', clue: 'Has wings AND flutters across sunny desert gardens!' };
     if (!step1Wings && step2Detail)
       return { name: 'Arabian Gulf Dugong', clue: 'No wings AND lives in the Arabian Gulf sea!' };
     return { name: 'Arabian Oryx', clue: 'No wings AND lives on Qatar’s desert plains!' };
@@ -945,19 +945,19 @@ export function InteractiveInternetTrustLab() {
 const MINI_WEB_PAGES = [
   {
     title: 'Qatar National Wildlife Sanctuary',
-    keywords: ['qatar', 'falcon', 'oryx', 'mangroves', 'wildlife'],
+    keywords: ['qatar', 'oryx', 'dugong', 'mangroves', 'wildlife'],
     inboundLinks: 18,
     sponsored: false,
   },
   {
-    title: 'BUY TOY FALCONS NOW!! (Ad)',
-    keywords: ['falcon', 'qatar', 'shop'],
+    title: 'BUY TOY ORYX PLUSHIES NOW!! (Ad)',
+    keywords: ['oryx', 'qatar', 'shop'],
     inboundLinks: 2,
     sponsored: true,
   },
   {
     title: 'Al Thakira Mangroves Geography Guide',
-    keywords: ['qatar', 'mangroves', 'flamingo', 'nature'],
+    keywords: ['qatar', 'mangroves', 'turtle', 'nature'],
     inboundLinks: 14,
     sponsored: false,
   },
@@ -1003,11 +1003,11 @@ export function InteractiveSearchEngineLab() {
       </div>
 
       <div className="flex gap-2">
-        <input aria-label="Try searching: qatar, falcon, mangroves, or scratch"
+        <input aria-label="Try searching: qatar, oryx, mangroves, or scratch"
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Try searching: qatar, falcon, mangroves, or scratch…"
+          placeholder="Try searching: qatar, oryx, mangroves, or scratch…"
           className="studio-input flex-1 py-1.5 px-3 text-xs font-semibold"
         />
       </div>

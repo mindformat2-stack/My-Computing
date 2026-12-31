@@ -174,10 +174,17 @@ export function BsoDeepDivePanel({ db, yearFilter }: BsoDeepDivePanelProps) {
   };
 
   return (
-    <section className="studio-card border-2 border-strand-systems/25 dark:border-blue-500/30 bg-white dark:bg-slate-900 p-5 space-y-4">
+    <section
+      role="region"
+      aria-label={`BSO, Ofsted and Qatar QNSA Inclusion Disaggregation for ${yearFilter}`}
+      className="studio-card border-2 border-strand-systems/25 dark:border-blue-500/30 bg-white dark:bg-slate-900 p-5 space-y-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-strand-systems text-white">
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-strand-systems text-white"
+          >
             <ShieldCheck className="h-4 w-4" />
           </span>
           <div>
@@ -191,10 +198,11 @@ export function BsoDeepDivePanel({ db, yearFilter }: BsoDeepDivePanelProps) {
         </div>
         <button
           type="button"
+          aria-label={`Print BSO and QNSA deep-dive pack for ${yearFilter}`}
           onClick={handlePrintDeepDivePack}
           className="studio-btn-primary text-xs px-3.5 py-2"
         >
-          <Printer className="h-3.5 w-3.5" />
+          <Printer className="h-3.5 w-3.5" aria-hidden="true" />
           Print BSO / QNSA Pack
         </button>
       </div>
@@ -211,25 +219,31 @@ export function BsoDeepDivePanel({ db, yearFilter }: BsoDeepDivePanelProps) {
         </span>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" role="region" aria-label="Cohort attainment breakdown table">
         <table className="w-full text-left text-xs border-collapse">
+          <caption className="sr-only">
+            Disaggregated attainment summary for {yearFilter} across All, SEND, Non-SEND, EAL, and Greater Depth cohorts.
+          </caption>
           <thead>
             <tr className="border-b-2 border-slate-200 dark:border-slate-700 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              <th className="py-2 pr-3 font-extrabold">Cohort Group</th>
-              <th className="py-2 px-3 font-extrabold">Assessed / Total</th>
-              <th className="py-2 px-3 font-extrabold">Avg Practical (/25)</th>
-              <th className="py-2 px-3 font-extrabold">Expected+ (C–M)</th>
-              <th className="py-2 px-3 font-extrabold">Greater Depth (WD–M)</th>
-              <th className="py-2 pl-3 font-extrabold">M / WD / P / C / D</th>
+              <th scope="col" className="py-2 pr-3 font-extrabold">Cohort Group</th>
+              <th scope="col" className="py-2 px-3 font-extrabold">Assessed / Total</th>
+              <th scope="col" className="py-2 px-3 font-extrabold">Avg Practical (/25)</th>
+              <th scope="col" className="py-2 px-3 font-extrabold">Expected+ (C–M)</th>
+              <th scope="col" className="py-2 px-3 font-extrabold">Greater Depth (WD–M)</th>
+              <th scope="col" className="py-2 pl-3 font-extrabold">M / WD / P / C / D</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {cohorts.map((c) => (
               <tr key={c.label} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/60">
-                <td className="py-2.5 pr-3 font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                  <Users className="h-3.5 w-3.5 text-strand-systems dark:text-blue-400 shrink-0" />
+                <th
+                  scope="row"
+                  className="py-2.5 pr-3 font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 text-left"
+                >
+                  <Users aria-hidden="true" className="h-3.5 w-3.5 text-strand-systems dark:text-blue-400 shrink-0" />
                   {c.label}
-                </td>
+                </th>
                 <td className="py-2.5 px-3 font-mono font-bold text-slate-700 dark:text-slate-300">
                   {c.assessedCount} / {c.count}
                 </td>

@@ -17,6 +17,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { apiClient } from '../../services/apiClient';
 import { dataService, useAfLDatabase } from '../../services/dataService';
@@ -26,6 +27,7 @@ import {
   getParentSafeAdjustments,
 } from '../../utils/ks2ExcellenceEngine';
 import { printHtmlDocument } from '../../utils/printHelper';
+import { getQatarClockParts } from '../../utils/schoolTimetableEngine';
 import {
   getAchievementMeta,
   getEffortMeta,
@@ -118,9 +120,12 @@ const COPY = {
   },
 };
 
+type ParentPortalTab = 'grades' | 'feedback' | 'key';
+
 export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
   const db = useAfLDatabase();
   const [lang, setLang] = useState<'en' | 'ar'>('en');
+  const [activeParentTab, setActiveParentTab] = useState<ParentPortalTab>('grades');
   const [parentName, setParentName] = useState('');
   const [showPrivacyNotice, setShowPrivacyNotice] = useState(false);
 
@@ -428,7 +433,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
       dir={t.dir}
       lang={lang}
       data-high-contrast={highContrast ? 'true' : undefined}
-      className={`min-h-screen flex flex-col ${
+      className={`min-h-screen flex flex-col ${lang === 'ar' ? 'font-arabic' : ''} ${
         highContrast ? 'bg-white text-black' : 'atelier-canvas text-ink-primary'
       } ${largeText ? 'parent-large-text' : ''}`}
     >
@@ -436,7 +441,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
         {lang === 'ar' ? 'انتقل إلى ملخص التقدم' : 'Skip to progress summary'}
       </a>
 
-      <header className="studio-header">
+      <header className="studio-header !h-14">
         <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6">
           <div className="min-w-0 flex-1 overflow-hidden">
             <SchoolBrandMark
@@ -455,20 +460,26 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
             <ColorModeToggle compact lang={lang} />
             <button
               type="button"
-              onClick={() => setLang((prev) => (prev === 'en' ? 'ar' : 'en'))}
-              className="studio-btn-sm inline-flex h-10 sm:h-9 items-center justify-center gap-1.5 rounded-xl border border-strand-systems/25 bg-white px-3 text-xs font-extrabold text-strand-systems hover:bg-strand-systems-tint whitespace-nowrap shrink-0"
+              data-custom-sfx="true"
+              onClick={() => {
+                magicSoundFx.playTabSwitch();
+                setLang((prev) => (prev === 'en' ? 'ar' : 'en'));
+              }}
+              aria-label={lang === 'en' ? 'Switch language to Arabic' : 'التبديل إلى اللغة الإنجليزية'}
+              title={lang === 'en' ? 'Switch language to Arabic' : 'Switch language to English'}
+              className="studio-btn-sm inline-flex h-10 sm:h-9 items-center justify-center gap-1.5 rounded-xl border border-strand-systems/30 dark:border-blue-500/40 bg-white dark:bg-slate-900 px-3 text-xs font-extrabold text-strand-systems dark:text-blue-300 hover:bg-strand-systems-tint dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
             >
               <Globe className="h-4 w-4 shrink-0" />
-              <span>{lang === 'en' ? 'العربية' : 'English'}</span>
+              <span>{lang === 'en' ? 'EN' : 'العربية'}</span>
             </button>
             <button
               type="button"
               onClick={onExit}
               aria-label={t.signOut}
               title={t.signOut}
-              className="studio-icon-btn studio-btn-sm border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              className="studio-icon-btn studio-btn-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
-              <LogOut className="h-4 w-4 shrink-0" />
+              <LogOut className="h-4 w-4 shrink-0 rtl-mirror" />
               <span className="hidden sm:inline">{t.signOut}</span>
             </button>
           </div>
@@ -481,37 +492,62 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
       >
         {/* Child Banner */}
         <section className={`${cardCls} overflow-hidden`}>
-          <div className="grid grid-cols-4 h-1.5 w-full" aria-hidden="true">
-            <span className="bg-strand-systems" />
-            <span className="bg-strand-media" />
-            <span className="bg-strand-programming" />
-            <span className="bg-strand-data" />
-          </div>
-          <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-strand-systems">
-                <Home className="h-3.5 w-3.5" />
-                <span>{t.badge}</span>
+          <div className="hero-mission-banner relative p-5 sm:p-6 text-white">
+            {/* Faint Geometric Computing Circuit Watermark */}
+            <svg
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]"
+              viewBox="0 0 800 220"
+              fill="none"
+              preserveAspectRatio="xMidYMid slice"
+            >
+              <g stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M40 45 H170 L205 80 H330" />
+                <path d="M760 40 H620 L585 75 H450" />
+                <path d="M60 175 H220 L255 140 H390" />
+                <path d="M740 180 H560 L525 145 H420" />
+                <circle cx="170" cy="45" r="5" />
+                <circle cx="330" cy="80" r="6" />
+                <circle cx="620" cy="40" r="5" />
+                <circle cx="450" cy="75" r="6" />
+                <circle cx="220" cy="175" r="5" />
+                <circle cx="560" cy="180" r="5" />
+              </g>
+            </svg>
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-extrabold text-amber-200 backdrop-blur-sm">
+                  <Home className="h-3.5 w-3.5" />
+                  <span>{t.badge}</span>
+                </div>
+                <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                  {student.displayName}
+                </h1>
+                <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-blue-100">
+                  <span>
+                    <bdi dir="ltr">{student.yearGroup}</bdi> · <bdi dir="ltr">{student.className}</bdi> ·{' '}
+                    <bdi dir="ltr">{activeTerm}</bdi>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/35 bg-white/10 px-2.5 py-0.5 text-xs font-bold text-white">
+                    <span>{t.familyCodeLabel}:</span>
+                    <bdi dir="ltr" className="font-mono font-extrabold text-amber-300">{familyCode}</bdi>
+                  </span>
+                </p>
               </div>
-              <h1 className="font-display text-2xl sm:text-3xl font-black text-ink-primary">
-                {student.displayName}
-              </h1>
-              <p className="text-sm font-semibold text-ink-secondary">
-                {student.yearGroup} · {student.className} · {activeTerm} · {t.familyCodeLabel}:{' '}
-                <span className="font-mono font-bold text-strand-systems-deep">{familyCode}</span>
-              </p>
+              <div className="rounded-2xl border border-white/20 bg-white/95 dark:bg-slate-900/95 px-3 py-2 text-ink-primary shadow-sm">
+                <EducatorAttribution compact />
+              </div>
             </div>
-            <EducatorAttribution compact />
           </div>
           {/* Parent Accessibility & Printable Certificate Strip (clean 2×2 grid on mobile) */}
-          <div className="border-t border-slate-200 bg-slate-50/75 px-3.5 sm:px-5 py-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="border-t border-slate-200 dark:border-slate-700 bg-slate-50/85 dark:bg-slate-900/80 px-3.5 sm:px-5 py-3.5 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
             <button
               type="button"
               onClick={handleToggleReadAloud}
-              className={`studio-btn-lg inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border px-3 sm:px-3.5 text-xs font-extrabold transition ${
+              className={`inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 px-3 sm:px-4 text-xs sm:text-sm font-extrabold transition-all duration-150 active:border-b-0 active:translate-y-[3px] ${
                 isSpeaking
-                  ? 'border-indigo-600 bg-indigo-600 text-white'
-                  : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                  ? 'border-indigo-800 bg-indigo-600 text-white'
+                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700'
               }`}
             >
               {isSpeaking ? <VolumeX className="h-4 w-4 shrink-0" /> : <Volume2 className="h-4 w-4 shrink-0" />}
@@ -529,10 +565,10 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
               type="button"
               onClick={() => setLargeText((v) => !v)}
               aria-pressed={largeText}
-              className={`studio-btn-lg inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border px-3 sm:px-3.5 text-xs font-extrabold transition ${
+              className={`inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 px-3 sm:px-4 text-xs sm:text-sm font-extrabold transition-all duration-150 active:border-b-0 active:translate-y-[3px] ${
                 largeText
-                  ? 'border-slate-900 bg-slate-900 text-white'
-                  : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                  ? 'border-slate-950 bg-slate-900 text-white'
+                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700'
               }`}
             >
               <Type className="h-4 w-4 shrink-0" />
@@ -542,10 +578,10 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
               type="button"
               onClick={() => setHighContrast((v) => !v)}
               aria-pressed={highContrast}
-              className={`studio-btn-lg inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border px-3 sm:px-3.5 text-xs font-extrabold transition ${
+              className={`inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 px-3 sm:px-4 text-xs sm:text-sm font-extrabold transition-all duration-150 active:border-b-0 active:translate-y-[3px] ${
                 highContrast
-                  ? 'border-slate-900 bg-slate-900 text-white'
-                  : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                  ? 'border-slate-950 bg-slate-900 text-white'
+                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700'
               }`}
             >
               <Contrast className="h-4 w-4 shrink-0" />
@@ -554,7 +590,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
             <button
               type="button"
               onClick={handlePrintCertificate}
-              className="studio-btn-primary studio-btn-lg w-full sm:w-auto justify-center px-3 sm:px-4 text-xs sm:ms-auto"
+              className="tactile-btn-primary w-full sm:w-auto justify-center px-3.5 sm:px-5 text-xs sm:text-sm font-extrabold sm:ms-auto"
             >
               <Printer className="h-4 w-4 shrink-0" />
               <span className="sm:hidden truncate">
@@ -570,14 +606,14 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
         {/* This Week in Computing — Bilingual Parent Weekly Digest Hero */}
         <section
           aria-label={lang === 'ar' ? 'ملخص الأسبوع في الحوسبة' : 'This Week in Computing Digest'}
-          className={`${cardCls} overflow-hidden border-strand-systems/25 bg-strand-systems-tint/45 p-4 sm:p-5 space-y-3`}
+          className="surface-elevated overflow-hidden border-strand-systems/25 bg-strand-systems-tint/45 dark:bg-slate-900/90 p-4 sm:p-5 space-y-3"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-0.5 min-w-0">
-              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
                 {lang === 'ar' ? 'ملخص هذا الأسبوع في الحوسبة' : 'This Week in Computing · Family Digest'}
               </p>
-              <h2 className="font-display text-base sm:text-lg font-black text-ink-primary leading-snug">
+              <h2 className="font-display text-base sm:text-lg font-extrabold tracking-tight text-ink-primary leading-snug">
                 {activeLesson
                   ? lang === 'ar'
                     ? `الدرس الحالي: ${activeLesson.title}`
@@ -598,14 +634,14 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-            <div className="rounded-xl border border-slate-200/90 bg-white p-3 space-y-1">
-              <div className="font-bold text-slate-500">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs sm:text-sm">
+            <div className="rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3.5 space-y-1 shadow-2xs">
+              <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
                 {lang === 'ar' ? 'مسار التقدم الحالي' : 'Term Trajectory'}
               </div>
-              <div className="font-display text-base font-black text-strand-systems-deep tabular-nums">
-                {stats.quizPct > 0 ? `${stats.quizPct}%` : `${stats.greenPct}%`}{' '}
-                <span className="text-xs font-bold text-slate-600">
+              <div className="font-mono text-lg font-black text-strand-systems-deep dark:text-blue-300 tabular-nums">
+                <bdi dir="ltr">{stats.quizPct > 0 ? `${stats.quizPct}%` : `${stats.greenPct}%`}</bdi>{' '}
+                <span className="font-sans text-xs font-bold text-slate-600 dark:text-slate-300">
                   {stats.quizPct > 0
                     ? lang === 'ar'
                       ? 'متوسط الاختبارات'
@@ -616,8 +652,8 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                 </span>
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200/90 bg-white p-3 space-y-1">
-              <div className="font-bold text-slate-500">
+            <div className="rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3.5 space-y-1 shadow-2xs">
+              <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
                 {lang === 'ar' ? 'أبرز إنجاز مؤخراً' : 'Recent Highlight'}
               </div>
               <div className="font-bold text-ink-primary leading-snug">
@@ -630,375 +666,577 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                       : `${stats.greens} secure objectives this term`}
               </div>
             </div>
-            <div className="rounded-xl border border-strand-programming/30 bg-emerald-50/70 p-3 space-y-1">
-              <div className="font-bold text-strand-programming-deep">
+            <div className="rounded-xl border border-strand-programming/30 dark:border-emerald-700 bg-emerald-50/80 dark:bg-emerald-950/45 p-3.5 space-y-1 shadow-2xs">
+              <div className="text-xs font-bold text-strand-programming-deep dark:text-emerald-300">
                 {lang === 'ar' ? 'سؤال نقاش منزلي (دقيقتان)' : '2-Minute Home Question'}
               </div>
-              <div className="font-semibold text-ink-primary leading-snug">
+              <div className="font-semibold text-ink-primary leading-relaxed">
                 {lang === 'ar' ? familyMission.promptAr || t.homeTips[0] : familyMission.promptEn || t.homeTips[0]}
               </div>
             </div>
           </div>
         </section>
 
-        {/* Opt-In Parent-Safe Classroom Support Summary (NEVER exposes private staff SEND notes) */}
-        {stats.safeAdjustments.length > 0 && (
-          <section className="studio-card p-5 space-y-2.5 border-indigo-200 bg-indigo-50/40">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-indigo-800">
-              <HeartHandshake className="h-4 w-4" />
-              <span>
-                {lang === 'ar'
-                  ? 'الدعم والتسهيلات الصفية المفعّلة في مختبر الحوسبة'
-                  : 'Active Classroom Learning Supports in Computing'}
-              </span>
-            </div>
-            <p className="text-xs text-slate-600">
-              {lang === 'ar'
-                ? 'هذه التسهيلات الإيجابية مفعّلة لمساعدة طفلكم على التألق بثقة خلال حصص الحوسبة:'
-                : 'Our Computing department provides these helpful classroom adjustments so your child can learn comfortably and confidently:'}
-            </p>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {stats.safeAdjustments.map((adj) => (
-                <li
-                  key={adj.key}
-                  className="rounded-xl border border-indigo-200/80 bg-white px-3 py-2 text-xs font-semibold text-slate-800 flex items-start gap-2"
+        {/* Symmetric 3-Tab Switcher (Grades & Effort | Teacher Feedback | Official Grading Key) */}
+        <nav aria-label={lang === 'ar' ? 'أقسام بوابة ولي الأمر' : 'Parent portal sections'}>
+          <div
+            role="tablist"
+            aria-label={lang === 'ar' ? 'بطاقات التقرير' : 'Family report cards'}
+            className="surface-elevated grid grid-cols-3 gap-2 rounded-2xl p-1.5"
+          >
+            {(
+              [
+                {
+                  id: 'grades' as const,
+                  label: lang === 'ar' ? 'التقديرات والجهد' : 'Grades & Effort',
+                  shortLabel: lang === 'ar' ? 'التقديرات' : 'Grades',
+                  icon: Award,
+                },
+                {
+                  id: 'feedback' as const,
+                  label: lang === 'ar' ? 'ملاحظات المعلم والأعمال' : 'Teacher Feedback',
+                  shortLabel: lang === 'ar' ? 'الملاحظات' : 'Feedback',
+                  icon: MessageCircleHeart,
+                },
+                {
+                  id: 'key' as const,
+                  label: lang === 'ar' ? 'دليل التقديرات الرسمي' : 'Official Grading Key',
+                  shortLabel: lang === 'ar' ? 'دليل التقدير' : 'Grading Key',
+                  icon: BookOpen,
+                },
+              ] as const
+            ).map((tab, idx, arr) => {
+              const Icon = tab.icon;
+              const isSelected = activeParentTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  id={`parent-tab-${tab.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  aria-controls={`parent-tabpanel-${tab.id}`}
+                  tabIndex={isSelected ? 0 : -1}
+                  data-custom-sfx="true"
+                  onClick={() => {
+                    magicSoundFx.playTabSwitch();
+                    setActiveParentTab(tab.id);
+                  }}
+                  onKeyDown={(e) => {
+                    const dirStep = lang === 'ar' ? -1 : 1;
+                    let nextIdx = -1;
+                    if (e.key === 'ArrowRight') nextIdx = (idx + dirStep + arr.length) % arr.length;
+                    else if (e.key === 'ArrowLeft') nextIdx = (idx - dirStep + arr.length) % arr.length;
+                    else if (e.key === 'Home') nextIdx = 0;
+                    else if (e.key === 'End') nextIdx = arr.length - 1;
+                    if (nextIdx >= 0) {
+                      e.preventDefault();
+                      magicSoundFx.playTabSwitch();
+                      setActiveParentTab(arr[nextIdx].id);
+                      const buttons =
+                        e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                          '[role="tab"]'
+                        );
+                      buttons?.[nextIdx]?.focus();
+                    }
+                  }}
+                  className={`flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border-2 border-b-4 px-2 sm:px-3 py-2 text-xs sm:text-sm font-extrabold transition-all duration-150 active:border-b-0 active:translate-y-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/50 ${
+                    isSelected
+                      ? 'border-strand-systems-deep border-b-blue-950 bg-strand-systems text-white shadow-sm'
+                      : 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-slate-50 dark:bg-slate-800/90 text-ink-primary hover:border-strand-systems/40 hover:bg-blue-50/70 dark:hover:bg-slate-800'
+                  }`}
                 >
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-indigo-600 mt-0.5" />
-                  <span>{lang === 'ar' ? adj.ar : adj.en}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="sm:hidden truncate">{tab.shortLabel}</span>
+                  <span className="hidden sm:inline truncate">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
 
-        {/* Key Progress KPIs */}
-        <section aria-label={t.progressTitle} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-2xl border border-strand-programming/25 bg-surface dark:bg-slate-900 p-4">
-            <p className="text-xs font-bold text-ink-secondary">{t.greenLabel}</p>
-            <p className="mt-1 font-mono text-2xl font-black text-strand-programming-deep dark:text-emerald-400 tabular-nums">
-              <bdi dir="ltr">{stats.greenPct}%</bdi>
-            </p>
-          </div>
-          <div className="rounded-2xl border border-strand-systems/25 bg-surface dark:bg-slate-900 p-4">
-            <p className="text-xs font-bold text-ink-secondary">{t.quizLabel}</p>
-            <p className="mt-1 font-mono text-2xl font-black text-strand-systems-deep dark:text-blue-300 tabular-nums">
-              <bdi dir="ltr">{stats.quizPct}%</bdi>
-            </p>
-          </div>
-          <div className="rounded-2xl border border-strand-data/30 bg-surface dark:bg-slate-900 p-4">
-            <p className="text-xs font-bold text-ink-secondary">{t.portfolioLabel}</p>
-            <p className="mt-1 font-mono text-2xl font-black text-strand-data-deep dark:text-amber-300 tabular-nums">
-              <bdi dir="ltr">{stats.submissions.length}</bdi>
-            </p>
-          </div>
-          <div className="rounded-2xl border border-strand-media/25 bg-surface dark:bg-slate-900 p-4">
-            <p className="text-xs font-bold text-ink-secondary">
-              {stats.termMark !== null ? (
-                <>
-                  {activeTerm} <bdi dir="ltr">(/25)</bdi>
-                </>
-              ) : (
-                t.awardsLabel
-              )}
-            </p>
-            <p className="mt-1 font-mono text-2xl font-black text-strand-media-deep dark:text-rose-400 tabular-nums">
-              <bdi dir="ltr">{stats.termMark !== null ? `${stats.termMark}/25` : stats.awards.length}</bdi>
-            </p>
-          </div>
-        </section>
-
-        {/* Official School Report Card Grade & Effort Summary */}
-        <section className="studio-card p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="font-display text-base font-extrabold text-ink-primary">
-                {lang === 'ar'
-                  ? `التقدير المدرسي الرسمي والجهد (${activeTerm})`
-                  : `Official School Achievement & Effort (${activeTerm})`}
-              </h3>
-              <p className="text-xs text-ink-secondary">
-                {lang === 'ar'
-                  ? 'نفس مقياس التقييم والجهد المعتمد في تقارير المدرسة الرسمية'
-                  : 'Aligned with our school’s official student report card grading and effort scale.'}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <AchievementGradeBadge code={stats.achievement.code} lang={lang} />
-              <EffortGradeBadge code={stats.effort.code} lang={lang} />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/70 p-3">
-              <div className="font-bold text-ink-secondary">
-                {lang === 'ar' ? 'التحصيل الأكاديمي والتطور' : 'Academic Achievement & Development'}
-              </div>
-              <div className="mt-1 font-extrabold text-ink-primary">
-                {stats.achievement.code === 'Unassessed' ? (
-                  lang === 'ar' ? 'لم يُقيّم بعد' : 'Not yet assessed'
-                ) : (
-                  <>
-                    <bdi dir="ltr" className="font-mono">{stats.achievement.code}</bdi>
-                    {' — '}
+        {/* TAB 1: GRADES & EFFORT */}
+        {activeParentTab === 'grades' && (
+          <motion.div
+            key="parent-tabpanel-grades"
+            id="parent-tabpanel-grades"
+            role="tabpanel"
+            aria-labelledby="parent-tab-grades"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-5"
+          >
+            {/* Opt-In Parent-Safe Classroom Support Summary (NEVER exposes private staff SEND notes) */}
+            {stats.safeAdjustments.length > 0 && (
+              <section className="studio-card surface-elevated p-5 space-y-2.5 border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/30">
+                <div className="flex items-center gap-2 text-xs font-extrabold text-indigo-800 dark:text-indigo-200">
+                  <HeartHandshake className="h-4 w-4" />
+                  <span>
                     {lang === 'ar'
-                      ? getAchievementMeta(stats.achievement.code).arLabel
-                      : stats.achievement.officialDescriptor}
-                  </>
-                )}
-              </div>
-            </div>
-            <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/70 p-3">
-              <div className="font-bold text-ink-secondary">
-                {lang === 'ar' ? 'الجهد والمثابرة' : 'Effort'}
-              </div>
-              <div className="mt-1 font-extrabold text-ink-primary">
-                <bdi dir="ltr" className="font-mono">{stats.effort.code}</bdi>
-                {' — '}
-                {lang === 'ar'
-                  ? getEffortMeta(stats.effort.code).arLabel
-                  : stats.effort.label}
-              </div>
-            </div>
-          </div>
-
-          <SchoolGradingKeyTable lang={lang} compact />
-        </section>
-
-        {/* Bilingual School & Computing Noticeboard */}
-        {stats.notices.length > 0 && (
-          <section className="studio-card p-5 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
-              <Megaphone className="h-4 w-4" />
-              <span>{t.noticesHeading}</span>
-            </div>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {stats.notices.map((notice) => {
-                const heading = lang === 'ar' && notice.titleAr ? notice.titleAr : notice.titleEn;
-                const body = lang === 'ar' && notice.bodyAr ? notice.bodyAr : notice.bodyEn;
-                return (
-                  <article
-                    key={notice.id}
-                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas/75 dark:bg-slate-800/75 p-3.5 space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-slate-500 dark:text-slate-400">
-                      <span className="inline-flex items-center gap-1 text-strand-systems dark:text-blue-400">
-                        {notice.pinned && <Pin className="h-3 w-3" />}
-                        {notice.pinned ? t.pinnedLabel : notice.publishedBy}
-                      </span>
-                      <span>{new Date(notice.publishedAt).toLocaleDateString()}</span>
-                    </div>
-                    <h3 className="text-sm font-extrabold text-ink-primary">{heading}</h3>
-                    <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">{body}</p>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* This Week in Computing */}
-        {activeUnit && (
-          <section className="studio-card p-5 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-systems">
-              <BookOpen className="h-4 w-4" />
-              <span>{t.thisWeek}</span>
-            </div>
-            <h2 className="font-display text-lg font-extrabold text-ink-primary">
-              {activeUnit.title}
-              {activeLesson ? ` — Lesson ${activeLesson.lessonNumber}: ${activeLesson.title}` : ''}
-            </h2>
-            {activeLesson && activeLesson.objectives.length > 0 && (
-              <ul className="mt-2 space-y-1.5 text-sm text-ink-secondary">
-                {activeLesson.objectives.map((obj) => (
-                  <li key={obj.id} className="flex items-start gap-2">
-                    <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-strand-programming" />
-                    <span>{obj.text}</span>
-                  </li>
-                ))}
-              </ul>
+                      ? 'الدعم والتسهيلات الصفية المفعّلة في مختبر الحوسبة'
+                      : 'Active Classroom Learning Supports in Computing'}
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {lang === 'ar'
+                    ? 'هذه التسهيلات الإيجابية مفعّلة لمساعدة طفلكم على التألق بثقة خلال حصص الحوسبة:'
+                    : 'Our Computing department provides these helpful classroom adjustments so your child can learn comfortably and confidently:'}
+                </p>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {stats.safeAdjustments.map((adj) => (
+                    <li
+                      key={adj.key}
+                      className="rounded-xl border border-indigo-200/80 dark:border-indigo-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-start gap-2"
+                    >
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400 mt-0.5" />
+                      <span>{lang === 'ar' ? adj.ar : adj.en}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
-          </section>
-        )}
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          {/* Portfolio Highlights */}
-          <section className="studio-card p-5 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
-              <Award className="h-4 w-4" />
-              <span>{t.portfolioHeading}</span>
-            </div>
-            {stats.submissions.length === 0 ? (
-              <p className="text-sm text-ink-secondary">{t.noPortfolio}</p>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {stats.submissions.map((sub) => (
-                  <div
-                    key={sub.id}
-                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas/70 dark:bg-slate-800/70 p-3 space-y-2"
-                  >
-                    {sub.snapshotDataUrl && (
-                      <img
-                        src={sub.snapshotDataUrl}
-                        alt={sub.fileName || sub.toolName}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-28 w-full rounded-lg border border-slate-200 dark:border-slate-700 object-cover bg-white dark:bg-slate-900"
-                      />
+            {/* Key Progress KPIs */}
+            <section aria-label={t.progressTitle} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="surface-elevated rounded-2xl border-strand-programming/25 p-4">
+                <p className="text-xs font-bold text-ink-secondary">{t.greenLabel}</p>
+                <p className="mt-1 font-mono text-2xl font-black text-strand-programming-deep dark:text-emerald-400 tabular-nums">
+                  <bdi dir="ltr">{stats.greenPct}%</bdi>
+                </p>
+              </div>
+              <div className="surface-elevated rounded-2xl border-strand-systems/25 p-4">
+                <p className="text-xs font-bold text-ink-secondary">{t.quizLabel}</p>
+                <p className="mt-1 font-mono text-2xl font-black text-strand-systems-deep dark:text-blue-300 tabular-nums">
+                  <bdi dir="ltr">{stats.quizPct}%</bdi>
+                </p>
+              </div>
+              <div className="surface-elevated rounded-2xl border-strand-data/30 p-4">
+                <p className="text-xs font-bold text-ink-secondary">{t.portfolioLabel}</p>
+                <p className="mt-1 font-mono text-2xl font-black text-strand-data-deep dark:text-amber-300 tabular-nums">
+                  <bdi dir="ltr">{stats.submissions.length}</bdi>
+                </p>
+              </div>
+              <div className="surface-elevated rounded-2xl border-strand-media/25 p-4">
+                <p className="text-xs font-bold text-ink-secondary">
+                  {stats.termMark !== null ? (
+                    <>
+                      <bdi dir="ltr">{activeTerm}</bdi> <bdi dir="ltr">(/25)</bdi>
+                    </>
+                  ) : (
+                    t.awardsLabel
+                  )}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-black text-strand-media-deep dark:text-rose-400 tabular-nums">
+                  <bdi dir="ltr">{stats.termMark !== null ? `${stats.termMark}/25` : stats.awards.length}</bdi>
+                </p>
+              </div>
+            </section>
+
+            {/* Official School Report Card Grade & Effort Summary */}
+            <section className="studio-card surface-elevated p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-display text-base sm:text-lg font-extrabold tracking-tight text-ink-primary">
+                    {lang === 'ar' ? (
+                      <>
+                        التقدير المدرسي الرسمي والجهد (<bdi dir="ltr">{activeTerm}</bdi>)
+                      </>
+                    ) : (
+                      <>
+                        Official School Achievement &amp; Effort (<bdi dir="ltr">{activeTerm}</bdi>)
+                      </>
                     )}
-                    <p className="text-xs font-extrabold text-ink-primary truncate">
-                      {sub.fileName || sub.toolName}
-                    </p>
-                    {sub.reflection && (
-                      <p className="text-xs text-ink-secondary line-clamp-2">“{sub.reflection}”</p>
+                  </h3>
+                  <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                    {lang === 'ar'
+                      ? 'نفس مقياس التقييم والجهد المعتمد في تقارير المدرسة الرسمية'
+                      : 'Aligned with our school’s official student report card grading and effort scale.'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <AchievementGradeBadge code={stats.achievement.code} lang={lang} />
+                  <EffortGradeBadge code={stats.effort.code} lang={lang} />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/70 p-3.5">
+                  <div className="font-bold text-ink-secondary">
+                    {lang === 'ar' ? 'التحصيل الأكاديمي والتطور' : 'Academic Achievement & Development'}
+                  </div>
+                  <div className="mt-1 font-extrabold text-ink-primary">
+                    {stats.achievement.code === 'Unassessed' ? (
+                      lang === 'ar' ? 'لم يُقيّم بعد' : 'Not yet assessed'
+                    ) : (
+                      <>
+                        <bdi dir="ltr" className="font-mono">{stats.achievement.code}</bdi>
+                        {' — '}
+                        {lang === 'ar'
+                          ? getAchievementMeta(stats.achievement.code).arLabel
+                          : stats.achievement.officialDescriptor}
+                      </>
                     )}
                   </div>
-                ))}
+                </div>
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/70 p-3.5">
+                  <div className="font-bold text-ink-secondary">
+                    {lang === 'ar' ? 'الجهد والمثابرة' : 'Effort'}
+                  </div>
+                  <div className="mt-1 font-extrabold text-ink-primary">
+                    <bdi dir="ltr" className="font-mono">{stats.effort.code}</bdi>
+                    {' — '}
+                    {lang === 'ar'
+                      ? getEffortMeta(stats.effort.code).arLabel
+                      : stats.effort.label}
+                  </div>
+                </div>
               </div>
-            )}
-          </section>
 
-          {/* Teacher Feedback */}
-          <section className="studio-card p-5 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep dark:text-emerald-300">
-              <MessageCircleHeart className="h-4 w-4" />
-              <span>{t.feedbackHeading}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-700">
+                <span className="text-xs sm:text-sm text-ink-secondary">
+                  {lang === 'ar' ? (
+                    <>
+                      هل تريد معرفة معنى كل رمز (<bdi dir="ltr" className="font-mono font-bold">M / WD / P / C / D</bdi>)؟
+                    </>
+                  ) : (
+                    <>
+                      Want to see what each <bdi dir="ltr" className="font-mono font-bold">M / WD / P / C / D</bdi> code means?
+                    </>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  data-custom-sfx="true"
+                  onClick={() => {
+                    magicSoundFx.playTabSwitch();
+                    setActiveParentTab('key');
+                  }}
+                  className="tactile-btn-secondary px-4 text-xs sm:text-sm"
+                >
+                  {lang === 'ar' ? 'فتح دليل التقديرات الكامل' : 'View Full Official Grading Key'}
+                </button>
+              </div>
+            </section>
+          </motion.div>
+        )}
+
+        {/* TAB 2: TEACHER FEEDBACK & PORTFOLIO */}
+        {activeParentTab === 'feedback' && (
+          <motion.div
+            key="parent-tabpanel-feedback"
+            id="parent-tabpanel-feedback"
+            role="tabpanel"
+            aria-labelledby="parent-tab-feedback"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-5"
+          >
+            {/* Bilingual School & Computing Noticeboard */}
+            {stats.notices.length > 0 && (
+              <section className="studio-card surface-elevated p-5 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep dark:text-emerald-300">
+                  <Megaphone className="h-4 w-4" />
+                  <span>{t.noticesHeading}</span>
+                </div>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {stats.notices.map((notice) => {
+                    const heading = lang === 'ar' && notice.titleAr ? notice.titleAr : notice.titleEn;
+                    const body = lang === 'ar' && notice.bodyAr ? notice.bodyAr : notice.bodyEn;
+                    return (
+                      <article
+                        key={notice.id}
+                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas/75 dark:bg-slate-800/75 p-3.5 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-slate-500 dark:text-slate-400">
+                          <span className="inline-flex items-center gap-1 text-strand-systems dark:text-blue-400">
+                            {notice.pinned && <Pin className="h-3 w-3" />}
+                            {notice.pinned ? t.pinnedLabel : notice.publishedBy}
+                          </span>
+                          <span>
+                            <bdi dir="ltr">
+                              {(() => {
+                                const parsed = new Date(notice.publishedAt);
+                                return Number.isNaN(parsed.getTime())
+                                  ? notice.publishedAt
+                                  : getQatarClockParts(parsed).isoDate;
+                              })()}
+                            </bdi>
+                          </span>
+                        </div>
+                        <h3 className="text-sm font-extrabold text-ink-primary">{heading}</h3>
+                        <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">{body}</p>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* This Week in Computing */}
+            {activeUnit && (
+              <section className="studio-card surface-elevated p-5 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-300">
+                  <BookOpen className="h-4 w-4" />
+                  <span>{t.thisWeek}</span>
+                </div>
+                <h2 className="font-display text-lg font-extrabold tracking-tight text-ink-primary">
+                  {activeUnit.title}
+                  {activeLesson ? ` — Lesson ${activeLesson.lessonNumber}: ${activeLesson.title}` : ''}
+                </h2>
+                {activeLesson && activeLesson.objectives.length > 0 && (
+                  <ul className="mt-2 space-y-1.5 text-sm text-ink-secondary leading-relaxed">
+                    {activeLesson.objectives.map((obj) => (
+                      <li key={obj.id} className="flex items-start gap-2">
+                        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-strand-programming" />
+                        <span>{obj.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
+
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              {/* Portfolio Highlights */}
+              <section className="studio-card surface-elevated p-5 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
+                  <Award className="h-4 w-4" />
+                  <span>{t.portfolioHeading}</span>
+                </div>
+                {stats.submissions.length === 0 ? (
+                  <p className="text-sm text-ink-secondary">{t.noPortfolio}</p>
+                ) : (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {stats.submissions.map((sub) => (
+                      <div
+                        key={sub.id}
+                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas/70 dark:bg-slate-800/70 p-3 space-y-2"
+                      >
+                        {sub.snapshotDataUrl && (
+                          <img
+                            src={sub.snapshotDataUrl}
+                            alt={sub.fileName || sub.toolName}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-28 w-full rounded-lg border border-slate-200 dark:border-slate-700 object-cover bg-white dark:bg-slate-900"
+                          />
+                        )}
+                        <p className="text-xs font-extrabold text-ink-primary truncate">
+                          {sub.fileName || sub.toolName}
+                        </p>
+                        {sub.reflection && (
+                          <p className="text-xs text-ink-secondary line-clamp-2">“{sub.reflection}”</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {/* Teacher Feedback */}
+              <section className="studio-card surface-elevated p-5 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep dark:text-emerald-300">
+                  <MessageCircleHeart className="h-4 w-4" />
+                  <span>{t.feedbackHeading}</span>
+                </div>
+                {stats.feedback.length === 0 ? (
+                  <p className="text-sm text-ink-secondary">{t.noFeedback}</p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {stats.feedback.map((fb) => (
+                      <div
+                        key={fb.id}
+                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas/70 dark:bg-slate-800/70 p-3 space-y-1.5 text-xs"
+                      >
+                        <p className="font-extrabold text-ink-primary">{fb.lessonTitle}</p>
+                        <p className="text-strand-programming-deep dark:text-emerald-300">
+                          <strong>{fb.ebi ? `${t.www}:` : lang === 'ar' ? 'رسالة المعلم:' : 'Teacher:'}</strong> {fb.www}
+                        </p>
+                        {fb.ebi && (
+                          <p className="text-strand-systems-deep dark:text-blue-300">
+                            <strong>{t.ebi}:</strong> {fb.ebi}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
             </div>
-            {stats.feedback.length === 0 ? (
-              <p className="text-sm text-ink-secondary">{t.noFeedback}</p>
-            ) : (
-              <div className="space-y-2.5">
-                {stats.feedback.map((fb) => (
+
+            {/* Dynamic Unit-Specific 5-Minute Family Micro-Mission + Read Receipt */}
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <section className={`${cardCls} p-5 space-y-3`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-data-deep dark:text-amber-300">
+                    <ShieldCheck className="h-4 w-4" />
+                    <span>{t.homeTipsHeading}</span>
+                  </div>
+                  <span className="rounded-full border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-0.5 text-xs font-extrabold text-amber-900 dark:text-amber-200">
+                    <bdi dir="ltr">{familyMission.minutes} min</bdi> · {lang === 'ar' ? familyMission.strandLabelAr : familyMission.strandLabelEn}
+                  </span>
+                </div>
+
+                <div className="rounded-2xl border border-strand-systems/20 dark:border-blue-700/50 bg-strand-systems-tint/60 dark:bg-slate-800/80 p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-400">
+                        {lang === 'ar' ? 'مهمة منزلية لهذا الأسبوع' : 'This Week’s Family Micro-Mission'}
+                      </p>
+                      <h3 className="font-display text-sm sm:text-base font-black text-ink-primary">
+                        {lang === 'ar' ? familyMission.titleAr : familyMission.titleEn}
+                      </h3>
+                    </div>
+                    <SpeechButton
+                      text={lang === 'ar' ? familyMission.promptAr : familyMission.promptEn}
+                      label={lang === 'ar' ? 'استماع' : 'Listen'}
+                      lang={lang === 'ar' ? 'ar-SA' : 'en-GB'}
+                      size="sm"
+                    />
+                  </div>
+                  <p className="text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-200">
+                    {lang === 'ar' ? familyMission.promptAr : familyMission.promptEn}
+                  </p>
+                  {familyMission.keywords.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      {familyMission.keywords.map((kw) => (
+                        <span
+                          key={kw.en}
+                          className="rounded-full border border-strand-systems/25 dark:border-blue-600/50 bg-white dark:bg-slate-900 px-2.5 py-0.5 text-xs font-bold text-strand-systems-deep dark:text-blue-200"
+                        >
+                          {lang === 'ar' ? `${kw.ar} (${kw.en})` : kw.en}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-amber-200/70 dark:border-amber-800/70 bg-amber-50/50 dark:bg-amber-950/40 px-3.5 py-2.5 text-xs font-medium text-slate-700 dark:text-amber-100">
+                  {t.homeTips[2]}
+                </div>
+              </section>
+
+              <section className={`${cardCls} p-5 space-y-3`}>
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-300">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>{t.receiptHeading}</span>
+                </div>
+                <p className="text-xs text-ink-secondary">{t.receiptSub}</p>
+
+                {stats.existingReceipt || justConfirmed ? (
                   <div
-                    key={fb.id}
-                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas/70 dark:bg-slate-800/70 p-3 space-y-1.5 text-xs"
+                    role="status"
+                    aria-live="polite"
+                    className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-4 text-sm font-bold text-emerald-900 dark:text-emerald-200"
                   >
-                    <p className="font-extrabold text-ink-primary">{fb.lessonTitle}</p>
-                    <p className="text-strand-programming-deep dark:text-emerald-300">
-                      <strong>{fb.ebi ? `${t.www}:` : lang === 'ar' ? 'رسالة المعلم:' : 'Teacher:'}</strong> {fb.www}
-                    </p>
-                    {fb.ebi && (
-                      <p className="text-strand-systems-deep dark:text-blue-300">
-                        <strong>{t.ebi}:</strong> {fb.ebi}
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="h-5 w-5 shrink-0 text-strand-programming" />
+                      <span>
+                        {t.confirmedBanner}{' '}
+                        <bdi dir="ltr">
+                          {new Date(
+                            stats.existingReceipt?.acknowledgedAt || new Date().toISOString()
+                          ).toLocaleDateString()}
+                        </bdi>
+                      </span>
+                    </div>
+                    {stats.existingReceipt?.parentNote && (
+                      <p className="mt-2 text-xs font-medium text-emerald-800 dark:text-emerald-300">
+                        “{stats.existingReceipt.parentNote}”
                       </p>
                     )}
                   </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <input
+                      type="text"
+                      aria-label={t.parentNamePlaceholder}
+                      value={parentName}
+                      onChange={(e) => setParentName(e.target.value)}
+                      placeholder={t.parentNamePlaceholder}
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-surface dark:bg-slate-800 px-3.5 py-2.5 text-sm text-ink-primary focus:border-strand-systems focus:outline-none"
+                    />
+                    <textarea
+                      rows={2}
+                      aria-label={t.parentNotePlaceholder}
+                      value={parentNote}
+                      onChange={(e) => setParentNote(e.target.value)}
+                      placeholder={t.parentNotePlaceholder}
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-surface dark:bg-slate-800 px-3.5 py-2 text-sm text-ink-primary focus:border-strand-systems focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      data-custom-sfx="true"
+                      onClick={() => {
+                        magicSoundFx.playSaveSuccess();
+                        handleConfirmReceipt();
+                      }}
+                      className="tactile-btn-emerald w-full px-4 py-2.5 text-sm font-extrabold"
+                    >
+                      {t.confirmBtn}
+                    </button>
+                  </div>
+                )}
+              </section>
+            </div>
+          </motion.div>
+        )}
 
-        {/* Dynamic Unit-Specific 5-Minute Family Micro-Mission + Read Receipt */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <section className={`${cardCls} p-5 space-y-3`}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* TAB 3: OFFICIAL GRADING KEY & HOME SUPPORT */}
+        {activeParentTab === 'key' && (
+          <motion.div
+            key="parent-tabpanel-key"
+            id="parent-tabpanel-key"
+            role="tabpanel"
+            aria-labelledby="parent-tab-key"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-5"
+          >
+            <section className="studio-card surface-elevated p-5 space-y-4">
+              <div>
+                <h2 className="font-display text-lg font-extrabold tracking-tight text-ink-primary">
+                  {lang === 'ar'
+                    ? 'دليل التقديرات المدرسي الرسمي في الحوسبة'
+                    : 'Official School Computing Grading Key'}
+                </h2>
+                <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                  {lang === 'ar' ? (
+                    <>
+                      تُستخدم الرموز التالية (<bdi dir="ltr" className="font-mono font-bold">M / WD / P / C / D</bdi>) ومقياس الجهد (<bdi dir="ltr" className="font-mono font-bold">1–5</bdi>) في تقارير التقدم الفصلي.
+                    </>
+                  ) : (
+                    <>
+                      These official achievement descriptors (<bdi dir="ltr" className="font-mono font-bold">M / WD / P / C / D</bdi>) and Effort grades (<bdi dir="ltr" className="font-mono font-bold">1–5</bdi>) match termly school report cards.
+                    </>
+                  )}
+                </p>
+              </div>
+              <SchoolGradingKeyTable lang={lang} />
+            </section>
+
+            <section className="studio-card surface-elevated p-5 space-y-3">
               <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-data-deep dark:text-amber-300">
                 <ShieldCheck className="h-4 w-4" />
                 <span>{t.homeTipsHeading}</span>
               </div>
-              <span className="rounded-full border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-0.5 text-xs font-extrabold text-amber-900 dark:text-amber-200">
-                {familyMission.minutes} min · {lang === 'ar' ? familyMission.strandLabelAr : familyMission.strandLabelEn}
-              </span>
-            </div>
-
-            <div className="rounded-2xl border border-strand-systems/20 dark:border-blue-700/50 bg-strand-systems-tint/60 dark:bg-slate-800/80 p-4 space-y-2.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="space-y-0.5">
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-400">
-                    {lang === 'ar' ? 'مهمة منزلية لهذا الأسبوع' : 'This Week’s Family Micro-Mission'}
-                  </p>
-                  <h3 className="font-display text-sm sm:text-base font-black text-ink-primary">
-                    {lang === 'ar' ? familyMission.titleAr : familyMission.titleEn}
-                  </h3>
-                </div>
-                <SpeechButton
-                  text={lang === 'ar' ? familyMission.promptAr : familyMission.promptEn}
-                  label={lang === 'ar' ? 'استماع' : 'Listen'}
-                  lang={lang === 'ar' ? 'ar-SA' : 'en-GB'}
-                  size="sm"
-                />
-              </div>
-              <p className="text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-200">
-                {lang === 'ar' ? familyMission.promptAr : familyMission.promptEn}
-              </p>
-              {familyMission.keywords.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  {familyMission.keywords.map((kw) => (
-                    <span
-                      key={kw.en}
-                      className="rounded-full border border-strand-systems/25 dark:border-blue-600/50 bg-white dark:bg-slate-900 px-2.5 py-0.5 text-xs font-bold text-strand-systems-deep dark:text-blue-200"
-                    >
-                      {lang === 'ar' ? `${kw.ar} (${kw.en})` : `${kw.en} · ${kw.ar}`}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="rounded-xl border border-amber-200/70 dark:border-amber-800/70 bg-amber-50/50 dark:bg-amber-950/40 px-3.5 py-2.5 text-xs font-medium text-slate-700 dark:text-amber-100">
-              {t.homeTips[2]}
-            </div>
-          </section>
-
-          <section className={`${cardCls} p-5 space-y-3`}>
-            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-systems">
-              <CheckCircle2 className="h-4 w-4" />
-              <span>{t.receiptHeading}</span>
-            </div>
-            <p className="text-xs text-ink-secondary">{t.receiptSub}</p>
-
-            {stats.existingReceipt || justConfirmed ? (
-              <div
-                role="status"
-                aria-live="polite"
-                className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-4 text-sm font-bold text-emerald-900 dark:text-emerald-200"
-              >
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-strand-programming" />
-                  <span>
-                    {t.confirmedBanner}{' '}
-                    <bdi dir="ltr">
-                      {new Date(
-                        stats.existingReceipt?.acknowledgedAt || new Date().toISOString()
-                      ).toLocaleDateString()}
-                    </bdi>
-                  </span>
-                </div>
-                {stats.existingReceipt?.parentNote && (
-                  <p className="mt-2 text-xs font-medium text-emerald-800 dark:text-emerald-300">
-                    “{stats.existingReceipt.parentNote}”
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                <input
-                  type="text"
-                  aria-label={t.parentNamePlaceholder}
-                  value={parentName}
-                  onChange={(e) => setParentName(e.target.value)}
-                  placeholder={t.parentNamePlaceholder}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-surface dark:bg-slate-800 px-3.5 py-2.5 text-sm text-ink-primary focus:border-strand-systems focus:outline-none"
-                />
-                <textarea
-                  rows={2}
-                  aria-label={t.parentNotePlaceholder}
-                  value={parentNote}
-                  onChange={(e) => setParentNote(e.target.value)}
-                  placeholder={t.parentNotePlaceholder}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-surface dark:bg-slate-800 px-3.5 py-2 text-sm text-ink-primary focus:border-strand-systems focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleConfirmReceipt}
-                  className="w-full rounded-xl bg-strand-programming px-4 py-2.5 text-sm font-extrabold text-white transition-colors hover:bg-strand-programming-deep"
-                >
-                  {t.confirmBtn}
-                </button>
-              </div>
-            )}
-          </section>
-        </div>
+              <ul className="space-y-2 text-xs sm:text-sm text-ink-primary leading-relaxed">
+                {t.homeTips.map((tip, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/70 p-3"
+                  >
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-strand-programming mt-0.5" />
+                    <span>{tip}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </motion.div>
+        )}
       </main>
 
       <footer className="border-t border-slate-200 dark:border-slate-800 bg-surface/80 py-4 px-4 text-center text-xs text-ink-secondary">
@@ -1021,7 +1259,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
         </div>
       </footer>
 
-      <PrivacyNoticeModal open={showPrivacyNotice} onClose={() => setShowPrivacyNotice(false)} />
+      <PrivacyNoticeModal open={showPrivacyNotice} onClose={() => setShowPrivacyNotice(false)} lang={lang} />
     </div>
   );
 }

@@ -5,25 +5,29 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  Cpu,
   Film,
   Gamepad2,
   Home,
   Image as ImageIcon,
   Lightbulb,
   Lock,
+  LogOut,
   PlayCircle,
   RotateCcw,
   Sparkles,
   Target,
   Volume2,
   VolumeX,
+  WifiOff,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resolveLessonMediaBundle } from '../../data/lessonMediaCatalog';
 import { dataService, useAfLDatabase, useAfLSelector } from '../../services/dataService';
 import type { Lesson, Student, Unit } from '../../types/afl';
 import { getPupilFirstName } from '../../utils/aflHelpers';
+import { magicSoundFx } from '../../utils/magicSoundFx';
 import { buildUnitPreBaselineQuestions } from '../../utils/pedagogyUpgradesEngine';
 import {
   buildLessonCompletionEncouragement,
@@ -37,26 +41,57 @@ import {
   buildBilingualGlossaryMicroCards,
   buildInterleavedSpiralWarmUp,
 } from '../../utils/spiralWarmUpEngine';
-import { resolveUnitStrandKey, UNIT_STRAND_PALETTES } from '../../utils/unitPresentationTheme';
+import {
+  type PresentationStrandKey,
+  resolveUnitStrandKey,
+  UNIT_STRAND_PALETTES,
+} from '../../utils/unitPresentationTheme';
+import {
+  AnimatedPlatformCharacter,
+  RIG_CHARACTER_NAMES,
+  type RigCharacterId,
+} from '../shared/AnimatedPlatformCharacter';
 import { LessonExplainerVideoPlayer } from '../shared/LessonExplainerVideoPlayer';
 import { PrismExpandable } from '../shared/PrismExpandable';
 import { LessonPictureLightbox } from '../shared/SafeLessonMediaStrip';
 import { FourStrandBar } from '../shared/SchoolBrandMark';
 import { SpeechButton } from '../shared/SpeechButton';
 
+const STRAND_MASCOT_MAP: Record<PresentationStrandKey, RigCharacterId> = {
+  systems: 'bitbot',
+  media: 'pixelina',
+  programming: 'sparkychip',
+  data: 'datapanda',
+};
+
+const MASCOT_CHEER_LINES = [
+  'Ready to think, code, and create today?',
+  'Take it one step at a time — you have got this!',
+  'Spot a bug? Debugging is how real programmers learn!',
+] as const;
+
+const HOUSE_CONFETTI_PIECES = [
+  { id: 'c1', left: '10%', top: '18%', cx: '-24px', cy: '54px', rot: '-140deg', color: '#F59E0B', delay: '0ms' },
+  { id: 'c2', left: '22%', top: '12%', cx: '-12px', cy: '66px', rot: '180deg', color: '#60A5FA', delay: '90ms' },
+  { id: 'c3', left: '34%', top: '20%', cx: '14px', cy: '58px', rot: '120deg', color: '#34D399', delay: '40ms' },
+  { id: 'c4', left: '64%', top: '16%', cx: '-16px', cy: '62px', rot: '-160deg', color: '#FB7185', delay: '70ms' },
+  { id: 'c5', left: '78%', top: '14%', cx: '18px', cy: '68px', rot: '150deg', color: '#F59E0B', delay: '20ms' },
+  { id: 'c6', left: '89%', top: '22%', cx: '26px', cy: '52px', rot: '-115deg', color: '#60A5FA', delay: '110ms' },
+] as const;
+
 const EAL_STEP_LABELS: Record<number, string> = {
-  1: 'Warm-Up',
-  2: 'Learn',
-  3: 'Try It',
-  4: 'Check Yourself',
+  1: 'Mission',
+  2: 'Explore',
+  3: 'Build',
+  4: 'Check',
   5: 'Quiz',
   6: 'Finished',
 };
 
 const MOBILE_STEP_LABELS: Record<number, string> = {
-  1: 'Start',
-  2: 'Learn',
-  3: 'Try',
+  1: 'Mission',
+  2: 'Explore',
+  3: 'Build',
   4: 'Check',
   5: 'Quiz',
   6: 'Done',
@@ -71,6 +106,8 @@ interface SequencedLessonJourneyProps {
   teacherName: string;
   isHomeMode: boolean;
   isModern?: boolean;
+  reducedMotion?: boolean;
+  showArabicGlossary?: boolean;
   guidedStepPacing?: string;
   requireStepOrder?: boolean;
   quizBestPct?: number;
@@ -86,7 +123,10 @@ interface SequencedLessonJourneyProps {
   onOpenWords?: () => void;
   onOpenGallery?: () => void;
   onNeedHint?: () => void;
+  onFinishAndSignOut?: () => void;
   requestedStep?: { step: number; nonce: number } | null;
+  /** Gentle highlight pulse on the Next button when a live teacher nudge is active */
+  nudgePulseActive?: boolean;
   /** Optional inline content slots (reuses existing wired components cleanly) */
   headerNoticeSlot?: ReactNode;
   step1StarterSlot?: ReactNode;
@@ -94,6 +134,7 @@ interface SequencedLessonJourneyProps {
   step3PracticalLabSlot: ReactNode;
   step4ConfidenceSlot: ReactNode;
   step5QuizAndReflectSlot: ReactNode;
+  earlyFinisherChallengeSlot?: ReactNode;
 }
 
 export function SequencedLessonJourney({
@@ -105,6 +146,8 @@ export function SequencedLessonJourney({
   teacherName,
   isHomeMode,
   isModern = false,
+  reducedMotion = false,
+  showArabicGlossary = false,
   guidedStepPacing,
   requireStepOrder = false,
   quizBestPct,
@@ -120,15 +163,28 @@ export function SequencedLessonJourney({
   onOpenWords,
   onOpenGallery,
   onNeedHint,
+  onFinishAndSignOut,
   requestedStep,
+  nudgePulseActive = false,
   headerNoticeSlot,
   step1StarterSlot,
   step2SlidesAndGuideSlot,
   step3PracticalLabSlot,
   step4ConfidenceSlot,
   step5QuizAndReflectSlot,
+  earlyFinisherChallengeSlot,
 }: SequencedLessonJourneyProps) {
-  const unitPalette = UNIT_STRAND_PALETTES[resolveUnitStrandKey(unit)];
+  const unitStrandKey = resolveUnitStrandKey(unit);
+  const unitPalette = UNIT_STRAND_PALETTES[unitStrandKey];
+  const unitMascotId = STRAND_MASCOT_MAP[unitStrandKey] ?? 'bitbot';
+  const unitMascotName = RIG_CHARACTER_NAMES[unitMascotId];
+  const lessonHueVariation = Math.max(0, (lesson.lessonNumber - 1) % 6);
+  const effectiveReducedMotion = Boolean(reducedMotion || student.profile?.accessibility?.reducedMotion);
+  const [showEarlyChallenge, setShowEarlyChallenge] = useState(false);
+  const [flippedVocabTerms, setFlippedVocabTerms] = useState<Record<string, boolean>>({});
+  const [isOffline, setIsOffline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine === false : false
+  );
   const existingBaseline = useAfLSelector(
     (s) => s.settings.schedule.unitBaselines?.[`${student.code}::${unit.id}`]
   );
@@ -172,6 +228,7 @@ export function SequencedLessonJourney({
     setSpiralOpen(false);
     setShowStep1Video(false);
     setStep1LightboxIdx(null);
+    setFlippedVocabTerms({});
   }, [lesson.id]);
 
   const topAnchorRef = useRef<HTMLDivElement | null>(null);
@@ -187,6 +244,7 @@ export function SequencedLessonJourney({
   );
   const [baselineAnswers, setBaselineAnswers] = useState<Record<string, number>>({});
   const [baselineOpen, setBaselineOpen] = useState(false);
+  const [mascotCheerIdx, setMascotCheerIdx] = useState(0);
 
   const handleSubmitBaseline = () => {
     if (baselineQuestions.length === 0) return;
@@ -321,19 +379,70 @@ export function SequencedLessonJourney({
     ]
   );
 
+  const offlineStepStorageKey = `mycomputing_offline_step_v1_${student.code}_${lesson.id}`;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleOnline = () => {
+      setIsOffline(false);
+      try {
+        const queuedRaw = window.localStorage.getItem(offlineStepStorageKey);
+        if (queuedRaw) {
+          const parsed = JSON.parse(queuedRaw) as { step?: number; markCompleted?: number };
+          if (typeof parsed.step === 'number') {
+            dataService.savePupilJourneyStep(student.code, lesson.id, parsed.step, parsed.markCompleted);
+          }
+          window.localStorage.removeItem(offlineStepStorageKey);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    };
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [offlineStepStorageKey, student.code, lesson.id]);
+
   const [currentStep, setCurrentStep] = useState<number>(() => {
     const saved = resolvedSavedProgress.currentJourneyStep ?? 1;
-    return Math.max(1, Math.min(saved, maxAllowedStep));
+    let offlineFallback = saved;
+    try {
+      const queuedRaw = window.localStorage.getItem(offlineStepStorageKey);
+      if (queuedRaw) {
+        const parsed = JSON.parse(queuedRaw) as { step?: number };
+        if (typeof parsed.step === 'number') offlineFallback = Math.max(saved, parsed.step);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return Math.max(1, Math.min(offlineFallback, maxAllowedStep));
   });
   const [stepDirection, setStepDirection] = useState<1 | -1>(1);
 
-  // Reset to saved step when switching lessons
+  // Restore saved/offline step when switching lessons (strictly respecting teacher pacing cap)
   useEffect(() => {
     const rawGam = dataService.getPupilGamification(student.code);
     const saved = rawGam.lessonStepsCompleted?.[lesson.id]?.currentJourneyStep ?? 1;
+    let offlineFallback = saved;
+    try {
+      const queuedRaw = window.localStorage.getItem(offlineStepStorageKey);
+      if (queuedRaw) {
+        const parsed = JSON.parse(queuedRaw) as { step?: number };
+        if (typeof parsed.step === 'number' && Number.isFinite(parsed.step)) {
+          offlineFallback = Math.max(saved, parsed.step);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
     setStepDirection(1);
-    setCurrentStep(Math.max(1, Math.min(6, saved)));
-  }, [lesson.id, student.code]);
+    setShowEarlyChallenge(false);
+    setCurrentStep(Math.max(1, Math.min(maxAllowedStep, offlineFallback)));
+  }, [lesson.id, student.code, offlineStepStorageKey, maxAllowedStep]);
 
   // Keep student inside teacher pacing cap in school mode
   useEffect(() => {
@@ -343,7 +452,7 @@ export function SequencedLessonJourney({
     }
   }, [currentStep, maxAllowedStep]);
 
-  // Handle programmatic step jumps from Help Packs / Adaptive Feedback / Next Mission buttons
+  // Handle programmatic step jumps from Help Packs / Adaptive Feedback / Wrap-Up Lock
   useEffect(() => {
     if (!requestedStep) return;
     const clamped = Math.max(1, Math.min(maxAllowedStep, Math.round(requestedStep.step)));
@@ -351,42 +460,124 @@ export function SequencedLessonJourney({
     setCurrentStep(clamped);
     dataService.savePupilJourneyStep(student.code, lesson.id, clamped);
     window.setTimeout(() => {
-      topAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      topAnchorRef.current?.scrollIntoView({ behavior: effectiveReducedMotion ? 'auto' : 'smooth', block: 'start' });
     }, 40);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestedStep, maxAllowedStep, student.code, lesson.id]);
 
-  const goToStep = (nextStep: number, markCompleted?: number) => {
-    const safeTarget = Math.max(1, Math.min(6, nextStep));
-    // End-of-lesson quiz is strictly mandatory before advancing to Step 6
-    if (safeTarget === 6 && !hasCompletedQuiz) return;
-    const effectiveCompleted =
-      typeof markCompleted === 'number' && (markCompleted !== 5 || hasCompletedQuiz)
-        ? Array.from(new Set([...completedSteps, markCompleted]))
-        : completedSteps;
-    const nextCap = getMaxAllowedStepIndex({
+  const isTeacherHeld =
+    !isHomeMode &&
+    Boolean(guidedStepPacing) &&
+    /^step-([1-5])$/.test(guidedStepPacing ?? '') &&
+    currentStep >= Number((guidedStepPacing ?? '').slice(5));
+
+  const goToStep = useCallback(
+    (nextStep: number, markCompleted?: number) => {
+      const safeTarget = Math.max(1, Math.min(6, nextStep));
+      // Strict Teacher Spotlight Lock: hold class on target stage until unlocked or auto-expired
+      if (
+        !isHomeMode &&
+        Boolean(guidedStepPacing) &&
+        /^step-([1-5])$/.test(guidedStepPacing ?? '')
+      ) {
+        const lockedStage = Number((guidedStepPacing ?? '').slice(5));
+        if (safeTarget !== lockedStage && currentStep === lockedStage) return;
+      }
+      // End-of-lesson quiz is strictly mandatory before advancing to Step 6
+      if (safeTarget === 6 && !hasCompletedQuiz) return;
+      const effectiveCompleted =
+        typeof markCompleted === 'number' && (markCompleted !== 5 || hasCompletedQuiz)
+          ? Array.from(new Set([...completedSteps, markCompleted]))
+          : completedSteps;
+      const nextCap = getMaxAllowedStepIndex({
+        guidedStepPacing,
+        isHomeMode,
+        completedSteps: effectiveCompleted,
+        requireStepOrder,
+        quizCompleted: hasCompletedQuiz,
+        quizBestPct: effectiveQuizPct,
+        teacherCheckInFlagged: Boolean(resolvedSavedProgress.teacherCheckInFlagged),
+      });
+      if (safeTarget > nextCap) return;
+      setStepDirection(safeTarget >= currentStep ? 1 : -1);
+      setCurrentStep(safeTarget);
+      if (safeTarget === 6) {
+        magicSoundFx.playVictoryFanfare();
+      } else if (safeTarget > currentStep) {
+        magicSoundFx.playStepAdvance();
+      } else if (safeTarget < currentStep) {
+        magicSoundFx.playTabSwitch();
+      }
+      try {
+        window.localStorage.setItem(
+          offlineStepStorageKey,
+          JSON.stringify({ step: safeTarget, markCompleted, savedAt: Date.now() })
+        );
+      } catch {
+        // Ignore storage errors
+      }
+      dataService.savePupilJourneyStep(student.code, lesson.id, safeTarget, markCompleted);
+      window.setTimeout(() => {
+        topAnchorRef.current?.scrollIntoView({
+          behavior: effectiveReducedMotion ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      }, 40);
+    },
+    [
+      hasCompletedQuiz,
+      completedSteps,
       guidedStepPacing,
       isHomeMode,
-      completedSteps: effectiveCompleted,
       requireStepOrder,
-      quizCompleted: hasCompletedQuiz,
-      quizBestPct: effectiveQuizPct,
-      teacherCheckInFlagged: Boolean(resolvedSavedProgress.teacherCheckInFlagged),
-    });
-    if (safeTarget > nextCap) return;
-    setStepDirection(safeTarget >= currentStep ? 1 : -1);
-    setCurrentStep(safeTarget);
-    dataService.savePupilJourneyStep(student.code, lesson.id, safeTarget, markCompleted);
-    window.setTimeout(() => {
-      topAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 40);
-  };
+      effectiveQuizPct,
+      resolvedSavedProgress.teacherCheckInFlagged,
+      currentStep,
+      offlineStepStorageKey,
+      student.code,
+      lesson.id,
+      effectiveReducedMotion,
+    ]
+  );
+
+  // Keyboard Left/Right arrow navigation between focused lesson screens
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleKeyNav = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const activeEl = document.activeElement as HTMLElement | null;
+      const tag = activeEl?.tagName?.toLowerCase() ?? '';
+      if (
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        activeEl?.isContentEditable ||
+        activeEl?.getAttribute('role') === 'tab' ||
+        document.querySelector('[role="dialog"]')
+      ) {
+        return;
+      }
+      if (e.key === 'ArrowLeft' && currentStep > 1 && !isTeacherHeld) {
+        e.preventDefault();
+        goToStep(currentStep - 1);
+      } else if (e.key === 'ArrowRight' && currentStep < maxAllowedStep && !isTeacherHeld) {
+        if (currentStep === 3 && !proofBuilt && !proofTested) return;
+        e.preventDefault();
+        goToStep(currentStep + 1, currentStep);
+      }
+    };
+    window.addEventListener('keydown', handleKeyNav);
+    return () => window.removeEventListener('keydown', handleKeyNav);
+  }, [currentStep, maxAllowedStep, proofBuilt, proofTested, goToStep, isTeacherHeld]);
 
   const progressPct = Math.round((Math.min(currentStep, 6) / 6) * 100);
   const railFillPct = ((Math.min(currentStep, 6) - 1) / 5) * 100;
   const activeStepMeta =
     SEQUENCED_LESSON_STEPS.find((s) => s.index === currentStep) ?? SEQUENCED_LESSON_STEPS[0];
   const reasoningBridge = useMemo(() => getStepReasoningBridge(currentStep), [currentStep]);
+  const activePhaseNumber: 1 | 2 | 3 | 4 =
+    currentStep <= 1 ? 1 : currentStep === 2 ? 2 : currentStep === 3 ? 3 : 4;
 
   const completionMessage = useMemo(
     () =>
@@ -400,35 +591,67 @@ export function SequencedLessonJourney({
     [firstName, lesson.title, teacherName, quizBestPct, isHomeMode]
   );
 
-  const isTeacherHeld =
-    !isHomeMode &&
-    Boolean(guidedStepPacing) &&
-    /^step-([1-5])$/.test(guidedStepPacing ?? '') &&
-    currentStep >= Number((guidedStepPacing ?? '').slice(5));
-
   return (
     <div ref={topAnchorRef} className="space-y-4 sm:space-y-5 scroll-mt-20">
       {/* Academic Lesson Header & Persistent Full-Width 3D Glowing Pathway */}
-      <section className="liquid-glass-pro overflow-hidden rounded-2xl border-2 border-strand-systems/20 shadow-sm">
+      <section
+        className="liquid-glass-pro overflow-hidden rounded-2xl border-2 shadow-sm"
+        style={{
+          borderColor: unitPalette.borders[lessonHueVariation % unitPalette.borders.length],
+        }}
+      >
         <div className="relative z-10">
         {!isModern && <FourStrandBar className="w-full" heightClass="h-[5px]" />}
 
-        <div className="p-3.5 sm:p-6 space-y-4">
+        <div className="p-3.5 sm:p-5 space-y-3.5">
+          {isTeacherHeld && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="liquid-glass-card flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-amber-500/80 dark:border-amber-400/75 bg-amber-50/90 dark:bg-slate-900/90 px-4 py-2.5 text-slate-900 dark:text-amber-50 shadow-sm"
+            >
+              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-extrabold">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-slate-950">
+                  <Lock className="h-4 w-4" />
+                </span>
+                <span>
+                  Spotlight Active — {teacherName} has locked the class on Stage{' '}
+                  {Number((guidedStepPacing ?? '').slice(5)) || currentStep}. Eyes on the board!
+                </span>
+              </div>
+              <span className="rounded-lg border border-amber-500/50 bg-white/80 dark:bg-slate-800/80 px-2.5 py-1 font-mono text-xs font-extrabold text-amber-900 dark:text-amber-200">
+                Auto-unlocks after 20m
+              </span>
+            </div>
+          )}
           {/* Top Metadata Row */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-              <span className="rounded-md bg-strand-systems-tint border border-strand-systems/25 px-2 py-0.5 font-mono text-strand-systems-deep">
+              <span
+                className="rounded-md border px-2 py-0.5 font-mono font-extrabold"
+                style={{
+                  backgroundColor: unitPalette.tints[lessonHueVariation % unitPalette.tints.length],
+                  borderColor: unitPalette.borders[lessonHueVariation % unitPalette.borders.length],
+                  color: unitPalette.inkDeepHex,
+                }}
+              >
                 {unit.yearGroup} · {weekLabel ?? `Lesson ${lesson.lessonNumber}`}
               </span>
               {!isModern && (
                 <span className="sm:hidden rounded-md bg-ink-primary px-2 py-0.5 font-mono text-xs font-extrabold text-white">
-                  Step {currentStep} / 6
+                  Step {activePhaseNumber} / 4
                 </span>
               )}
               <span className="font-sans text-ink-secondary truncate max-w-[260px]">{unit.title}</span>
               {!isModern && dateRangeLabel && (
                 <span className="hidden sm:inline font-mono text-ink-secondary/75">
                   · {dateRangeLabel}
+                </span>
+              )}
+              {isOffline && (
+                <span className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-900">
+                  <WifiOff className="h-3 w-3 shrink-0" />
+                  Saved offline
                 </span>
               )}
               {isHomeMode && (
@@ -451,7 +674,7 @@ export function SequencedLessonJourney({
               <button
                 type="button"
                 onClick={onToggleAudio}
-                className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl sm:rounded-lg border px-3 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl sm:rounded-lg border px-3 text-xs font-extrabold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems ${
                   lessonAudioPlaying
                     ? 'border-strand-systems-deep bg-strand-systems-deep text-white'
                     : 'border-ink-primary/15 bg-canvas text-ink-primary hover:bg-strand-systems-tint'
@@ -462,7 +685,7 @@ export function SequencedLessonJourney({
                 ) : (
                   <Volume2 className="h-3.5 w-3.5 text-strand-systems shrink-0" />
                 )}
-                <span>{lessonAudioPlaying ? 'Stop' : 'Listen'}</span>
+                <span>{lessonAudioPlaying ? 'Stop Reading' : 'Read to Me'}</span>
               </button>
               <button
                 type="button"
@@ -505,7 +728,20 @@ export function SequencedLessonJourney({
               <h1 className="font-display text-xl sm:text-2xl font-black tracking-tight text-ink-primary leading-tight">
                 {lesson.title}
               </h1>
-              {!isModern && (
+              {isModern ? (
+                <p className="font-sans text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                  <span className="font-bold text-strand-systems-deep">Focus Screen: </span>
+                  Screen {activePhaseNumber} of 4 — {
+                    activePhaseNumber === 1
+                      ? 'Mission & WALT'
+                      : activePhaseNumber === 2
+                        ? 'Explore & Vocab'
+                        : activePhaseNumber === 3
+                          ? 'Build & Practice'
+                          : 'Quick Check & AfL'
+                  }
+                </p>
+              ) : (
                 <p className="font-sans text-xs sm:text-sm text-ink-secondary leading-relaxed">
                   <span className="font-bold text-strand-systems-deep">Current Stage: </span>
                   Step {activeStepMeta.index} of 6 — {activeStepMeta.title}
@@ -515,159 +751,208 @@ export function SequencedLessonJourney({
                 </p>
               )}
             </div>
-            {!isModern && (
-              <div className="shrink-0 text-left sm:text-right">
-                <span className="font-mono text-xs font-extrabold text-strand-systems-deep tabular-nums">
-                  {progressPct}% complete
-                </span>
-                <div className="mt-1 h-2 w-full sm:w-40 overflow-hidden rounded-full bg-canvas border border-ink-primary/10">
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{
-                      width: `${progressPct}%`,
-                      background:
-                        currentStep === 6
-                          ? '#0F8B6D'
-                          : 'linear-gradient(90deg, #0F8B6D 0%, #2554D4 65%, #D98A16 100%)',
-                    }}
-                  />
-                </div>
+            <div className="shrink-0 text-left sm:text-right">
+              <span className="font-mono text-xs font-extrabold text-strand-systems-deep tabular-nums">
+                {isModern ? Math.round((activePhaseNumber / 4) * 100) : progressPct}% complete
+              </span>
+              <div className="mt-1 h-2 w-full sm:w-40 overflow-hidden rounded-full bg-canvas border border-ink-primary/10">
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: `${isModern ? Math.round((activePhaseNumber / 4) * 100) : progressPct}%`,
+                    background:
+                      (isModern ? activePhaseNumber === 4 : currentStep === 6)
+                        ? '#0F8B6D'
+                        : 'linear-gradient(90deg, #0F8B6D 0%, #2554D4 65%, #D98A16 100%)',
+                  }}
+                />
               </div>
-            )}
+            </div>
+          </div>
+
+          {/* 4 Focused Screen Switcher Pills (Mission -> Explore -> Build -> Quick Check & AfL) */}
+          <div
+            role="group"
+            aria-label="Lesson focus stages"
+            className="grid grid-cols-2 lg:grid-cols-4 gap-2 no-print"
+          >
+            {(
+              [
+                { phase: 1, stepTarget: 1, label: '1. Mission & WALT', short: '1. Mission' },
+                { phase: 2, stepTarget: 2, label: '2. Explore & Vocab', short: '2. Explore' },
+                { phase: 3, stepTarget: 3, label: '3. Build & Practice', short: '3. Build' },
+                { phase: 4, stepTarget: 4, label: '4. Quick Check & AfL', short: '4. Check & AfL' },
+              ] as const
+            ).map((item) => {
+              const active = activePhaseNumber === item.phase;
+              const locked = item.stepTarget > maxAllowedStep;
+              return (
+                <button
+                  key={item.phase}
+                  type="button"
+                  data-custom-sfx="true"
+                  disabled={locked}
+                  onClick={() => goToStep(item.stepTarget)}
+                  aria-current={active ? 'step' : undefined}
+                  className={`tactile-pill flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-3 text-xs sm:text-sm font-extrabold transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems ${
+                    active
+                      ? 'text-white shadow-md'
+                      : locked
+                        ? 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-900 bg-slate-100 dark:bg-slate-800/60 text-slate-400 cursor-not-allowed'
+                        : 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems hover:bg-blue-50/40 dark:hover:bg-slate-800'
+                  }`}
+                  style={
+                    active
+                      ? {
+                          backgroundColor: unitPalette.solidFillHex,
+                          borderColor: unitPalette.solidFillHex,
+                          color: unitPalette.solidTextHex,
+                        }
+                      : undefined
+                  }
+                >
+                  {locked && <Lock className="h-3.5 w-3.5 shrink-0" />}
+                  <span className="sm:hidden truncate">{item.short}</span>
+                  <span className="hidden sm:inline truncate">{item.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* FULL-WIDTH 3D GLOWING PATHWAY (100% visible inside window, zero horizontal scroll!) */}
-          <nav
-            aria-label="3D lesson learning pathway"
-            className="no-print border-t border-ink-primary/10 pt-3.5"
-          >
-            <div className="pathway-3d-stage w-full pt-6 pb-2.5">
-              <div className="pathway-3d-deck relative w-full rounded-2xl px-1.5 sm:px-4 pt-5 pb-3.5">
-                {/* Luminous Continuous 3D Rail linking Centers of Steps 1..6 */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-[39px] sm:top-[43px] left-[8.33%] right-[8.33%] h-2.5 rounded-full bg-[#E2E8F0] shadow-inner overflow-hidden"
-                >
+          {!isModern && (
+            <nav
+              aria-label="3D lesson learning pathway"
+              className="no-print border-t border-ink-primary/10 pt-3.5"
+            >
+              <div className="pathway-3d-stage w-full pt-6 pb-2.5">
+                <div className="pathway-3d-deck relative w-full rounded-2xl px-1.5 sm:px-4 pt-5 pb-3.5">
+                  {/* Luminous Continuous 3D Rail linking Centers of Steps 1..6 */}
                   <div
-                    className="pathway-beam-flow h-full rounded-full transition-all duration-500 ease-out"
-                    style={{ width: `${railFillPct}%` }}
-                  />
-                </div>
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-[39px] sm:top-[43px] left-[8.33%] right-[8.33%] h-2.5 rounded-full bg-[#E2E8F0] shadow-inner overflow-hidden"
+                  >
+                    <div
+                      className="pathway-beam-flow h-full rounded-full transition-all duration-500 ease-out"
+                      style={{ width: `${railFillPct}%` }}
+                    />
+                  </div>
 
-                {/* All 6 Steps Side-by-Side — Full Pathway Always Visible */}
-                <div className="relative z-10 grid grid-cols-6 w-full gap-1 sm:gap-2">
-                  {SEQUENCED_LESSON_STEPS.map((step) => {
-                    const isCurrent = currentStep === step.index;
-                    const isDone = completedSteps.includes(step.index) && !isCurrent;
-                    const isLocked = step.index > maxAllowedStep;
-                    const isTeacherLocked =
-                      !isHomeMode &&
-                      Boolean(guidedStepPacing) &&
-                      /^step-([1-5])$/.test(guidedStepPacing ?? '') &&
-                      step.index > Number((guidedStepPacing ?? '').slice(5));
+                  {/* All 6 Steps Side-by-Side — Full Pathway Always Visible */}
+                  <div className="relative z-10 grid grid-cols-6 w-full gap-1 sm:gap-2">
+                    {SEQUENCED_LESSON_STEPS.map((step) => {
+                      const isCurrent = currentStep === step.index;
+                      const isDone = completedSteps.includes(step.index) && !isCurrent;
+                      const isLocked = step.index > maxAllowedStep;
+                      const isTeacherLocked =
+                        !isHomeMode &&
+                        Boolean(guidedStepPacing) &&
+                        /^step-([1-5])$/.test(guidedStepPacing ?? '') &&
+                        step.index > Number((guidedStepPacing ?? '').slice(5));
 
-                    return (
-                      <button
-                        key={step.id}
-                        type="button"
-                        disabled={isLocked}
-                        onClick={() => goToStep(step.index)}
-                        aria-current={isCurrent ? 'step' : undefined}
-                        title={`Step ${step.index}: ${step.title}`}
-                        className={`group relative flex flex-col items-center gap-1.5 rounded-xl px-0.5 py-1 text-center transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems ${
-                          isLocked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
-                        }`}
-                      >
-                        {/* Floating "HERE" Beacon Above the Glowing Current Step */}
-                        {isCurrent && (
-                          <span
-                            aria-hidden="true"
-                            className="pathway-here-float pointer-events-none absolute -top-5 sm:-top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink-primary px-2 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-amber-300 shadow-[0_4px_12px_rgba(17,24,39,0.28)]"
-                          >
-                            Here
-                          </span>
-                        )}
-
-                        {/* 3D Sculpted Stepping-Stone Pedestal */}
-                        <div className="relative flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center">
-                          {/* Multi-Layer Pulsing Luminescence on Current Step */}
+                      return (
+                        <button
+                          key={step.id}
+                          type="button"
+                          disabled={isLocked}
+                          onClick={() => goToStep(step.index)}
+                          aria-current={isCurrent ? 'step' : undefined}
+                          title={`Step ${step.index}: ${step.title}`}
+                          className={`group relative flex flex-col items-center gap-1.5 rounded-xl px-0.5 py-1 text-center transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems ${
+                            isLocked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
+                          }`}
+                        >
+                          {/* Floating "HERE" Beacon Above the Glowing Current Step */}
                           {isCurrent && (
-                            <>
-                              <span
-                                aria-hidden="true"
-                                className="pathway-current-beacon pointer-events-none absolute -inset-2 sm:-inset-2.5 rounded-full"
-                              />
-                              <span
-                                aria-hidden="true"
-                                className="pathway-current-ring pointer-events-none absolute -inset-0.5 sm:-inset-1 rounded-full p-[2.5px]"
-                              >
-                                <span className="block h-full w-full rounded-full bg-white" />
-                              </span>
-                            </>
-                          )}
-
-                          <span
-                            className={`pathway-node-3d relative z-10 flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full border-2 font-mono text-xs sm:text-sm font-black transition-all duration-200 ${
-                              isCurrent
-                                ? 'scale-110 -translate-y-1 border-white bg-gradient-to-b from-[#3B6EF6] via-strand-systems to-strand-systems-deep text-white'
-                                : isDone
-                                  ? 'border-white bg-gradient-to-b from-[#16A37F] to-strand-programming text-white group-hover:-translate-y-0.5'
-                                  : isLocked
-                                    ? 'border-[#CBD5E1] bg-gradient-to-b from-slate-50 to-[#E2E8F0] text-slate-500'
-                                    : 'border-strand-systems/40 bg-gradient-to-b from-white to-strand-systems-tint text-strand-systems-deep group-hover:-translate-y-0.5 group-hover:border-strand-systems'
-                            }`}
-                          >
-                            {/* Glossy 3D Ceramic Specular Highlight */}
                             <span
                               aria-hidden="true"
-                              className="pointer-events-none absolute top-1 left-2 right-2 h-1.5 rounded-full bg-white/45 blur-[0.5px]"
-                            />
-                            {isDone ? (
-                              <Check className="relative z-10 h-4 w-4 sm:h-5 sm:w-5 stroke-[3]" />
-                            ) : isLocked ? (
-                              <Lock className="relative z-10 h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                            ) : (
-                              <span className="relative z-10">{step.index}</span>
+                              className="pathway-here-float pointer-events-none absolute -top-5 sm:-top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink-primary px-2 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-amber-300 shadow-[0_4px_12px_rgba(17,24,39,0.28)]"
+                            >
+                              Here
+                            </span>
+                          )}
+
+                          {/* 3D Sculpted Stepping-Stone Pedestal */}
+                          <div className="relative flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center">
+                            {/* Multi-Layer Pulsing Luminescence on Current Step */}
+                            {isCurrent && (
+                              <>
+                                <span
+                                  aria-hidden="true"
+                                  className="pathway-current-beacon pointer-events-none absolute -inset-2 sm:-inset-2.5 rounded-full"
+                                />
+                                <span
+                                  aria-hidden="true"
+                                  className="pathway-current-ring pointer-events-none absolute -inset-0.5 sm:-inset-1 rounded-full p-[2.5px]"
+                                >
+                                  <span className="block h-full w-full rounded-full bg-white" />
+                                </span>
+                              </>
                             )}
-                          </span>
-                        </div>
 
-                        {/* Crisp Short Label Guaranteed Zero Overflow on 375px & Desktop */}
-                        <span
-                          className={`hidden sm:block w-full truncate font-display text-xs font-extrabold leading-tight ${
-                            isCurrent
-                              ? 'text-strand-systems-deep'
-                              : isDone
-                                ? 'text-strand-programming-deep'
-                                : 'text-ink-secondary'
-                          }`}
-                        >
-                          {isModern ? (EAL_STEP_LABELS[step.index] ?? step.shortLabel) : step.shortLabel}
-                        </span>
-                        <span
-                          className={`sm:hidden w-full truncate font-display text-xs font-extrabold leading-tight ${
-                            isCurrent
-                              ? 'text-strand-systems-deep'
-                              : isDone
-                                ? 'text-strand-programming-deep'
-                                : 'text-ink-secondary'
-                          }`}
-                        >
-                          {MOBILE_STEP_LABELS[step.index] ?? step.mobileLabel}
-                        </span>
+                            <span
+                              className={`pathway-node-3d relative z-10 flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full border-2 font-mono text-xs sm:text-sm font-black transition-all duration-200 ${
+                                isCurrent
+                                  ? 'scale-110 -translate-y-1 border-white bg-gradient-to-b from-[#3B6EF6] via-strand-systems to-strand-systems-deep text-white'
+                                  : isDone
+                                    ? 'border-white bg-gradient-to-b from-[#16A37F] to-strand-programming text-white group-hover:-translate-y-0.5'
+                                    : isLocked
+                                      ? 'border-[#CBD5E1] dark:border-slate-600 bg-gradient-to-b from-slate-50 to-[#E2E8F0] dark:from-slate-800 dark:to-slate-900 text-slate-500 dark:text-slate-400'
+                                      : 'border-strand-systems/40 dark:border-blue-500/60 bg-gradient-to-b from-white to-strand-systems-tint dark:from-slate-800 dark:to-blue-950/75 text-strand-systems-deep dark:text-blue-200 group-hover:-translate-y-0.5 group-hover:border-strand-systems'
+                              }`}
+                            >
+                              {/* Glossy 3D Ceramic Specular Highlight */}
+                              <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute top-1 left-2 right-2 h-1.5 rounded-full bg-white/45 blur-[0.5px]"
+                              />
+                              {isDone ? (
+                                <Check className="relative z-10 h-4 w-4 sm:h-5 sm:w-5 stroke-[3]" />
+                              ) : isLocked ? (
+                                <Lock className="relative z-10 h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                              ) : (
+                                <span className="relative z-10">{step.index}</span>
+                              )}
+                            </span>
+                          </div>
 
-                        {isTeacherLocked && !isCurrent && (
-                          <span className="hidden sm:inline font-mono text-xs font-bold uppercase text-strand-data-deep">
-                            Paused
+                          {/* Crisp Short Label Guaranteed Zero Overflow on 375px & Desktop */}
+                          <span
+                            className={`hidden sm:block w-full truncate font-display text-xs font-extrabold leading-tight ${
+                              isCurrent
+                                ? 'text-strand-systems-deep'
+                                : isDone
+                                  ? 'text-strand-programming-deep'
+                                  : 'text-ink-secondary'
+                            }`}
+                          >
+                            {isModern ? (EAL_STEP_LABELS[step.index] ?? step.shortLabel) : step.shortLabel}
                           </span>
-                        )}
-                      </button>
-                    );
-                  })}
+                          <span
+                            className={`sm:hidden w-full truncate font-display text-xs font-extrabold leading-tight ${
+                              isCurrent
+                                ? 'text-strand-systems-deep'
+                                : isDone
+                                  ? 'text-strand-programming-deep'
+                                  : 'text-ink-secondary'
+                            }`}
+                          >
+                            {MOBILE_STEP_LABELS[step.index] ?? step.mobileLabel}
+                          </span>
+
+                          {isTeacherLocked && !isCurrent && (
+                            <span className="hidden sm:inline font-mono text-xs font-bold uppercase text-strand-data-deep">
+                              Paused
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-            </div>
-          </nav>
+            </nav>
+          )}
         </div>
         </div>
       </section>
@@ -719,71 +1004,150 @@ export function SequencedLessonJourney({
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
       >
-        {/* ======================== STEP 1: STARTER & LEARNING GOALS ======================== */}
+        {/* ======================== STEP 1: MISSION & WALT ======================== */}
         {currentStep === 1 && (
           <div className="space-y-4">
-            <section className={isModern ? 'modern-bento-tile p-5 sm:p-6 space-y-4' : 'studio-card lesson-frame-cobalt p-5 sm:p-6 space-y-4'}>
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-strand-systems-tint text-strand-systems-deep border border-strand-systems/25">
-                  <Target className="h-5 w-5" />
-                </div>
-                <div className="space-y-1">
-                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
-                    {isModern ? 'Step 1 · Warm-Up Goal' : 'Step 1 of 6 · Learning Intent & Big Idea'}
-                  </p>
-                  <h2 className="font-display text-lg sm:text-xl font-black text-ink-primary">
-                    {isModern ? 'Today’s Goal' : 'Today’s Learning Objective'}
-                  </h2>
-                  <p className="font-sans text-sm sm:text-base text-ink-secondary leading-relaxed">
-                    {lesson.learningObjective}
-                  </p>
-                </div>
-              </div>
+            <section className={isModern ? 'surface-elevated rounded-2xl p-4 sm:p-5 space-y-4' : 'studio-card surface-elevated lesson-frame-cobalt p-4 sm:p-5 space-y-4'}>
+              {/* World-Class House-Themed Hero Mission Banner & 3D Mascot Spotlight */}
+              <div
+                className={`hero-mission-banner hero-strand-${unitStrandKey} relative overflow-hidden rounded-2xl p-5 sm:p-6 text-white no-print`}
+              >
+                {/* Faint Geometric Computing Circuit SVG Watermark */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 640 240"
+                  fill="none"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.07]"
+                >
+                  <path
+                    d="M24 52 H160 L194 86 H340 M410 34 V96 L446 132 H616 M64 188 H210 L248 150 H392 L430 188 H580 M286 16 V74 M516 24 V92"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <circle cx="160" cy="52" r="6" fill="currentColor" />
+                  <circle cx="340" cy="86" r="6" fill="currentColor" />
+                  <circle cx="410" cy="34" r="6" fill="currentColor" />
+                  <circle cx="210" cy="188" r="6" fill="currentColor" />
+                  <circle cx="430" cy="188" r="6" fill="currentColor" />
+                  <rect x="272" y="74" width="28" height="28" rx="6" stroke="currentColor" strokeWidth="3" />
+                  <rect x="502" y="92" width="28" height="28" rx="6" stroke="currentColor" strokeWidth="3" />
+                </svg>
 
-              {/* Unit Hero Illustration & 1-Click Lesson Explainer Video */}
-              <div className="overflow-hidden rounded-2xl border-2 border-ink-primary/10 bg-slate-950 relative no-print">
-                <img
-                  src={mediaBundle.heroImage}
-                  alt={mediaBundle.heroAlt}
-                  className="aspect-video max-h-[260px] w-full object-cover opacity-95"
-                />
-                <div className="relative bg-slate-950 p-3.5 sm:absolute sm:inset-0 sm:bg-transparent sm:bg-gradient-to-t sm:from-slate-950/92 sm:via-slate-950/45 sm:to-transparent flex flex-col justify-end sm:p-4 text-white">
-                  <p className="text-xs sm:text-sm font-semibold text-white leading-snug max-w-2xl">
-                    {mediaBundle.captionEn}
-                  </p>
-                  <p
-                    dir="rtl"
-                    lang="ar"
-                    className="mt-0.5 text-xs font-medium text-amber-200 leading-snug max-w-2xl"
-                  >
-                    {mediaBundle.captionAr}
-                  </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowStep1Video((v) => !v)}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-strand-programming px-3.5 py-2 text-xs font-extrabold text-white shadow-md hover:bg-strand-programming-deep transition-colors"
-                    >
-                      {showStep1Video ? (
-                        <Film className="h-4 w-4 shrink-0" />
-                      ) : (
-                        <PlayCircle className="h-4 w-4 shrink-0" />
-                      )}
-                      <span>
-                        {showStep1Video ? 'Hide Lesson Video' : 'Watch 1-Min Lesson Video'}
+                <div className="relative z-10 flex flex-col-reverse md:flex-row md:items-center justify-between gap-5">
+                  <div className="min-w-0 flex-1 space-y-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-xs px-3 py-1 font-mono text-xs font-extrabold uppercase tracking-wider text-amber-300 border border-amber-300/35">
+                        <Target className="h-3.5 w-3.5 shrink-0" />
+                        <span>Stage 1 of 5 · Mission &amp; WALT</span>
                       </span>
-                    </button>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 font-mono text-xs font-bold text-blue-100 border border-white/15">
+                        <Cpu className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                        <span>{unitPalette.strandName}</span>
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                        {isModern ? 'Today’s Goal (WALT)' : 'Today’s Learning Objective (WALT)'}
+                      </h2>
+                      <p className="font-sans text-base sm:text-lg leading-relaxed text-blue-50/95 max-w-2xl">
+                        {lesson.learningObjective}
+                      </p>
+                      <p className="text-xs sm:text-sm font-medium text-blue-100/90 leading-relaxed max-w-2xl">
+                        {mediaBundle.captionEn}
+                      </p>
+                      {showArabicGlossary && mediaBundle.captionAr && (
+                        <p
+                          dir="rtl"
+                          lang="ar"
+                          className="font-arabic text-xs sm:text-sm font-medium text-amber-200 leading-relaxed max-w-2xl"
+                        >
+                          {mediaBundle.captionAr}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => goToStep(2, 1)}
+                        className="tactile-btn-gold px-5 text-sm sm:text-base"
+                      >
+                        <span>Start Lesson</span>
+                        <ArrowRight className="h-4 w-4 shrink-0" />
+                      </button>
+                      <SpeechButton
+                        text={`Today's learning mission: ${lesson.learningObjective}${lesson.homePack?.bigIdea ? `. Big idea: ${lesson.homePack.bigIdea}` : ''}`}
+                        label="Read to Me"
+                        size="md"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowStep1Video((v) => !v)}
+                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-white/30 bg-white/12 px-3.5 py-2 text-xs sm:text-sm font-extrabold text-white backdrop-blur-xs hover:bg-white/22 transition-colors"
+                      >
+                        {showStep1Video ? (
+                          <Film className="h-4 w-4 shrink-0" />
+                        ) : (
+                          <PlayCircle className="h-4 w-4 shrink-0" />
+                        )}
+                        <span>
+                          {showStep1Video ? 'Hide Lesson Video' : 'Watch 1-Min Lesson Video'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const bpIdx = mediaBundle.pictures.findIndex((p) => p.kind === 'blueprint');
+                          setStep1LightboxIdx(bpIdx >= 0 ? bpIdx : 0);
+                        }}
+                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs sm:text-sm font-extrabold text-white backdrop-blur-xs hover:bg-white/20 transition-colors"
+                      >
+                        <ImageIcon className="h-4 w-4 shrink-0" />
+                        <span>View Diagram ({mediaBundle.pictures.length})</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 3D Unit Mascot inside Circular Frosted-Glass Spotlight + Interactive Speech Bubble */}
+                  <div className="flex flex-row md:flex-col items-center gap-3 shrink-0 md:w-56">
                     <button
                       type="button"
+                      data-custom-sfx="true"
                       onClick={() => {
-                        const bpIdx = mediaBundle.pictures.findIndex((p) => p.kind === 'blueprint');
-                        setStep1LightboxIdx(bpIdx >= 0 ? bpIdx : 0);
+                        magicSoundFx.playTap();
+                        setMascotCheerIdx((idx) => (idx + 1) % MASCOT_CHEER_LINES.length);
                       }}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/30 bg-white/15 px-3 py-2 text-xs font-extrabold text-white backdrop-blur-xs hover:bg-white/25 transition-colors"
+                      title={`Tap ${unitMascotName} for a lesson cheer`}
+                      aria-label={`Tap ${unitMascotName} for encouragement`}
+                      className={`group relative flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center overflow-hidden rounded-full p-1 backdrop-blur-md bg-white/10 ring-4 ring-amber-400/30 shadow-xl transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300 ${
+                        effectiveReducedMotion ? '' : 'mascot-float'
+                      }`}
                     >
-                      <ImageIcon className="h-4 w-4 shrink-0" />
-                      <span>View Diagram ({mediaBundle.pictures.length})</span>
+                      <AnimatedPlatformCharacter
+                        character={unitMascotId}
+                        action={mascotCheerIdx > 0 ? 'dance' : 'wave'}
+                        size={116}
+                        reducedMotion={effectiveReducedMotion}
+                        className="h-full w-full"
+                      />
                     </button>
+                    <div className="mascot-speech-bubble rounded-2xl border border-white/25 bg-slate-900/55 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-white">
+                      <p className="leading-snug">
+                        {mascotCheerIdx === 0 ? (
+                          <>
+                            Hi <span className="text-amber-300 font-extrabold">{firstName}</span>! Ready for Lesson {lesson.lessonNumber}?
+                          </>
+                        ) : (
+                          MASCOT_CHEER_LINES[mascotCheerIdx]
+                        )}
+                      </p>
+                      <p className="mt-1 font-mono text-xs font-bold text-blue-100/90">
+                        Coach: {unitMascotName}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -873,13 +1237,13 @@ export function SequencedLessonJourney({
 
               {/* Optional 3-Min Pre-Unit Baseline Check (Lesson 1) */}
               {lesson.lessonNumber === 1 && baselineQuestions.length > 0 && (
-                <div className="rounded-xl border border-strand-programming/25 bg-strand-programming-tint/80 p-3.5 space-y-2.5 no-print">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="surface-elevated rounded-2xl border-strand-programming/30 bg-strand-programming-tint/75 dark:bg-emerald-950/35 p-4 space-y-3 no-print">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
                     <div>
-                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
+                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep dark:text-emerald-300">
                         Start-of-Unit Check (Optional · 3 min)
                       </p>
-                      <p className="text-xs text-ink-primary font-semibold">
+                      <p className="text-sm text-ink-primary font-semibold leading-relaxed">
                         {existingBaseline
                           ? `Completed! Starting score: ${existingBaseline.preCorrect}/${existingBaseline.preTotal} (${existingBaseline.preScorePct}%) — we’ll compare this at the end of the unit.`
                           : 'Quick check to see what you already know before we begin!'}
@@ -888,34 +1252,39 @@ export function SequencedLessonJourney({
                     {!existingBaseline && (
                       <button
                         type="button"
-                        onClick={() => setBaselineOpen((v) => !v)}
-                        className="rounded-lg bg-strand-programming px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-programming-deep"
+                        onClick={() => {
+                          magicSoundFx.playToggle(!baselineOpen);
+                          setBaselineOpen((v) => !v);
+                        }}
+                        className="tactile-btn-emerald px-4 text-xs sm:text-sm whitespace-nowrap"
                       >
                         {baselineOpen ? 'Hide Check' : 'Start Check'}
                       </button>
                     )}
                   </div>
                   {!existingBaseline && baselineOpen && (
-                    <div className="space-y-3 pt-2 border-t border-strand-programming/20">
+                    <div className="space-y-3 pt-2.5 border-t border-strand-programming/20">
                       {baselineQuestions.map((q, qi) => (
-                        <div key={q.id} className="space-y-1.5">
-                          <p className="text-xs font-bold text-ink-primary">
+                        <div key={q.id} className="space-y-2">
+                          <p className="text-sm font-bold text-ink-primary">
                             {qi + 1}. {q.prompt}
                           </p>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {q.options.map((opt, oi) => {
                               const picked = baselineAnswers[q.id] === oi;
                               return (
                                 <button
                                   key={oi}
                                   type="button"
-                                  onClick={() =>
-                                    setBaselineAnswers((prev) => ({ ...prev, [q.id]: oi }))
-                                  }
-                                  className={`rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition-colors ${
+                                  data-custom-sfx="true"
+                                  onClick={() => {
+                                    magicSoundFx.playTap();
+                                    setBaselineAnswers((prev) => ({ ...prev, [q.id]: oi }));
+                                  }}
+                                  className={`tactile-pill rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-3 py-2 text-left text-xs sm:text-sm font-bold transition-all ${
                                     picked
-                                      ? 'border-strand-programming bg-strand-programming text-white'
-                                      : 'border-slate-200 bg-white text-ink-primary hover:border-strand-programming'
+                                      ? 'border-strand-programming-deep border-b-emerald-950 bg-strand-programming text-white'
+                                      : 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-programming'
                                   }`}
                                 >
                                   {opt}
@@ -931,8 +1300,11 @@ export function SequencedLessonJourney({
                           disabled={baselineQuestions.some(
                             (q) => typeof baselineAnswers[q.id] !== 'number'
                           )}
-                          onClick={handleSubmitBaseline}
-                          className="rounded-lg bg-strand-systems-deep px-4 py-2 text-xs font-extrabold text-white hover:bg-strand-systems disabled:opacity-50"
+                          onClick={() => {
+                            magicSoundFx.playSaveSuccess();
+                            handleSubmitBaseline();
+                          }}
+                          className="tactile-btn-primary px-5 text-xs sm:text-sm"
                         >
                           Save My Starting Score
                         </button>
@@ -946,21 +1318,24 @@ export function SequencedLessonJourney({
               {spiralWarmUpQuestions.length > 0 && (
                 <div
                   aria-label="Weekly Spiral Warm-Up"
-                  className="rounded-xl border border-strand-systems/25 bg-strand-systems-tint/65 p-3.5 space-y-2.5 no-print"
+                  className="surface-elevated rounded-2xl border-strand-systems/25 bg-strand-systems-tint/65 dark:bg-slate-900/90 p-4 space-y-3 no-print"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
                     <div>
-                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
                         Weekly Spiral Warm-Up ({spiralWarmUpQuestions.length} Interleaved Checks · 2 min)
                       </p>
-                      <p className="text-xs text-ink-primary font-semibold">
+                      <p className="text-sm text-ink-primary font-semibold leading-relaxed">
                         1 Bug Journal Recall · 1 Previous Unit Concept · 1 Today’s Lesson Hook
                       </p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => setSpiralOpen((v) => !v)}
-                      className="rounded-lg bg-strand-systems px-3 py-1.5 min-h-[36px] text-xs font-extrabold text-white hover:bg-strand-systems-deep"
+                      onClick={() => {
+                        magicSoundFx.playToggle(!spiralOpen);
+                        setSpiralOpen((v) => !v);
+                      }}
+                      className="tactile-btn-primary px-4 text-xs sm:text-sm whitespace-nowrap"
                     >
                       {spiralOpen
                         ? 'Hide Spiral Warm-Up'
@@ -971,7 +1346,7 @@ export function SequencedLessonJourney({
                   </div>
 
                   {spiralOpen && (
-                    <div className="space-y-3 pt-2 border-t border-strand-systems/20">
+                    <div className="space-y-3 pt-2.5 border-t border-strand-systems/20">
                       {spiralWarmUpQuestions.map((q, qi) => {
                         const chosen = spiralAnswers[q.id];
                         const answered = typeof chosen === 'number';
@@ -979,10 +1354,10 @@ export function SequencedLessonJourney({
                         return (
                           <div
                             key={q.id}
-                            className="rounded-xl border border-slate-200 bg-white p-3 space-y-2"
+                            className="surface-elevated rounded-2xl p-3.5 space-y-2.5"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="rounded-md bg-strand-systems-tint border border-strand-systems/25 px-2 py-0.5 font-mono text-xs font-extrabold text-strand-systems-deep">
+                              <span className="rounded-md bg-strand-systems-tint dark:bg-blue-950/60 border border-strand-systems/25 px-2.5 py-0.5 font-mono text-xs font-extrabold text-strand-systems-deep dark:text-blue-200">
                                 Q{qi + 1} · {q.badgeLabel}
                               </span>
                               <SpeechButton
@@ -991,28 +1366,31 @@ export function SequencedLessonJourney({
                                 size="sm"
                               />
                             </div>
-                            <p className="text-xs sm:text-sm font-bold text-ink-primary">
+                            <p className="text-sm sm:text-base font-bold text-ink-primary leading-relaxed">
                               {q.prompt}
                             </p>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                               {q.options.map((opt, oi) => {
                                 const isPicked = chosen === oi;
                                 const highlightClass = answered
                                   ? oi === q.correctIndex
-                                    ? 'border-strand-programming bg-emerald-50 text-emerald-950 font-bold'
+                                    ? 'border-strand-programming border-b-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-950 dark:text-emerald-100 font-extrabold'
                                     : isPicked
-                                      ? 'border-strand-media bg-strand-media-tint text-strand-media-deep'
-                                      : 'border-slate-200 bg-slate-50 text-slate-500'
-                                  : 'border-slate-200 bg-white text-ink-primary hover:border-strand-systems';
+                                      ? 'border-strand-media border-b-rose-800 bg-strand-media-tint dark:bg-rose-950/60 text-strand-media-deep dark:text-rose-200'
+                                      : 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-900 bg-slate-50 dark:bg-slate-800/50 text-slate-500'
+                                  : 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems';
                                 return (
                                   <button
                                     key={oi}
                                     type="button"
+                                    data-custom-sfx="true"
                                     disabled={answered}
-                                    onClick={() =>
-                                      setSpiralAnswers((prev) => ({ ...prev, [q.id]: oi }))
-                                    }
-                                    className={`min-h-[38px] rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition-colors ${highlightClass}`}
+                                    onClick={() => {
+                                      if (oi === q.correctIndex) magicSoundFx.playSpellMatch();
+                                      else magicSoundFx.playGentleMiss();
+                                      setSpiralAnswers((prev) => ({ ...prev, [q.id]: oi }));
+                                    }}
+                                    className={`tactile-pill rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-3 py-2 text-left text-xs sm:text-sm font-semibold transition-all ${highlightClass}`}
                                   >
                                     {opt}
                                   </button>
@@ -1021,10 +1399,10 @@ export function SequencedLessonJourney({
                             </div>
                             {answered && (
                               <p
-                                className={`text-xs font-semibold rounded-lg px-2.5 py-1.5 ${
+                                className={`text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 ${
                                   isRight
-                                    ? 'bg-emerald-50 text-emerald-900'
-                                    : 'bg-amber-50 text-amber-950'
+                                    ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100'
+                                    : 'bg-amber-50 dark:bg-amber-950/50 text-amber-950 dark:text-amber-100'
                                 }`}
                               >
                                 {isRight ? 'Spot on! ' : 'Good try — '}
@@ -1035,7 +1413,7 @@ export function SequencedLessonJourney({
                         );
                       })}
                       {Object.keys(spiralAnswers).length === spiralWarmUpQuestions.length && (
-                        <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-900">
+                        <div className="rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-emerald-900 dark:text-emerald-100">
                           Warm-Up Complete:{' '}
                           {
                             spiralWarmUpQuestions.filter(
@@ -1054,25 +1432,43 @@ export function SequencedLessonJourney({
             {step1StarterSlot}
 
             <StepNavigationFooter
-              stepLabel={isModern ? 'Step 1 / 6' : 'Step 1 of 6'}
+              activePhase={1}
+              stepLabel="Stage 1 of 5 · Mission & WALT"
               nextPreview={isModern ? undefined : reasoningBridge.nextPreview}
-              nextLabel={isModern ? 'Next: Learn' : 'Start Step 2: Learn & Examples'}
+              nextLabel="Next: Explore & Vocab"
               isTeacherHeld={isTeacherHeld}
+              pulseNext={nudgePulseActive}
+              onJumpPhase={(target) => goToStep(target)}
               onNext={() => goToStep(2, 1)}
             />
           </div>
         )}
 
-        {/* ======================== STEP 2: LEARN & WORKED EXAMPLES ======================== */}
+        {/* ======================== STEP 2: EXPLORE & VOCAB ======================== */}
         {currentStep === 2 && (
-          <div className="space-y-5">
+          <div className="space-y-4">
+            <div className="surface-elevated flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3.5 no-print">
+              <div className="min-w-0">
+                <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-300">
+                  Stage 2 of 5 · Explore &amp; Vocab
+                </p>
+                <p className="text-base leading-[1.6] font-semibold text-ink-primary">
+                  Study the key Computing words and worked example before building.
+                </p>
+              </div>
+              <SpeechButton
+                text={`Stage 2: Explore and Vocabulary. Study the key Computing words and worked example for ${lesson.title}.`}
+                label="Read to Me"
+                size="md"
+              />
+            </div>
             {isUpperKs2FadeEligible && (
-              <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-strand-systems/30 bg-strand-systems-tint/70 px-4 py-3">
+              <div className="surface-elevated no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border-strand-systems/30 bg-strand-systems-tint/70 dark:bg-slate-900/90 px-4 py-3.5">
                 <div className="min-w-0 space-y-0.5">
-                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
                     Upper KS2 Independent Stretch · Worked-Example Fade
                   </p>
-                  <p className="text-xs font-semibold text-ink-primary">
+                  <p className="text-xs sm:text-sm font-semibold text-ink-primary">
                     {workedExampleFaded
                       ? 'Challenge Mode active: Try planning your approach from the goal before revealing the worked example.'
                       : 'Ready for a Greater Depth challenge? Hide the worked example and test your own plan first!'}
@@ -1080,12 +1476,13 @@ export function SequencedLessonJourney({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setWorkedExampleFaded((prev) => !prev)}
-                  className={`inline-flex min-h-[38px] items-center justify-center rounded-xl px-3.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
-                    workedExampleFaded
-                      ? 'bg-strand-systems text-white hover:bg-strand-systems-deep'
-                      : 'border border-strand-systems bg-white text-strand-systems-deep hover:bg-strand-systems-tint'
-                  }`}
+                  onClick={() => {
+                    magicSoundFx.playToggle(!workedExampleFaded);
+                    setWorkedExampleFaded((prev) => !prev);
+                  }}
+                  className={`${
+                    workedExampleFaded ? 'tactile-btn-primary' : 'tactile-btn-secondary'
+                  } px-4 text-xs sm:text-sm whitespace-nowrap shrink-0`}
                 >
                   {workedExampleFaded
                     ? 'Reveal Worked Example & Slides'
@@ -1094,50 +1491,107 @@ export function SequencedLessonJourney({
               </div>
             )}
 
-            {/* Audio-First Bilingual Glossary Micro-Cards (EAL Support inside Step 2) */}
+            {/* Audio-First Interactive 3D Flip Key Word Flashcards (Step 2 Explore) */}
             {bilingualMicroCards.length > 0 && (
               <section
-                aria-label="Audio-First Bilingual Key Words"
-                className="no-print rounded-2xl border border-strand-programming/25 bg-white p-3.5 sm:p-4 space-y-2.5"
+                aria-label="Audio-First Key Word Flashcards"
+                className="no-print surface-elevated rounded-2xl p-4 sm:p-5 space-y-3.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
-                    Audio-First Key Words · كلمات الدرس الأساسية
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-strand-programming-tint dark:bg-emerald-950/60 text-strand-programming-deep dark:text-emerald-300 border border-strand-programming/25">
+                      <BookOpen className="h-4 w-4" />
+                    </span>
+                    <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep dark:text-emerald-300">
+                      {showArabicGlossary ? 'Audio-First Key Words · كلمات الدرس الأساسية' : 'Audio-First Key Words'}
+                    </p>
+                  </div>
                   <span className="text-xs font-semibold text-ink-secondary">
-                    Tap the speaker to hear each Computing term read aloud
+                    Tap any card to flip in 3D, or tap Read to Me
                   </span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {bilingualMicroCards.map((card) => (
-                    <div
-                      key={card.term}
-                      className="flex items-start justify-between gap-2.5 rounded-xl border border-slate-200 bg-canvas/80 p-3"
-                    >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-display text-sm font-extrabold text-ink-primary">
-                            {card.term}
-                          </span>
-                          <span
-                            dir="rtl"
-                            lang="ar"
-                            className="rounded-md bg-strand-programming-tint px-2 py-0.5 text-xs font-bold text-strand-programming-deep"
-                          >
-                            {card.arabic}
-                          </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {bilingualMicroCards.map((card, cardIdx) => {
+                    const isFlipped = Boolean(flippedVocabTerms[card.term]);
+                    return (
+                      <div key={card.term} className="vocab-flip-scene relative">
+                        <div className="absolute top-3 right-3 z-20">
+                          <SpeechButton
+                            text={`${card.term}. ${card.definition}`}
+                            label="Read to Me"
+                            size="sm"
+                          />
                         </div>
-                        <p className="text-xs leading-relaxed text-ink-secondary">
-                          {card.definition}
-                        </p>
+                        <button
+                          type="button"
+                          data-custom-sfx="true"
+                          aria-pressed={isFlipped}
+                          aria-label={`${card.term} vocabulary card — ${isFlipped ? 'showing meaning, tap to flip back' : 'tap to flip and reveal meaning'}`}
+                          onClick={() => {
+                            magicSoundFx.playFlip();
+                            setFlippedVocabTerms((prev) => ({
+                              ...prev,
+                              [card.term]: !prev[card.term],
+                            }));
+                          }}
+                          className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems rounded-2xl"
+                        >
+                          <div className={`vocab-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
+                            {/* Front Face */}
+                            <div className="vocab-flip-face vocab-flip-front rounded-2xl border-2 border-b-4 border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 p-4 pr-14 shadow-xs hover:border-strand-systems/60">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-strand-systems-tint dark:bg-blue-950/70 font-mono text-xs font-extrabold text-strand-systems-deep dark:text-blue-200 border border-strand-systems/25">
+                                  {cardIdx + 1}
+                                </span>
+                                <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-ink-secondary">
+                                  Key Term
+                                </span>
+                                {showArabicGlossary && card.arabic && (
+                                  <span
+                                    dir="rtl"
+                                    lang="ar"
+                                    className="font-arabic rounded-md bg-strand-programming-tint dark:bg-emerald-950/70 px-2 py-0.5 text-xs font-bold text-strand-programming-deep dark:text-emerald-200"
+                                  >
+                                    {card.arabic}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-2 font-display text-lg sm:text-xl font-extrabold tracking-tight text-ink-primary">
+                                {card.term}
+                              </p>
+                              <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-dashed border-strand-systems/30 bg-strand-systems-tint/45 dark:bg-slate-800/80 px-3 py-1.5">
+                                <span className="text-xs font-semibold text-ink-secondary truncate">
+                                  Tap card to reveal definition
+                                </span>
+                                <span className="shrink-0 font-mono text-xs font-extrabold text-strand-systems-deep dark:text-blue-300">
+                                  Flip ↻
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Back Face */}
+                            <div className="vocab-flip-face vocab-flip-back rounded-2xl border-2 border-b-4 border-strand-programming border-b-emerald-800 bg-strand-programming-tint/90 dark:bg-emerald-950/85 p-4 pr-14 shadow-sm">
+                              <div className="flex items-center gap-2">
+                                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-strand-programming text-white font-mono text-xs font-extrabold">
+                                  ✓
+                                </span>
+                                <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep dark:text-emerald-200">
+                                  {card.term} · Meaning
+                                </span>
+                              </div>
+                              <p className="mt-2 text-sm sm:text-[15px] leading-relaxed font-semibold text-ink-primary dark:text-emerald-50 line-clamp-3">
+                                {card.definition}
+                              </p>
+                              <div className="mt-2 flex items-center justify-between text-xs font-mono font-extrabold text-strand-programming-deep dark:text-emerald-300">
+                                <span>Got it!</span>
+                                <span>Flip back ↺</span>
+                              </div>
+                            </div>
+                          </div>
+                        </button>
                       </div>
-                      <SpeechButton
-                        text={`${card.term}. ${card.definition}`}
-                        label={`Read ${card.term} aloud`}
-                        size="sm"
-                      />
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
             )}
@@ -1165,73 +1619,147 @@ export function SequencedLessonJourney({
             )}
 
             <StepNavigationFooter
-              stepLabel="Step 2 of 6"
+              activePhase={2}
+              stepLabel="Stage 2 of 5 · Explore & Vocab"
               nextPreview={reasoningBridge.nextPreview}
-              backLabel="Back to Step 1: Goals"
+              backLabel="Back: Mission"
               onBack={() => goToStep(1)}
-              nextLabel="Continue to Step 3: Practice Lab"
+              nextLabel="Next: Build & Practice"
               isTeacherHeld={isTeacherHeld}
+              pulseNext={nudgePulseActive}
+              onJumpPhase={(target) => goToStep(target)}
               onNext={() => goToStep(3, 2)}
             />
           </div>
         )}
 
-        {/* ======================== STEP 3: TRY & CREATE LAB (PRIMM) ======================== */}
+        {/* ======================== STEP 3: BUILD & PRACTICE ======================== */}
         {currentStep === 3 && (
-          <div className="space-y-5">
+          <div className="space-y-4">
+            <div className="surface-elevated flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3.5 no-print">
+              <div className="min-w-0">
+                <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming dark:text-emerald-300">
+                  Stage 3 of 5 · Build &amp; Practice
+                </p>
+                <p className="text-base leading-[1.6] font-semibold text-ink-primary">
+                  Follow your build steps carefully, test your code, and ask for a 3-step hint if you get stuck.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <SpeechButton
+                  text={`Stage 3: Build and Practice. Follow your build steps carefully and test your work for ${lesson.title}.`}
+                  label="Read to Me"
+                  size="md"
+                />
+                {onNeedHint && (
+                  <button
+                    type="button"
+                    onClick={onNeedHint}
+                    className="tactile-btn-primary px-4 text-xs sm:text-sm"
+                  >
+                    <Lightbulb className="h-4 w-4 shrink-0 text-amber-300" />
+                    <span>Need a Hint? (3 Steps)</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
             {step3PracticalLabSlot}
+
+            {/* Dedicated In-Task 3-Tier Progressive Hint Callout */}
+            {onNeedHint && (
+              <section
+                aria-label="3-Step Progressive Hint Helper"
+                className="no-print surface-elevated flex flex-wrap items-center justify-between gap-3 rounded-2xl border-strand-systems/25 bg-strand-systems-tint/60 dark:bg-slate-800/80 px-4 py-3.5"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold text-ink-primary">
+                    Stuck on a step or debugging a trick?
+                  </p>
+                  <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                    Open <strong>Need a Hint?</strong> for a 3-step clue (1. Nudge → {unit.strand?.toLowerCase().includes('programming') ? '2. Block Clue' : '2. Visual Clue'} → 3. Worked Example) without giving away the answer.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onNeedHint}
+                  className="tactile-btn-primary px-4 text-xs sm:text-sm shrink-0"
+                >
+                  <Lightbulb className="h-4 w-4 shrink-0 text-amber-300" />
+                  <span>Open 3-Step Hint</span>
+                </button>
+              </section>
+            )}
 
             {/* Proof of Making 2-Tick Micro-Checklist */}
             <section
               aria-label="Proof of Making Self-Check"
-              className="no-print rounded-2xl border border-strand-programming/30 bg-white p-4 sm:p-5 space-y-3"
+              className="no-print surface-elevated rounded-2xl border-strand-programming/30 p-4 sm:p-5 space-y-3.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
-                    Step 3 Proof of Making
+                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep dark:text-emerald-300">
+                    Step 3 · Practical Success Criteria Check
                   </p>
-                  <h3 className="font-display text-base font-extrabold text-ink-primary">
-                    Quick Practical Check Before Moving On
+                  <h3 className="font-display text-base sm:text-lg font-extrabold tracking-tight text-ink-primary">
+                    Check Your Success Criteria Before Moving On
                   </h3>
                 </div>
-                <span className="font-mono text-xs font-bold text-ink-secondary tabular-nums">
+                <span className="rounded-lg bg-strand-programming-tint dark:bg-emerald-950/60 px-2.5 py-1 font-mono text-xs font-extrabold text-strand-programming-deep dark:text-emerald-200 tabular-nums">
                   {(proofBuilt ? 1 : 0) + (proofTested ? 1 : 0)} / 2 checked
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-canvas px-3.5 py-2.5 text-sm font-semibold text-ink-primary hover:border-strand-programming transition-colors">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label
+                  className={`flex min-h-[54px] cursor-pointer items-start gap-3 rounded-2xl border-2 border-b-4 px-3.5 py-3 text-sm font-semibold text-ink-primary transition-all ${
+                    proofBuilt
+                      ? 'border-strand-programming border-b-emerald-800 bg-strand-programming-tint/70 dark:bg-emerald-950/50'
+                      : 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-canvas dark:bg-slate-800/80 hover:border-strand-programming'
+                  }`}
+                >
                   <input
                     type="checkbox"
                     checked={proofBuilt}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const nextBuilt = e.target.checked;
+                      if (nextBuilt && proofTested) magicSoundFx.playSaveSuccess();
+                      else magicSoundFx.playTap();
                       dataService.saveProofOfMakingChecks(student.code, lesson.id, {
-                        built: e.target.checked,
+                        built: nextBuilt,
                         tested: proofTested,
-                      })
-                    }
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-strand-programming shrink-0"
+                      });
+                    }}
+                    className="mt-0.5 h-5 w-5 rounded border-slate-300 accent-strand-programming shrink-0"
                   />
-                  <span>I built or tried today’s practical computing task step by step.</span>
+                  <span className="leading-relaxed">I built or tried today’s practical computing task step by step.</span>
                 </label>
-                <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-canvas px-3.5 py-2.5 text-sm font-semibold text-ink-primary hover:border-strand-programming transition-colors">
+                <label
+                  className={`flex min-h-[54px] cursor-pointer items-start gap-3 rounded-2xl border-2 border-b-4 px-3.5 py-3 text-sm font-semibold text-ink-primary transition-all ${
+                    proofTested
+                      ? 'border-strand-programming border-b-emerald-800 bg-strand-programming-tint/70 dark:bg-emerald-950/50'
+                      : 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-canvas dark:bg-slate-800/80 hover:border-strand-programming'
+                  }`}
+                >
                   <input
                     type="checkbox"
                     checked={proofTested}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const nextTested = e.target.checked;
+                      if (proofBuilt && nextTested) magicSoundFx.playSaveSuccess();
+                      else magicSoundFx.playTap();
                       dataService.saveProofOfMakingChecks(student.code, lesson.id, {
                         built: proofBuilt,
-                        tested: e.target.checked,
-                      })
-                    }
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-strand-programming shrink-0"
+                        tested: nextTested,
+                      });
+                    }}
+                    className="mt-0.5 h-5 w-5 rounded border-slate-300 accent-strand-programming shrink-0"
                   />
-                  <span>I tested my work and fixed or noted any tricky bugs.</span>
+                  <span className="leading-relaxed">I tested my work and fixed or noted any tricky bugs.</span>
                 </label>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200/80">
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-700">
                 <span className="text-xs font-bold text-ink-secondary">
                   Skill I’m proudest of today (optional):
                 </span>
@@ -1242,12 +1770,16 @@ export function SequencedLessonJourney({
                       <button
                         key={habit}
                         type="button"
+                        data-custom-sfx="true"
                         aria-pressed={active}
-                        onClick={() => handleSelectSkillPride(habit)}
-                        className={`min-h-[34px] rounded-xl border px-3 text-xs font-extrabold transition-colors ${
+                        onClick={() => {
+                          magicSoundFx.playTap();
+                          handleSelectSkillPride(habit);
+                        }}
+                        className={`tactile-pill rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-3.5 text-xs font-extrabold transition-all ${
                           active
-                            ? 'border-strand-programming bg-strand-programming text-white'
-                            : 'border-slate-300 bg-white text-slate-700 hover:border-strand-programming hover:text-strand-programming-deep'
+                            ? 'border-strand-programming-deep border-b-emerald-950 bg-strand-programming text-white'
+                            : 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-programming'
                         }`}
                       >
                         {habit}
@@ -1263,33 +1795,91 @@ export function SequencedLessonJourney({
             </section>
 
             <StepNavigationFooter
-              stepLabel="Step 3 of 6"
+              activePhase={3}
+              stepLabel="Stage 3 of 5 · Build & Practice"
               nextPreview={reasoningBridge.nextPreview}
-              backLabel="Back to Step 2: Learn"
+              backLabel="Back: Explore"
               onBack={() => goToStep(2)}
-              nextLabel="Continue to Step 4: Self-Check"
+              nextLabel="Next: Quick Check & AfL"
               isTeacherHeld={isTeacherHeld}
               lockedReason={
                 !proofOfMakingDone
                   ? 'Tick both Proof of Making checks above before continuing to Step 4'
                   : undefined
               }
+              onJumpPhase={(target) => goToStep(target)}
+              pulseNext={nudgePulseActive}
               onNext={() => goToStep(4, 3)}
             />
           </div>
         )}
 
-        {/* ======================== STEP 4: CONFIDENCE CHECK (AfL) ======================== */}
+        {/* ======================== STEP 4: TRAFFIC LIGHT AfL ======================== */}
         {currentStep === 4 && (
-          <div className="space-y-5">
+          <div className="space-y-4">
+            <div className="surface-elevated flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3.5 no-print">
+              <div className="min-w-0">
+                <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-300">
+                  Stage 4 of 5 · Traffic Light Self-Check
+                </p>
+                <p className="text-base leading-[1.6] font-semibold text-ink-primary">
+                  Choose Red, Amber, or Green honestly for each goal, then open your Quick Check Quiz.
+                </p>
+              </div>
+              <SpeechButton
+                text="Stage 4: Traffic Light Self-Check. Tap Red if you need help, Amber if you are getting there, or Green if you have mastered the goal."
+                label="Read to Me"
+                size="md"
+              />
+            </div>
             {step4ConfidenceSlot}
+            {ratedObjectivesCount === totalObjectivesCount && totalObjectivesCount > 0 && (
+              <div
+                role="status"
+                className="no-print relative overflow-hidden rounded-2xl border-2 border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-4 py-3.5 text-emerald-950 dark:text-emerald-100 shadow-sm"
+              >
+                {!effectiveReducedMotion &&
+                  HOUSE_CONFETTI_PIECES.map((piece) => (
+                    <span
+                      key={`step4-${piece.id}`}
+                      aria-hidden="true"
+                      className="confetti-burst-piece pointer-events-none absolute h-2.5 w-2.5 rounded-xs"
+                      style={
+                        {
+                          left: piece.left,
+                          top: piece.top,
+                          backgroundColor: piece.color,
+                          animationDelay: piece.delay,
+                          '--confetti-x': piece.cx,
+                          '--confetti-y': piece.cy,
+                          '--confetti-rot': piece.rot,
+                        } as Record<string, string>
+                      }
+                    />
+                  ))}
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span className="font-display text-sm sm:text-base font-extrabold">
+                      All {totalObjectivesCount} goals checked, {firstName}! Tap Open Quick Check Quiz below to finish.
+                    </span>
+                  </div>
+                  <span className="rounded-lg bg-emerald-600 px-2.5 py-1 font-mono text-xs font-extrabold text-white">
+                    {ratedObjectivesCount} / {totalObjectivesCount}
+                  </span>
+                </div>
+              </div>
+            )}
             <StepNavigationFooter
-              stepLabel="Step 4 of 6"
+              activePhase={4}
+              stepLabel="Stage 4 of 5 · Traffic Light AfL"
               nextPreview={reasoningBridge.nextPreview}
-              backLabel="Back to Step 3: Practice Lab"
+              backLabel="Back: Build"
               onBack={() => goToStep(3)}
-              nextLabel="Continue to Step 5: Quiz & Reflect"
+              nextLabel="Open Quick Check Quiz"
               isTeacherHeld={isTeacherHeld}
+              pulseNext={nudgePulseActive}
+              onJumpPhase={(target) => goToStep(target)}
               onNext={() => goToStep(5, 4)}
             />
           </div>
@@ -1299,22 +1889,29 @@ export function SequencedLessonJourney({
         {currentStep === 5 && (
           <div className="space-y-5">
             {!hasCompletedQuiz && !masteryGate.needsPowerUpReview && (
-              <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-strand-data/50 bg-strand-data-tint/85 px-4 py-3 text-xs sm:text-sm font-bold text-ink-primary">
+              <div className="surface-elevated no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-strand-data/50 bg-strand-data-tint/85 dark:bg-amber-950/45 px-4 py-3.5 text-sm font-bold text-ink-primary">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Lock className="h-4 w-4 shrink-0 text-strand-data-deep" />
+                  <Lock className="h-4 w-4 shrink-0 text-strand-data-deep dark:text-amber-300" />
                   <span>
                     Mandatory Knowledge Check: Score {MASTERY_QUIZ_PASS_PCT}% or higher below to unlock Lesson Complete.
                   </span>
                 </div>
-                {!miniGameUnlocked && (
-                  <button
-                    type="button"
-                    onClick={() => goToStep(4)}
-                    className="rounded-lg border border-strand-data bg-white px-3 py-1.5 text-xs font-extrabold text-strand-data-deep hover:bg-strand-data-tint shrink-0"
-                  >
-                    Rate Goals in Step 4 First
-                  </button>
-                )}
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <SpeechButton
+                    text={`Quick Check Quiz. Score ${MASTERY_QUIZ_PASS_PCT} percent or higher to unlock Lesson Complete.`}
+                    label="Read to Me"
+                    size="sm"
+                  />
+                  {!miniGameUnlocked && (
+                    <button
+                      type="button"
+                      onClick={() => goToStep(4)}
+                      className="tactile-btn-secondary px-4 text-xs sm:text-sm shrink-0"
+                    >
+                      Rate Goals in Step 4 First
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
@@ -1322,7 +1919,7 @@ export function SequencedLessonJourney({
             {masteryGate.needsPowerUpReview && (
               <section
                 aria-label="Quick Power-Up Review"
-                className="no-print rounded-2xl border-2 border-strand-data bg-strand-data-tint/90 p-4 sm:p-5 space-y-3"
+                className="surface-elevated no-print rounded-2xl border-2 border-strand-data bg-strand-data-tint/90 dark:bg-amber-950/45 p-4 sm:p-5 space-y-3"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0">
@@ -1330,32 +1927,39 @@ export function SequencedLessonJourney({
                       <Lightbulb className="h-5 w-5" />
                     </div>
                     <div className="space-y-1 min-w-0">
-                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
-                        Quick Power-Up Review · Score {effectiveQuizPct ?? 0}% (Target {MASTERY_QUIZ_PASS_PCT}%+)
+                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-data-deep dark:text-amber-300">
+                        Formative Review &amp; Retry · Score {effectiveQuizPct ?? 0}% (Target {MASTERY_QUIZ_PASS_PCT}%+)
                       </p>
                       <h3 className="font-display text-base sm:text-lg font-black text-ink-primary">
                         Almost there, {firstName}! Let’s review one key idea and try again.
                       </h3>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => goToStep(2)}
-                    className="studio-btn-secondary min-h-[40px] px-3.5 text-xs whitespace-nowrap shrink-0"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    Review Worked Example
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <SpeechButton
+                      text={`Almost there ${firstName}. Key Takeaway: ${lesson.homePack?.workedExample.takeaway ?? lesson.quickTip}`}
+                      label="Read to Me"
+                      size="sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => goToStep(2)}
+                      className="tactile-btn-secondary px-4 text-xs sm:text-sm whitespace-nowrap shrink-0"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                      Review Worked Example
+                    </button>
+                  </div>
                 </div>
 
-                <div className="space-y-2 border-t border-strand-data/25 pt-3 text-xs sm:text-sm text-ink-primary">
+                <div className="space-y-2 border-t border-strand-data/25 pt-3 text-sm text-ink-primary">
                   <p className="leading-relaxed">
                     <strong>Key Takeaway:</strong>{' '}
                     {lesson.homePack?.workedExample.takeaway ?? lesson.quickTip}
                   </p>
                   {lessonMissedBugs.length > 0 && (
                     <div className="space-y-1.5">
-                      <p className="font-mono text-xs font-bold text-strand-data-deep">
+                      <p className="font-mono text-xs font-bold text-strand-data-deep dark:text-amber-300">
                         Ideas to double-check before retrying:
                       </p>
                       <ul className="space-y-1 list-disc pl-5 text-xs sm:text-sm text-ink-secondary">
@@ -1368,7 +1972,7 @@ export function SequencedLessonJourney({
                       </ul>
                     </div>
                   )}
-                  <p className="text-xs font-semibold text-strand-data-deep">
+                  <p className="text-xs font-semibold text-strand-data-deep dark:text-amber-300">
                     Tap “Replay to Beat Best” inside the quiz below to reach {MASTERY_QUIZ_PASS_PCT}%+ and unlock your celebration summary!
                   </p>
                 </div>
@@ -1376,28 +1980,29 @@ export function SequencedLessonJourney({
                 {/* Inclusive SEN / Accessibility Fallback after 2 attempts */}
                 {masteryGate.senFallbackEligible && !masteryGate.unlockedByTeacherCheckIn && (
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-strand-data/25 pt-3">
-                    <p className="text-xs font-semibold text-ink-secondary">
+                    <p className="text-xs sm:text-sm font-semibold text-ink-secondary">
                       You have tried {quizAttempts} times with great perseverance. Would you like to continue and ask your teacher for a quick check-in?
                     </p>
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        magicSoundFx.playSaveSuccess();
                         dataService.flagLessonForTeacherCheckIn(
                           student.code,
                           lesson.id,
                           lesson.title
-                        )
-                      }
-                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-strand-systems bg-white px-3.5 py-2 text-xs font-extrabold text-strand-systems-deep hover:bg-strand-systems-tint whitespace-nowrap shrink-0"
+                        );
+                      }}
+                      className="tactile-btn-secondary px-4 text-xs sm:text-sm whitespace-nowrap shrink-0"
                     >
-                      <CheckCircle2 className="h-4 w-4" />
+                      <CheckCircle2 className="h-4 w-4 text-strand-systems" />
                       Unlock with Teacher Check-In Flag
                     </button>
                   </div>
                 )}
 
                 {masteryGate.unlockedByTeacherCheckIn && (
-                  <p className="border-t border-strand-data/25 pt-2.5 text-xs font-bold text-strand-programming-deep">
+                  <p className="border-t border-strand-data/25 pt-2.5 text-xs sm:text-sm font-bold text-strand-programming-deep dark:text-emerald-300">
                     Teacher Check-In flag sent! You can now open Lesson Complete below, or replay anytime to beat your score.
                   </p>
                 )}
@@ -1406,11 +2011,12 @@ export function SequencedLessonJourney({
 
             {step5QuizAndReflectSlot}
             <StepNavigationFooter
-              stepLabel="Step 5 of 6"
+              activePhase={4}
+              stepLabel="Stage 4 of 5 · Quick Check Quiz"
               nextPreview={reasoningBridge.nextPreview}
-              backLabel="Back to Step 4: Self-Check"
+              backLabel="Back: Traffic Light"
               onBack={() => goToStep(4)}
-              nextLabel="Finish Lesson & See Summary"
+              nextLabel="Finish Lesson & Sign Out Options"
               isTeacherHeld={isTeacherHeld}
               lockedReason={
                 !hasCompletedQuiz
@@ -1422,103 +2028,203 @@ export function SequencedLessonJourney({
                   : undefined
               }
               completeTone
+              pulseNext={nudgePulseActive}
+              onJumpPhase={(target) => goToStep(target)}
               onNext={() => goToStep(6, 5)}
             />
           </div>
         )}
 
-        {/* ======================== STEP 6: LESSON COMPLETE (ENCOURAGEMENT & THANKS) ======================== */}
+        {/* ======================== STEP 6: LESSON COMPLETE & EARLY FINISHER HUB ======================== */}
         {currentStep === 6 && (
-          <section className="overflow-hidden rounded-2xl lesson-frame-emerald bg-white shadow-sm">
-            <div className="bg-gradient-to-r from-strand-systems-deep via-strand-systems to-strand-programming px-6 py-8 text-center text-white space-y-2">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/15 ring-4 ring-white/25">
-                <CheckCircle2 className="h-9 w-9 text-emerald-200" />
+          <section className="surface-elevated overflow-hidden rounded-2xl lesson-frame-emerald">
+            <div className={`hero-mission-banner hero-strand-${unitStrandKey} relative overflow-hidden px-6 py-8 text-center text-white space-y-3`}>
+              {/* Faint Geometric Circuit SVG Watermark */}
+              <svg
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <defs>
+                  <pattern
+                    id={`circuit-celebrate-${lesson.id}`}
+                    width="64"
+                    height="64"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <path
+                      d="M8 8 H32 V24 H56 M20 56 V36 H44"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    />
+                    <circle cx="8" cy="8" r="2.5" fill="currentColor" />
+                    <circle cx="56" cy="24" r="2.5" fill="currentColor" />
+                    <circle cx="44" cy="36" r="2.5" fill="currentColor" />
+                  </pattern>
+                </defs>
+                <rect width="100%" height="100%" fill={`url(#circuit-celebrate-${lesson.id})`} />
+              </svg>
+              {!effectiveReducedMotion &&
+                HOUSE_CONFETTI_PIECES.map((piece) => (
+                  <span
+                    key={`step6-${piece.id}`}
+                    aria-hidden="true"
+                    className="confetti-burst-piece pointer-events-none absolute h-3 w-3 rounded-xs"
+                    style={
+                      {
+                        left: piece.left,
+                        top: piece.top,
+                        backgroundColor: piece.color,
+                        animationDelay: piece.delay,
+                        '--confetti-x': piece.cx,
+                        '--confetti-y': piece.cy,
+                        '--confetti-rot': piece.rot,
+                      } as Record<string, string>
+                    }
+                  />
+                ))}
+              <div className="relative z-10 mx-auto flex items-center justify-center gap-4">
+                <div
+                  aria-hidden="true"
+                  className={`relative flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center overflow-hidden rounded-full p-1 backdrop-blur-md bg-white/10 ring-4 ring-amber-400/40 shadow-xl ${
+                    effectiveReducedMotion ? '' : 'mascot-float'
+                  }`}
+                >
+                  <AnimatedPlatformCharacter
+                    character={unitMascotId}
+                    action="dance"
+                    size={104}
+                    reducedMotion={effectiveReducedMotion}
+                    className="h-full w-full"
+                  />
+                </div>
               </div>
-              <p className="font-mono text-xs font-bold uppercase tracking-widest text-blue-100">
-                All 6 of 6 Learning Steps Complete
+              <p className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-mono text-xs font-extrabold uppercase tracking-widest text-amber-300 backdrop-blur-xs">
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
+                <span>All 4 Lesson Screens Complete · Coach {unitMascotName}</span>
               </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-black tracking-tight">
+              <h2 className="relative z-10 font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
                 {completionMessage.headline}
               </h2>
             </div>
 
-            <div className="p-6 sm:p-8 space-y-6">
-              <div className="mx-auto max-w-2xl text-center space-y-3">
-                <p className="font-sans text-base text-ink-secondary leading-relaxed">
+            <div className="p-5 sm:p-7 space-y-5">
+              <div className="mx-auto max-w-2xl text-center space-y-2.5">
+                <p className="font-sans text-base sm:text-[17px] leading-relaxed text-ink-secondary">
                   {completionMessage.encouragement}
                 </p>
-                <p className="inline-flex items-center gap-2 rounded-xl border border-strand-programming/30 bg-strand-programming-tint px-4 py-2.5 text-sm font-extrabold text-strand-programming-deep">
-                  <Sparkles className="h-4 w-4 text-strand-programming shrink-0" />
-                  <span>{completionMessage.thankYou}</span>
-                </p>
-                <p className="font-editorial text-sm italic text-ink-secondary pt-1">
-                  {completionMessage.reflectionQuote}
-                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <p className="inline-flex items-center gap-2 rounded-xl border border-strand-programming/30 bg-strand-programming-tint px-4 py-2 text-sm font-extrabold text-strand-programming-deep">
+                    <Sparkles className="h-4 w-4 text-strand-programming shrink-0" />
+                    <span>{completionMessage.thankYou}</span>
+                  </p>
+                  <SpeechButton
+                    text={`${completionMessage.headline}. ${completionMessage.encouragement} ${completionMessage.thankYou}`}
+                    label="Read to Me"
+                    size="sm"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
-                <div className="rounded-xl border border-strand-programming/25 bg-canvas p-4 text-center">
+                <div className="surface-elevated rounded-xl p-3.5 text-center">
                   <p className="font-mono text-xs font-bold uppercase tracking-wider text-ink-secondary">
                     Pathway Completed
                   </p>
-                  <p className="mt-1 font-display text-2xl font-black text-strand-programming">6 / 6</p>
+                  <p className="mt-1 font-display text-2xl font-black text-strand-programming">4 / 4</p>
                 </div>
-                <div className="rounded-xl border border-strand-systems/25 bg-canvas p-4 text-center">
+                <div className="surface-elevated rounded-xl p-3.5 text-center">
                   <p className="font-mono text-xs font-bold uppercase tracking-wider text-ink-secondary">
                     Goals Self-Checked
                   </p>
-                  <p className="mt-1 font-display text-2xl font-black text-strand-systems-deep">
+                  <p className="mt-1 font-display text-2xl font-black text-strand-systems-deep dark:text-blue-300">
                     {ratedObjectivesCount} / {totalObjectivesCount}
                   </p>
                 </div>
-                <div className="rounded-xl border border-strand-data/30 bg-canvas p-4 text-center">
+                <div className="surface-elevated rounded-xl p-3.5 text-center">
                   <p className="font-mono text-xs font-bold uppercase tracking-wider text-ink-secondary">
                     Quiz Best Score
                   </p>
-                  <p className="mt-1 font-display text-2xl font-black text-strand-data-deep">
+                  <p className="mt-1 font-display text-2xl font-black text-strand-data-deep dark:text-amber-300">
                     {typeof quizBestPct === 'number' ? `${quizBestPct}%` : '—'}
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center pt-2">
-                {onOpenGames && (
-                  <button
-                    type="button"
-                    onClick={onOpenGames}
-                    className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-strand-programming px-3.5 sm:px-5 text-xs sm:text-sm font-extrabold text-white hover:bg-strand-programming-deep"
-                  >
-                    <Gamepad2 className="h-4 w-4 shrink-0" />
-                    <span className="truncate">Play Game</span>
-                  </button>
+              {/* Early Finisher Pathways (Zero Dead Ends!) */}
+              <div className="rounded-2xl border border-strand-systems/20 bg-canvas/80 dark:bg-slate-800/70 p-4 space-y-3">
+                <p className="text-center font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
+                  Finished Early? Choose Your Next Mission
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {earlyFinisherChallengeSlot && (
+                    <button
+                      type="button"
+                      onClick={() => setShowEarlyChallenge((v) => !v)}
+                      aria-expanded={showEarlyChallenge}
+                      className="tactile-btn-gold w-full px-3 text-xs sm:text-sm"
+                    >
+                      <Sparkles className="h-4 w-4 shrink-0" />
+                      <span className="truncate">Exceeding Challenge</span>
+                    </button>
+                  )}
+                  {onOpenGames && (
+                    <button
+                      type="button"
+                      onClick={onOpenGames}
+                      className="tactile-btn-emerald w-full px-3 text-xs sm:text-sm"
+                    >
+                      <Gamepad2 className="h-4 w-4 shrink-0" />
+                      <span className="truncate">Practice &amp; Arcade</span>
+                    </button>
+                  )}
+                  {onOpenWords && (
+                    <button
+                      type="button"
+                      onClick={onOpenWords}
+                      className="tactile-btn-secondary w-full px-3 text-xs sm:text-sm"
+                    >
+                      <BookOpen className="h-4 w-4 text-strand-systems shrink-0" />
+                      <span className="truncate">Key Words</span>
+                    </button>
+                  )}
+                  {onOpenGallery && (
+                    <button
+                      type="button"
+                      onClick={onOpenGallery}
+                      className="tactile-btn-secondary w-full px-3 text-xs sm:text-sm"
+                    >
+                      <Award className="h-4 w-4 text-strand-data-deep shrink-0" />
+                      <span className="truncate">My Passport</span>
+                    </button>
+                  )}
+                </div>
+
+                {showEarlyChallenge && earlyFinisherChallengeSlot && (
+                  <div className="pt-2">{earlyFinisherChallengeSlot}</div>
                 )}
-                {onOpenWords && (
+              </div>
+
+              {/* Giant Shared ICT Lab Sign-Out Safety Button */}
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+                {onFinishAndSignOut && (
                   <button
                     type="button"
-                    onClick={onOpenWords}
-                    className="studio-btn-secondary min-h-[44px] w-full sm:w-auto justify-center px-3.5 sm:px-4 text-xs sm:text-sm"
+                    onClick={onFinishAndSignOut}
+                    className="tactile-btn-primary min-h-[52px] w-full sm:w-auto sm:min-w-[300px] px-6 py-3 text-sm sm:text-base font-black"
                   >
-                    <BookOpen className="h-4 w-4 text-strand-systems shrink-0" />
-                    <span className="truncate">Key Words</span>
-                  </button>
-                )}
-                {onOpenGallery && (
-                  <button
-                    type="button"
-                    onClick={onOpenGallery}
-                    className="studio-btn-secondary min-h-[44px] w-full sm:w-auto justify-center px-3.5 sm:px-4 text-xs sm:text-sm"
-                  >
-                    <Award className="h-4 w-4 text-strand-data-deep shrink-0" />
-                    <span className="truncate">Awards</span>
+                    <LogOut className="h-5 w-5 shrink-0" />
+                    <span>Finish &amp; Sign Out for Next Class</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => goToStep(1)}
-                  className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-ink-primary/20 bg-white px-3.5 sm:px-4 text-xs sm:text-sm font-bold text-ink-primary hover:bg-canvas"
+                  className="tactile-btn-secondary w-full sm:w-auto px-4 text-xs sm:text-sm"
                 >
                   <ArrowLeft className="h-4 w-4 shrink-0" />
-                  <span className="truncate">Review Lesson</span>
+                  <span>Review Lesson</span>
                 </button>
               </div>
             </div>
@@ -1539,105 +2245,128 @@ export function SequencedLessonJourney({
 }
 
 function StepNavigationFooter({
+  activePhase,
   stepLabel,
   nextPreview,
   backLabel,
   onBack,
   nextLabel,
   onNext,
+  onJumpPhase,
   isTeacherHeld = false,
   lockedReason,
   completeTone = false,
+  pulseNext = false,
 }: {
+  activePhase: 1 | 2 | 3 | 4;
   stepLabel: string;
   nextPreview?: string;
   backLabel?: string;
   onBack?: () => void;
   nextLabel: string;
   onNext: () => void;
+  onJumpPhase?: (stepTarget: number) => void;
   isTeacherHeld?: boolean;
   lockedReason?: string;
   completeTone?: boolean;
+  pulseNext?: boolean;
 }) {
   const isBlocked = Boolean(isTeacherHeld || lockedReason);
-  const hasBackAndNext = Boolean(onBack && backLabel && !isBlocked);
 
   return (
-    <div
-      className={`rounded-2xl border border-ink-primary/12 bg-white px-3.5 sm:px-4 py-3.5 shadow-2xs no-print ${
-        hasBackAndNext
-          ? 'grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:justify-between'
-          : 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5'
-      }`}
-    >
-      {onBack && backLabel && (
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={onBack}
-            className="studio-btn-secondary min-h-[44px] w-full sm:w-auto justify-center px-3 sm:px-3.5 text-xs sm:text-sm shrink-0"
-          >
-            <ArrowLeft className="h-4 w-4 shrink-0" />
-            <span className="sm:hidden">Back</span>
-            <span className="hidden sm:inline">{backLabel}</span>
-          </button>
-          <div className="hidden sm:block min-w-0">
-            <span className="block font-mono text-xs font-bold text-ink-secondary">
+    <div className="surface-elevated rounded-2xl px-3.5 sm:px-4 py-3 no-print space-y-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2.5">
+        {/* Left: Back */}
+        <div className="flex justify-start">
+          {onBack && backLabel ? (
+            <button
+              type="button"
+              onClick={onBack}
+              disabled={isTeacherHeld}
+              className="tactile-btn-secondary w-full sm:w-auto sm:min-w-[148px] px-3.5 text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ArrowLeft className="h-4 w-4 shrink-0" />
+              <span>{backLabel}</span>
+            </button>
+          ) : (
+            <span className="hidden sm:inline-flex min-h-[48px] items-center font-mono text-xs font-bold text-ink-secondary">
               {stepLabel}
             </span>
-            {nextPreview && !isBlocked && (
-              <span className="block font-sans text-xs font-medium text-ink-secondary truncate">
-                Up next: {nextPreview}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {!onBack && (
-        <div className="hidden sm:block min-w-0">
-          <span className="block font-mono text-xs font-bold text-ink-secondary">
-            {stepLabel}
-          </span>
-          {nextPreview && !isBlocked && (
-            <span className="block font-sans text-xs font-medium text-ink-secondary truncate">
-              Up next: {nextPreview}
-            </span>
           )}
         </div>
-      )}
 
-      {isTeacherHeld ? (
-        <div className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-strand-data/50 bg-strand-data-tint px-4 text-xs font-extrabold text-strand-data-deep">
-          <Lock className="h-4 w-4 text-strand-data-deep shrink-0" />
-          <span>Waiting for your teacher to unlock the next step</span>
+        {/* Centre: Symmetric Step 1 · 2 · 3 · 4 Indicator */}
+        <div className="flex items-center justify-center gap-1.5" aria-label="Lesson step progress">
+          {([1, 2, 3, 4] as const).map((phase) => {
+            const current = activePhase === phase;
+            const done = activePhase > phase;
+            return (
+              <button
+                key={phase}
+                type="button"
+                disabled={isTeacherHeld && !current}
+                onClick={() => onJumpPhase?.(phase)}
+                aria-label={`Step ${phase}`}
+                aria-current={current ? 'step' : undefined}
+                className={`inline-flex h-12 min-w-[48px] items-center justify-center rounded-xl font-mono text-xs font-black border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems disabled:opacity-50 disabled:cursor-not-allowed ${
+                  current
+                    ? 'bg-strand-systems border-strand-systems-deep text-white px-3 shadow-xs'
+                    : done
+                      ? 'bg-strand-programming-tint text-strand-programming-deep border border-strand-programming/40 border-b-strand-programming/70'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 border-b-slate-300 dark:border-b-slate-950'
+                }`}
+              >
+                {phase}
+              </button>
+            );
+          })}
         </div>
-      ) : lockedReason ? (
-        <div
-          role="status"
-          className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border-2 border-strand-data/60 bg-strand-data-tint px-4 py-2 text-xs font-extrabold text-strand-data-deep"
-        >
-          <Lock className="h-4 w-4 text-strand-data-deep shrink-0" />
-          <span>{lockedReason}</span>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={onNext}
-          className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-3.5 sm:px-5 text-xs sm:text-sm font-extrabold text-white shadow-xs transition-colors shrink-0 ${
-            completeTone
-              ? 'bg-strand-programming hover:bg-strand-programming-deep'
-              : 'bg-strand-systems-deep hover:bg-strand-systems'
-          }`}
-        >
-          <span className="sm:hidden truncate">{completeTone ? 'Finish' : 'Next Step'}</span>
-          <span className="hidden sm:inline">{nextLabel}</span>
-          {completeTone ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
+
+        {/* Right: Next or Friendly Hold Banner */}
+        <div className="flex justify-end">
+          {isTeacherHeld ? (
+            <div
+              role="status"
+              className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-strand-data/60 bg-strand-data-tint px-3.5 text-xs font-extrabold text-strand-data-deep"
+            >
+              <Lock className="h-4 w-4 text-strand-data-deep shrink-0" />
+              <span>Eyes on the board — teacher paused Next</span>
+            </div>
+          ) : lockedReason ? (
+            <div
+              role="status"
+              className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border-2 border-strand-data/60 bg-strand-data-tint px-3.5 py-2 text-xs font-extrabold text-strand-data-deep"
+            >
+              <Lock className="h-4 w-4 text-strand-data-deep shrink-0" />
+              <span>{lockedReason}</span>
+            </div>
           ) : (
-            <ArrowRight className="h-4 w-4 shrink-0" />
+            <button
+              type="button"
+              onClick={onNext}
+              className={`w-full sm:w-auto sm:min-w-[168px] px-4 text-xs sm:text-sm ${
+                completeTone ? 'tactile-btn-emerald' : 'tactile-btn-primary'
+              } ${
+                pulseNext
+                  ? 'ring-4 ring-amber-400/90 ring-offset-2 ring-offset-white dark:ring-offset-slate-900 motion-safe:animate-pulse'
+                  : ''
+              }`}
+            >
+              <span className="truncate">{nextLabel}</span>
+              {completeTone ? (
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+              ) : (
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              )}
+            </button>
           )}
-        </button>
+        </div>
+      </div>
+
+      {nextPreview && !isBlocked && (
+        <p className="hidden sm:block text-center font-sans text-xs font-medium text-ink-secondary truncate">
+          Up next: {nextPreview} · Tip: Use ← and → arrow keys to switch screens
+        </p>
       )}
     </div>
   );

@@ -111,8 +111,33 @@ export const apiClient = {
     return { ok: true, status: resp.status, data: payload };
   },
 
-  logoutStaffSession() {
-    return postApiJson<{ ok: boolean }>('/api/auth/logout', {});
+  logoutStaffSession(deviceId?: string) {
+    return postApiJson<{ ok: boolean }>('/api/auth/logout', deviceId ? { deviceId } : {});
+  },
+
+  logoutAllSessionsKeepalive(deviceId?: string) {
+    if (typeof window === 'undefined') return;
+    const payload = JSON.stringify(deviceId ? { deviceId } : {});
+    try {
+      void fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        credentials: 'same-origin',
+        keepalive: true,
+        body: payload,
+      }).catch(() => {
+        if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+          navigator.sendBeacon('/api/auth/logout', new Blob([payload], { type: 'application/json' }));
+        }
+      });
+    } catch {
+      if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+        navigator.sendBeacon('/api/auth/logout', new Blob([payload], { type: 'application/json' }));
+      }
+    }
   },
 
   revokeStaffSession(params: { email?: string; uid?: string }) {
@@ -469,7 +494,7 @@ export const apiClient = {
   },
 
   broadcastClassroomSignal(params: {
-    mode: 'eyes-front' | 'quiet-coding' | 'save-logoff' | 'clear';
+    mode: 'eyes-front' | 'quiet-coding' | 'save-logoff' | 'wrap-up' | 'clear';
     className?: string;
     pushedAt?: string;
     expiresAt?: string;
@@ -777,7 +802,59 @@ export const apiClient = {
       { studentCode }
     );
   },
+
+  async fetchAdminSecurityAuditLog(): Promise<
+    ApiResult<{ ok: boolean; events: ServerSecurityAuditEventRecord[] }>
+  > {
+    const resp = await fetch('/api/admin/security-audit-log', {
+      method: 'GET',
+      credentials: 'same-origin',
+    });
+    const payload = (await resp.json().catch(() => ({ ok: false, events: [] }))) as {
+      ok: boolean;
+      events: ServerSecurityAuditEventRecord[];
+      error?: string;
+    };
+    if (!resp.ok) {
+      return {
+        ok: false,
+        status: resp.status,
+        error: payload.error || `Request failed (${resp.status})`,
+      };
+    }
+    return { ok: true, status: resp.status, data: payload };
+  },
+
+  reportClientErrorTelemetry(params: {
+    message: string;
+    stack?: string;
+    route: string;
+    viewport: string;
+    role: string;
+    source?: string;
+  }) {
+    return postApiJson<{ ok: boolean }>('/api/telemetry/client-error', params);
+  },
 };
+
+export interface ServerSecurityAuditEventRecord {
+  id: string;
+  timestamp: string;
+  qatarDate: string;
+  eventType:
+    | 'pin-lockout'
+    | 'parent-lockout'
+    | 'staff-session-revoked'
+    | 'pupil-erased'
+    | 'dsl-concern-reviewed'
+    | 'client-error';
+  actorRole: string;
+  actorLabel: string;
+  route: string;
+  outcome: string;
+  ipHash: string;
+  detail: string;
+}
 
 export interface ServerPupilProgressRecord {
   key: string;

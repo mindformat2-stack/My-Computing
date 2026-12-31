@@ -1599,7 +1599,7 @@ export function generateFormalLessonPlan(
       },
     ],
     differentiation: {
-      support: `Seat at PC-01 to PC-05 near the Teacher Desk; assign the Starter Scaffold Help Card & Owlbert "Explain Simply" audio coach; focus on Objective 1 first.`,
+      support: `Seat at PC-01 to PC-05 near the Teacher Desk; assign the Starter Scaffold Help Card & Study Coach "Explain Simply" audio coach; focus on Objective 1 first.`,
       core: `Work independently or in Paired Programming buddies using the Step-by-Step checklist in ${tool} and aim for 80%+ Verified Green on the lesson mini-game.`,
       greaterDepth: `Unlock the purple Exceeding Challenge ("${lesson.exceedingChallenge.prompt.slice(0, 110)}...") and act as a Peer Coding Mentor once verified.`,
     },

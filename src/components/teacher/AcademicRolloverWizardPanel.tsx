@@ -99,7 +99,7 @@ export function AcademicRolloverWizardPanel({
             End-of-Year Academic Rollover Wizard
           </h3>
           <p className="text-xs text-ink-secondary">
-            Safely archive Year 6 leavers, promote Year 3 → 4 → 5 → 6 cohorts with a full dry-run preview, preserve longitudinal history, and reset annual licenses for the new academic year.
+            Safely archive Year 6 leavers, promote Year 3 → 4 → 5 → 6 cohorts with a full dry-run preview, preserve longitudinal history, and reset annual licences for the new academic year.
           </p>
         </div>
 
@@ -322,7 +322,7 @@ export function AcademicRolloverWizardPanel({
               {
                 checked: resetESafetyLicenses,
                 toggle: () => setResetESafetyLicenses((v) => !v),
-                title: 'Reset Annual E-Safety Lab Licenses',
+                title: 'Reset Annual E-Safety Lab Licences',
                 desc: 'Prompts every KS2 pupil to re-sign the KS2 Online Safety Pledge in September.',
               },
               {

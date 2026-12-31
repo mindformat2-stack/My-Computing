@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Maze Crystal — elevated 3D studio vector">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="46%" r="65%">
+      <stop offset="0%" stop-color="#132548"/>
+      <stop offset="55%" stop-color="#0A1428"/>
+      <stop offset="100%" stop-color="#060C18"/>
+    </radialGradient>
+    <radialGradient id="aura" cx="50%" cy="46%" r="42%">
+      <stop offset="0%" stop-color="#FDE047" stop-opacity="0.45"/>
+      <stop offset="45%" stop-color="#10B981" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#0A1428" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="floorGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.45"/>
+      <stop offset="55%" stop-color="#F59E0B" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="facetTopL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="50%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="facetTopR" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FCD34D"/>
+      <stop offset="65%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#0F766E"/>
+    </linearGradient>
+    <linearGradient id="facetMidL" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="40%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#065F46"/>
+    </linearGradient>
+    <linearGradient id="facetMidC" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#FEF9C3"/>
+      <stop offset="35%" stop-color="#6EE7B7"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="facetMidR" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="55%" stop-color="#0D9488"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+    <linearGradient id="facetBotL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#022C22"/>
+    </linearGradient>
+    <linearGradient id="facetBotR" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D97706"/>
+      <stop offset="45%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#022C22"/>
+    </linearGradient>
+    <linearGradient id="goldRing" x1="0" y1="0" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="35%" stop-color="#F59E0B"/>
+      <stop offset="70%" stop-color="#B45309"/>
+      <stop offset="100%" stop-color="#FDE047"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="236" r="210" fill="url(#aura)"/>
+
+  <!-- Floor reflection shadow -->
+  <ellipse cx="256" cy="434" rx="116" ry="26" fill="url(#floorGlow)"/>
+  <ellipse cx="256" cy="434" rx="68" ry="12" fill="#040812" opacity="0.6"/>
+
+  <!-- Back orbital halo ring -->
+  <g transform="rotate(-14 256 266)">
+    <path d="M104 266 A152 44 0 0 1 408 266" fill="none" stroke="url(#goldRing)" stroke-width="7" stroke-linecap="round" opacity="0.65"/>
+  </g>
+
+  <!-- Secondary side crystal shards -->
+  <g opacity="0.92">
+    <polygon points="122,292 146,232 162,286 142,332" fill="url(#facetMidL)" stroke="#A7F3D0" stroke-width="1.5"/>
+    <polygon points="146,232 162,286 144,284" fill="#FEF08A" opacity="0.6"/>
+    <polygon points="390,214 366,158 350,212 370,256" fill="url(#facetTopR)" stroke="#FDE68A" stroke-width="1.5"/>
+    <polygon points="366,158 350,212 368,210" fill="#FFFBEB" opacity="0.65"/>
+  </g>
+
+  <!-- Main hero faceted crystal -->
+  <g filter="url(#glow)">
+    <!-- Soft inner bloom -->
+    <polygon points="256,74 358,200 256,406 154,200" fill="#34D399" opacity="0.22" filter="url(#softGlow)"/>
+    <!-- Upper facets -->
+    <polygon points="256,72 184,186 256,162" fill="url(#facetTopL)"/>
+    <polygon points="256,72 256,162 328,186" fill="url(#facetTopR)"/>
+    <polygon points="256,72 152,202 184,186" fill="#FFFBEB" opacity="0.92"/>
+    <polygon points="256,72 328,186 360,202" fill="#B45309" opacity="0.95"/>
+    <!-- Mid crown facets -->
+    <polygon points="152,202 184,186 208,264 166,246" fill="url(#facetMidL)"/>
+    <polygon points="184,186 256,162 328,186 256,282" fill="url(#facetMidC)"/>
+    <polygon points="328,186 360,202 346,246 304,264" fill="url(#facetMidR)"/>
+    <!-- Inner heart diamond -->
+    <polygon points="256,174 294,218 256,266 218,218" fill="#FEF9C3" opacity="0.52"/>
+    <!-- Lower facets -->
+    <polygon points="152,202 166,246 208,264 256,408" fill="url(#facetBotL)"/>
+    <polygon points="208,264 256,282 256,408" fill="#10B981"/>
+    <polygon points="256,282 304,264 256,408" fill="#047857"/>
+    <polygon points="304,264 346,246 360,202 256,408" fill="url(#facetBotR)"/>
+    <!-- Rim bevel lines -->
+    <g fill="none" stroke="#FEF9C3" stroke-width="1.8" stroke-linejoin="round" opacity="0.72">
+      <path d="M256 72 L360 202 L256 408 L152 202 Z"/>
+      <path d="M256 72 L256 162 L184 186 L256 282 L328 186 L256 162"/>
+      <path d="M256 282 L256 408"/>
+    </g>
+    <!-- Crisp specular slash -->
+    <polygon points="242,102 214,174 226,180 250,114" fill="#FFFFFF" opacity="0.75"/>
+    <ellipse cx="256" cy="214" rx="22" ry="14" fill="#FFFFFF" opacity="0.45"/>
+  </g>
+
+  <!-- Front orbital gold ring segment -->
+  <g transform="rotate(-14 256 266)">
+    <path d="M408 266 A152 44 0 0 1 104 266" fill="none" stroke="url(#goldRing)" stroke-width="8" stroke-linecap="round"/>
+    <path d="M380 282 A136 38 0 0 1 154 294" fill="none" stroke="#FEF9C3" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+    <circle cx="384" cy="252" r="7" fill="#FFFBEB" filter="url(#glow)"/>
+    <circle cx="130" cy="282" r="5" fill="#6EE7B7" filter="url(#glow)"/>
+  </g>
+
+  <!-- Twinkling studio sparkles -->
+  <g fill="#FEF9C3" filter="url(#glow)">
+    <path d="M256 38 L262 56 L280 62 L262 68 L256 86 L250 68 L232 62 L250 56 Z" opacity="0.95"/>
+    <path d="M114 142 L119 156 L133 161 L119 166 L114 180 L109 166 L95 161 L109 156 Z" opacity="0.85"/>
+    <path d="M398 314 L403 326 L415 331 L403 336 L398 348 L393 336 L381 331 L393 326 Z" opacity="0.9"/>
+    <circle cx="164" cy="116" r="4" fill="#6EE7B7"/>
+    <circle cx="348" cy="108" r="3.5" fill="#FDE047"/>
+    <circle cx="186" cy="366" r="3" fill="#6EE7B7"/>
+    <circle cx="332" cy="378" r="4" fill="#FDE047"/>
+  </g>
+</svg>

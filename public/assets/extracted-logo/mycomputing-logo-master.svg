@@ -1,0 +1,60 @@
+<svg width="240" height="240" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MyComputing Logic Prism emblem with Newton Group tree and apple">
+  <defs>
+    <clipPath id="newton-core-clip">
+      <rect x="85" y="85" width="70" height="70" rx="17"/>
+    </clipPath>
+    <radialGradient id="newton-apple-grad" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#FF5C5C"/>
+      <stop offset="48%" stop-color="#C8102E"/>
+      <stop offset="100%" stop-color="#7A0618"/>
+    </radialGradient>
+  </defs>
+  <g stroke="#B8893A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M120 28 V68"/>
+    <path d="M120 172 V212"/>
+    <path d="M28 120 H68"/>
+    <path d="M172 120 H212"/>
+    <circle cx="120" cy="28" r="3.2" fill="#B8893A"/>
+    <circle cx="120" cy="212" r="3.2" fill="#B8893A"/>
+    <circle cx="28" cy="120" r="3.2" fill="#B8893A"/>
+    <circle cx="212" cy="120" r="3.2" fill="#B8893A"/>
+  </g>
+  <g>
+    <path d="M32 50 C32 40.0589 40.0589 32 50 32 H104 C108.418 32 112 35.5817 112 40 V84 C112 99.464 99.464 112 84 112 H40 C35.5817 112 32 108.418 32 104 V50 Z" fill="#2554D4"/>
+    <path d="M54 73 L71 54 L88 63" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="54" cy="73" r="4.3" fill="#FFFFFF"/>
+    <circle cx="71" cy="54" r="4.3" fill="#FFFFFF"/>
+    <circle cx="88" cy="63" r="4.3" fill="#FFFFFF"/>
+  </g>
+  <g>
+    <path d="M128 40 C128 35.5817 131.582 32 136 32 H190 C199.941 32 208 40.0589 208 50 V104 C208 108.418 204.418 112 200 112 H156 C140.536 112 128 99.464 128 84 V40 Z" fill="#E04E32"/>
+    <rect x="153" y="49" width="34" height="26" rx="5" stroke="#FFFFFF" stroke-width="2.6"/>
+    <polygon points="166,56 177,62 166,68" fill="#FFFFFF"/>
+  </g>
+  <g>
+    <path d="M32 136 C32 131.582 35.5817 128 40 128 H84 C99.464 128 112 140.536 112 156 V200 C112 204.418 108.418 208 104 208 H50 C40.0589 208 32 199.941 32 190 V136 Z" fill="#0F8B6D"/>
+    <path d="M60 165 L50 175 L60 185" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M80 165 L90 175 L80 185" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="70" cy="175" r="3.4" fill="#FFFFFF"/>
+  </g>
+  <g>
+    <path d="M128 156 C128 140.536 140.536 128 156 128 H200 C204.418 128 208 131.582 208 136 V190 C208 199.941 199.941 208 190 208 H136 C131.582 208 128 204.418 128 200 V156 Z" fill="#D98A16"/>
+    <rect x="155" y="175" width="7" height="14" rx="2" fill="#FFFFFF"/>
+    <rect x="168" y="163" width="7" height="26" rx="2" fill="#FFFFFF"/>
+    <rect x="181" y="169" width="7" height="20" rx="2" fill="#FFFFFF"/>
+  </g>
+  <g>
+    <rect x="82" y="82" width="76" height="76" rx="20" fill="#FFFFFF" stroke="#111827" stroke-width="3"/>
+    <g clip-path="url(#newton-core-clip)">
+      <rect x="85" y="85" width="70" height="70" fill="#FFFFFF"/>
+      <!-- Pure-vector Newton Group tree & falling apple crest -->
+      <path d="M117 151 L118 126 L108 121 L110 119 L118.5 123 L118.5 117 L122.5 117 L122.5 126 L129 121.5 L130.5 123.5 L123 129 L124 151 L127 153 H114 Z" fill="#68431D"/>
+      <path d="M97 118 C92 114 91 106 96 101 C96 95 103 91 109 92 C113 87 123 86 129 90 C136 89 143 93 145 99 C150 103 151 111 147 117 C148 123 143 128 136 127 C132 131 124 131 120 127 C115 130 108 129 105 125 C99 126 95 122 97 118 Z" fill="#3B7141"/>
+      <path d="M100 117 C97 113 98 106 103 104 C105 109 111 108 113 114 C117 113 121 116 122 121 C116 126 105 125 100 117 Z" fill="#234729" opacity="0.68"/>
+      <path d="M126 124 C126 117 132 113 138 115 C143 111 146 114 145 119 C143 126 132 129 126 124 Z" fill="#234729" opacity="0.72"/>
+      <path d="M107 131 C103 131 100 134 100 138 C100 142.5 103.5 146 107 145.5 C110.5 146 114 142.5 114 138 C114 134 111 131 107 131 Z" fill="url(#newton-apple-grad)"/>
+      <path d="M107 132.5 C107.2 130.5 108.5 129.3 110 129" stroke="#4D2C11" stroke-width="1.4" stroke-linecap="round"/>
+      <ellipse cx="104.2" cy="135.2" rx="1.6" ry="2.4" transform="rotate(-22 104.2 135.2)" fill="#FFFFFF" opacity="0.45"/>
+    </g>
+  </g>
+</svg>

@@ -1,5 +1,7 @@
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { isDynamicImportError } from '../../utils/lazyWithRetry';
+import { reportClientError, sanitiseTelemetryText } from '../../utils/superAgentClient';
 import { LogicPrismLogo, SCHOOL_INFO } from './SchoolBrandMark';
 
 interface Props {
@@ -35,7 +37,15 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public override componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('MyComputing ErrorBoundary caught:', error, info);
+    const safeMessage = sanitiseTelemetryText(
+      error?.message || 'Unexpected UI error',
+      240
+    );
+    reportClientError(error, {
+      source: 'error-boundary',
+      componentStack: info?.componentStack ?? '',
+    });
+    console.error('MyComputing ErrorBoundary caught:', safeMessage);
   }
 
   private handleRecover = () => {
@@ -49,7 +59,10 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       let friendlyDetail =
         'Something went wrong while updating your Computing session. Your local progress remains safely saved.';
-      if (this.state.message.includes('Missing or insufficient permissions')) {
+      if (isDynamicImportError(this.state.message)) {
+        friendlyDetail =
+          'A fresh classroom update just finished loading. Tap Reload Application to open the updated view cleanly.';
+      } else if (this.state.message.includes('Missing or insufficient permissions')) {
         friendlyDetail =
           'Your teacher session needs a quick refresh. Please reload or sign in again with your verified school Google account.';
       }
@@ -93,7 +106,23 @@ export class ErrorBoundary extends Component<Props, State> {
               )}
               <button
                 type="button"
-                onClick={() => window.location.reload()}
+                onClick={() => {
+                  if (typeof window !== 'undefined' && typeof window.caches !== 'undefined') {
+                    void window.caches
+                      .keys()
+                      .then((keys) =>
+                        Promise.all(
+                          keys
+                            .filter((k) => k.startsWith('mycomputing-'))
+                            .map((k) => window.caches.delete(k))
+                        )
+                      )
+                      .catch(() => {})
+                      .finally(() => window.location.reload());
+                  } else {
+                    window.location.reload();
+                  }
+                }}
                 className={this.props.inline ? 'studio-btn-secondary' : 'studio-btn-primary mx-auto'}
               >
                 <RotateCcw className="h-4 w-4" />

@@ -94,6 +94,8 @@ export function PupilUnitJourneyView({
           <img
             src={blueprintSvg}
             alt={`${displayedUnit.yearGroup} ${displayedUnit.title} visual curriculum blueprint`}
+            loading="lazy"
+            decoding="async"
             className="w-full h-auto rounded-xl object-contain block"
           />
         </div>

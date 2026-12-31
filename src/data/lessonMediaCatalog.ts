@@ -184,7 +184,7 @@ export const UNIT_VISUAL_MANIFEST: Record<string, UnitVisualMeta> = {
   'y4-u2': {
     unitKey: 'y4-u2',
     heroImage: '/assets/unit-visuals/y4-u2.jpg',
-    alt: 'Modern school podcast studio desk with condenser microphone, headphones, mixer, and glowing sound waveform',
+    alt: 'Primary school computing desk with a widescreen monitor showing an Audacity-style multi-track audio editing app with continuous bipolar sound waveforms, transport controls, USB microphone, and headphones',
     captionEn: 'Digital audio tools capture voices as waveforms you can trim, balance, and export cleanly.',
     captionAr: 'تلتقط أدوات الصوت الرقمي الأصوات كموجات يمكن قصها وموازنتها وتصديرها بوضوح.',
     realWorldContext: 'Radio hosts, audiobooks, and KS2 podcasts layer speech and quiet background music.',
@@ -290,7 +290,7 @@ export const UNIT_VISUAL_MANIFEST: Record<string, UnitVisualMeta> = {
   'y5-u4': {
     unitKey: 'y5-u4',
     heroImage: '/assets/unit-visuals/y5-u4.jpg',
-    alt: 'Data discovery studio with organised records, bar charts, and clean visual comparison displays',
+    alt: 'Primary school computing desk with a widescreen monitor showing a structured flat-file database table, search and filter controls, and a live comparison bar chart beside paper record cards',
     captionEn: 'Flat-file databases store records in fields you can sort, filter, and chart accurately.',
     captionAr: 'تخزن قواعد البيانات المسطحة السجلات في حقول يمكن فرزها وتصفيتها وتمثيلها بيانياً.',
     realWorldContext: 'School libraries, weather archives, and planet catalogues run on structured tables.',
@@ -303,7 +303,7 @@ export const UNIT_VISUAL_MANIFEST: Record<string, UnitVisualMeta> = {
   'y5-u5': {
     unitKey: 'y5-u5',
     heroImage: '/assets/unit-visuals/y5-u5.jpg',
-    alt: 'Digital media studio showcasing crisp layered shapes, vector tools, and balanced colour palettes',
+    alt: 'Primary school computing desk with a widescreen monitor showing a vector graphics drawing app with layered shapes, selection handles, toolbar, and a drawing tablet',
     captionEn: 'Vector graphics use layered maths shapes that stay razor-sharp at any zoom level.',
     captionAr: 'تستخدم الرسوميات المتجهة أشكالاً رياضية وطبقات تبقى واضحة تماماً عند أي تكبير.',
     realWorldContext: 'Logos, road signs, and app icons are built as vectors so they print cleanly huge or tiny.',
@@ -344,7 +344,7 @@ export const UNIT_VISUAL_MANIFEST: Record<string, UnitVisualMeta> = {
   'y6-u2': {
     unitKey: 'y6-u2',
     heroImage: '/assets/unit-visuals/y6-u2.jpg',
-    alt: 'Modern computing studio workspace showing structured screen layouts, webpage design, and collaborative stations',
+    alt: 'Primary school computing desk with a widescreen monitor displaying a visual webpage builder and browser layout beside a hand-drawn wireframe sketch notepad',
     captionEn: 'Well-structured webpages balance clear navigation, accessible headings, and copyright-safe media.',
     captionAr: 'توازن صفحات الويب المنظمة بين التنقل الواضح والعناوين الميسرة والوسائط المرخصة.',
     realWorldContext: 'Real web designers wireframe layout hierarchy before adding text, photos, or links.',
@@ -370,7 +370,7 @@ export const UNIT_VISUAL_MANIFEST: Record<string, UnitVisualMeta> = {
   'y6-u4': {
     unitKey: 'y6-u4',
     heroImage: '/assets/unit-visuals/y6-u4.jpg',
-    alt: 'Data and information studio illustrating spreadsheet tables, bar charts, pie slices, and calculated insights',
+    alt: 'Primary school computing desk with a widescreen monitor showing an authentic spreadsheet app with formula bar, numeric grid table, and embedded bar chart beside a maths notebook',
     captionEn: 'Spreadsheets calculate automatically using formulas like =SUM() and =AVERAGE() plus live charts.',
     captionAr: 'تحسب جداول البيانات تلقائياً باستخدام الصيغ الرياضية والرسوم البيانية المباشرة.',
     realWorldContext: 'Event planners, scientists, and school budgets depend on cell references instead of manual sums.',
@@ -383,7 +383,7 @@ export const UNIT_VISUAL_MANIFEST: Record<string, UnitVisualMeta> = {
   'y6-u5': {
     unitKey: 'y6-u5',
     heroImage: '/assets/unit-visuals/y6-u5.jpg',
-    alt: 'Creative 3D media studio desk featuring geometric CAD building forms, perspective guides, and colour balance',
+    alt: 'Primary school computing desk with a widescreen monitor showing a Tinkercad-style 3D CAD modelling workplane with solid and hollow cutout shapes beside a 3D-printed keyring',
     captionEn: '3D CAD combines solid shapes and hollow cutouts on a gridded workplane to build accurate models.',
     captionAr: 'يدمج التصميم ثلاثي الأبعاد الأشكال الصلبة والمفرغة على مستوى عمل شبكي لبناء نماذج دقيقة.',
     realWorldContext: 'Architects, engineers, and product designers prototype 3D models before printing or building.',

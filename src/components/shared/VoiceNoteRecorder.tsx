@@ -424,7 +424,7 @@ export function VoiceNoteRecorder({
   const remainingSeconds = Math.max(0, MAX_SECONDS - elapsedSeconds);
 
   return (
-    <div ref={containerRef} className="rounded-2xl border border-slate-200 bg-canvas/85 p-4 space-y-3">
+    <div ref={containerRef} className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-canvas/85 dark:bg-slate-900/90 p-4 space-y-3">
       {silentLabMode && (
         <div
           role="status"
@@ -455,7 +455,7 @@ export function VoiceNoteRecorder({
               <button
                 type="button"
                 onClick={stopRecording}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-strand-media px-3.5 py-1.5 text-xs font-extrabold text-white shadow-xs"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-strand-media px-3.5 py-1.5 text-xs font-extrabold text-white shadow-xs"
               >
                 <Square className="h-3.5 w-3.5 fill-current" />
                 Stop Recording ({elapsedSeconds}s / {MAX_SECONDS}s)
@@ -465,7 +465,7 @@ export function VoiceNoteRecorder({
                 type="button"
                 disabled={requestingMic || saving}
                 onClick={() => void startRecording()}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-strand-programming/45 bg-strand-programming-tint px-3.5 py-1.5 text-xs font-extrabold text-strand-programming-deep hover:bg-strand-programming hover:text-white transition-colors disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-strand-programming/45 bg-strand-programming-tint dark:bg-emerald-950/60 px-3.5 py-1.5 text-xs font-extrabold text-strand-programming-deep dark:text-emerald-200 hover:bg-strand-programming hover:text-white transition-colors disabled:opacity-60"
               >
                 {requestingMic ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -485,13 +485,13 @@ export function VoiceNoteRecorder({
 
       {/* Live Visual Audio Recorder Deck */}
       {recording && (
-        <div className="rounded-xl border-2 border-strand-media/45 bg-white p-3.5 space-y-2.5 shadow-2xs">
+        <div className="rounded-xl border-2 border-strand-media/45 bg-white dark:bg-slate-800 p-3.5 space-y-2.5 shadow-2xs">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-2 font-extrabold text-strand-media-deep">
+            <span className="inline-flex items-center gap-2 font-extrabold text-strand-media-deep dark:text-rose-300">
               <span className="h-2.5 w-2.5 rounded-full bg-strand-media animate-pulse" />
               Recording Audio… Speak clearly into your microphone
             </span>
-            <span className="font-mono font-extrabold text-ink-primary tabular-nums">
+            <span className="font-mono font-extrabold text-ink-primary dark:text-slate-100 tabular-nums">
               {String(elapsedSeconds).padStart(2, '0')}s · {remainingSeconds}s left
             </span>
           </div>
@@ -499,7 +499,7 @@ export function VoiceNoteRecorder({
           {/* Animated Live Input Level Bars */}
           <div
             aria-label="Live microphone input level"
-            className="flex h-10 items-end justify-center gap-1 rounded-lg bg-canvas px-3 py-1.5 border border-slate-200"
+            className="flex h-10 items-end justify-center gap-1 rounded-lg bg-canvas dark:bg-slate-900 px-3 py-1.5 border border-slate-200 dark:border-slate-700"
           >
             {Array.from({ length: METER_BARS }).map((_, idx) => {
               const centerBoost = 1 - Math.abs(idx - (METER_BARS - 1) / 2) / (METER_BARS / 1.8);
@@ -545,9 +545,9 @@ export function VoiceNoteRecorder({
 
       {/* Recorded Draft Preview + Upload to Google Drive */}
       {draftPreviewUrl && (
-        <div className="rounded-xl border-2 border-strand-programming/35 bg-white p-3.5 space-y-2.5">
+        <div className="rounded-xl border-2 border-strand-programming/35 bg-white dark:bg-slate-800 p-3.5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-strand-programming-deep">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-strand-programming-deep dark:text-emerald-300">
               <Mic className="h-3.5 w-3.5" />
               Recorded Clip Ready ({draftDuration}s)
             </span>
@@ -555,7 +555,7 @@ export function VoiceNoteRecorder({
               type="button"
               disabled={saving}
               onClick={() => void startRecording()}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-canvas px-2.5 py-1 text-xs font-bold text-ink-secondary hover:bg-slate-100"
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-600 bg-canvas dark:bg-slate-900 px-2.5 py-1 text-xs font-bold text-ink-secondary dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
             >
               <RotateCcw className="h-3 w-3" />
               Re-record
@@ -591,7 +591,7 @@ export function VoiceNoteRecorder({
               type="button"
               disabled={saving}
               onClick={() => void handleSave()}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-strand-programming px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-strand-programming-deep disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-strand-programming px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-strand-programming-deep disabled:opacity-60"
             >
               {saving ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -616,21 +616,21 @@ export function VoiceNoteRecorder({
           {notes.map((note) => (
             <div
               key={note.id}
-              className="rounded-xl border border-slate-200 bg-white p-2.5 space-y-1.5"
+              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 space-y-1.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                   <span
                     className={`rounded-md px-1.5 py-0.5 text-xs font-extrabold ${
                       note.authorRole === 'teacher'
-                        ? 'bg-strand-systems-tint text-strand-systems-deep'
-                        : 'bg-strand-programming-tint text-strand-programming-deep'
+                        ? 'bg-strand-systems-tint dark:bg-blue-950/70 text-strand-systems-deep dark:text-blue-200'
+                        : 'bg-strand-programming-tint dark:bg-emerald-950/70 text-strand-programming-deep dark:text-emerald-200'
                     }`}
                   >
                     {note.authorRole === 'teacher' ? 'Teacher Praise' : 'Pupil Audio'}
                   </span>
-                  <span className="font-bold text-slate-900 truncate">{note.label}</span>
-                  <span className="font-mono text-slate-500">({note.durationSec}s)</span>
+                  <span className="font-bold text-slate-900 dark:text-slate-100 truncate">{note.label}</span>
+                  <span className="font-mono text-slate-500 dark:text-slate-400">({note.durationSec}s)</span>
                   {note.driveUrl && (
                     <a
                       href={note.driveUrl}

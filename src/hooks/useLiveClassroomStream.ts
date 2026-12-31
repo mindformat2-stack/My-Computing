@@ -43,7 +43,8 @@ export function useLiveClassroomStream(enabled: boolean): PushedFocusSignal | nu
         if (
           parsed.mode === 'eyes-front' ||
           parsed.mode === 'quiet-coding' ||
-          parsed.mode === 'save-logoff'
+          parsed.mode === 'save-logoff' ||
+          parsed.mode === 'wrap-up'
         ) {
           setLiveSignal({
             mode: parsed.mode,

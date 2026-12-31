@@ -37,6 +37,7 @@ import {
   parseRosterCsv,
 } from '../../utils/aflHelpers';
 import { buildUtf8Csv } from '../../utils/csvExportHelper';
+import { getQatarClockParts } from '../../utils/schoolTimetableEngine';
 import {
   resolvePupilTermAchievement,
   resolvePupilTermEffort,
@@ -284,6 +285,7 @@ export function AnalyticsRosterTab({
   // ===================== ONE-CLICK MARKBOOK CSV EXPORT =====================
   const handleExportMarkbookCsv = () => {
     if (!activeUnit) return;
+    const qatarExportDate = getQatarClockParts().isoDate;
     const headers = [
       'Pupil Name',
       'Pupil Code',
@@ -297,13 +299,14 @@ export function AnalyticsRosterTab({
       ...unitLessons.map((l) => `L${l.lessonNumber} Score (First/Best)`),
       'Unit Average (%)',
       `${selectedTerm} Mark (/25 · Practical)`,
-      'Achievement Grade',
+      'Mastery Grade (M/WD/P/C/D)',
       'Achievement Descriptor',
-      'Effort Grade',
+      'Effort (1-5)',
       'Effort Descriptor',
       'Exceeding Diamonds',
       'Lesson Rubric (Emg/Sec/Mas)',
       'Teacher Notes',
+      'Export Date (Qatar UTC+3)',
     ];
 
     const dataRows = pupilRows.map((row) => {
@@ -357,6 +360,7 @@ export function AnalyticsRosterTab({
         row.unitMetrics.exceedingCount,
         formatPracticalRubricLabel(row.teacherNote?.practicalLevel),
         row.teacherNote?.note ?? '',
+        qatarExportDate,
       ];
     });
 
@@ -364,7 +368,7 @@ export function AnalyticsRosterTab({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `MyComputing_Markbook_${selectedClass.replace(/\s+/g, '_')}.csv`;
+    link.download = `MyComputing_Markbook_${selectedClass.replace(/\s+/g, '_')}_${qatarExportDate}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -393,7 +397,17 @@ export function AnalyticsRosterTab({
   };
 
   const handleExportRosterCodesCsv = () => {
-    const headers = ['Pupil Name', 'Pupil Code', 'Admission No (AdNo)', 'UPN', 'Class', 'Year Group', 'Status'];
+    const qatarExportDate = getQatarClockParts().isoDate;
+    const headers = [
+      'Pupil Name',
+      'Pupil Code',
+      'Admission No (AdNo)',
+      'UPN',
+      'Class',
+      'Year Group',
+      'Status',
+      'Export Date (Qatar UTC+3)',
+    ];
     const dataRows = classPupils.map((p) => [
       p.displayName,
       p.code,
@@ -402,12 +416,13 @@ export function AnalyticsRosterTab({
       p.className,
       p.yearGroup,
       p.active ? 'Active' : 'Inactive',
+      qatarExportDate,
     ]);
     const blob = new Blob([buildUtf8Csv(headers, dataRows)], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `MyComputing_Pupil_Codes_${selectedClass.replace(/\s+/g, '_')}.csv`;
+    link.download = `MyComputing_Pupil_Codes_${selectedClass.replace(/\s+/g, '_')}_${qatarExportDate}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

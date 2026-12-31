@@ -29,6 +29,7 @@ interface SafeLessonMediaStripProps {
   defaultTab?: 'pictures' | 'video';
   initialVideoChapter?: number;
   reducedMotion?: boolean;
+  showArabicGlossary?: boolean;
   onAddMediaClick?: () => void;
 }
 
@@ -174,6 +175,7 @@ export function SafeLessonMediaStrip({
   defaultTab = 'pictures',
   initialVideoChapter = 0,
   reducedMotion = false,
+  showArabicGlossary = false,
   onAddMediaClick,
 }: SafeLessonMediaStripProps) {
   const db = useAfLDatabase();
@@ -220,18 +222,18 @@ export function SafeLessonMediaStrip({
   return (
     <section
       aria-label="Lesson pictures and videos"
-      className="studio-card lesson-frame-cobalt p-3.5 sm:p-4 space-y-3 bg-white"
+      className="studio-card surface-elevated lesson-frame-cobalt p-4 sm:p-5 space-y-3.5"
     >
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+        <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-1">
           <button
             type="button"
             onClick={() => setActiveTab('pictures')}
-            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-extrabold transition-colors whitespace-nowrap ${
+            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
               activeTab === 'pictures'
                 ? 'bg-strand-systems text-white shadow-2xs'
-                : 'text-slate-700 hover:bg-white'
+                : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700'
             }`}
           >
             <ImageIcon className="h-3.5 w-3.5 shrink-0" />
@@ -240,10 +242,10 @@ export function SafeLessonMediaStrip({
           <button
             type="button"
             onClick={() => setActiveTab('video')}
-            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-extrabold transition-colors whitespace-nowrap ${
+            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
               activeTab === 'video'
                 ? 'bg-strand-programming text-white shadow-2xs'
-                : 'text-slate-700 hover:bg-white'
+                : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700'
             }`}
           >
             <Film className="h-3.5 w-3.5 shrink-0" />
@@ -338,9 +340,11 @@ export function SafeLessonMediaStrip({
           </div>
           <p className="text-xs font-medium text-ink-secondary">
             Tap any picture or diagram to zoom in full screen.{' '}
-            <span dir="rtl" lang="ar" className="text-strand-systems-deep font-semibold">
-              {bundle.captionAr}
-            </span>
+            {showArabicGlossary && bundle.captionAr && (
+              <span dir="rtl" lang="ar" className="font-arabic text-strand-systems-deep font-semibold">
+                {bundle.captionAr}
+              </span>
+            )}
           </p>
         </div>
       )}

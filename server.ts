@@ -164,26 +164,31 @@ function isHttpsRequest(req: Request): boolean {
   return IS_PROD || req.secure || forwardedProto === 'https';
 }
 
-function buildStaffSessionCookie(req: Request, value: string, maxAgeSec: number): string {
+function buildSessionCookieString(
+  req: Request,
+  name: string,
+  value: string,
+  maxAgeSec: number
+): string {
+  const maxAgeAttr = maxAgeSec <= 0 ? '; Max-Age=0' : '';
   if (isHttpsRequest(req)) {
-    // SameSite=None; Secure; Partitioned allows the HttpOnly session cookie inside embedded preview iframes
-    return `mycomputing_staff_session=${value}; HttpOnly; SameSite=None; Secure; Partitioned; Path=/; Max-Age=${maxAgeSec}`;
+    // SameSite=None; Secure; Partitioned allows the HttpOnly session cookie inside embedded preview iframes.
+    // Session-scoped (no persistent Max-Age when active) so closing the app/browser closes the session.
+    return `${name}=${value}; HttpOnly; SameSite=None; Secure; Partitioned; Path=/${maxAgeAttr}`;
   }
-  return `mycomputing_staff_session=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSec}`;
+  return `${name}=${value}; HttpOnly; SameSite=Lax; Path=/${maxAgeAttr}`;
+}
+
+function buildStaffSessionCookie(req: Request, value: string, maxAgeSec: number): string {
+  return buildSessionCookieString(req, 'mycomputing_staff_session', value, maxAgeSec);
 }
 
 function buildPupilSessionCookie(req: Request, value: string, maxAgeSec: number): string {
-  if (isHttpsRequest(req)) {
-    return `mycomputing_pupil_session=${value}; HttpOnly; SameSite=None; Secure; Partitioned; Path=/; Max-Age=${maxAgeSec}`;
-  }
-  return `mycomputing_pupil_session=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSec}`;
+  return buildSessionCookieString(req, 'mycomputing_pupil_session', value, maxAgeSec);
 }
 
 function buildParentSessionCookie(req: Request, value: string, maxAgeSec: number): string {
-  if (isHttpsRequest(req)) {
-    return `mycomputing_parent_session=${value}; HttpOnly; SameSite=None; Secure; Partitioned; Path=/; Max-Age=${maxAgeSec}`;
-  }
-  return `mycomputing_parent_session=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSec}`;
+  return buildSessionCookieString(req, 'mycomputing_parent_session', value, maxAgeSec);
 }
 
 function readCookieValue(req: Request, cookieName: string): string | null {
@@ -670,7 +675,14 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     });
   });
 
+  let closeActivePupilSessionsForRequest:
+    | ((req: Request, bodyDeviceId?: string) => void)
+    | null = null;
+
   app.post('/api/auth/logout', (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as { deviceId?: unknown };
+    const bodyDeviceId = typeof body.deviceId === 'string' ? body.deviceId.trim() : '';
+    closeActivePupilSessionsForRequest?.(req, bodyDeviceId || undefined);
     res.setHeader('Set-Cookie', [
       buildStaffSessionCookie(req, '', 0),
       buildPupilSessionCookie(req, '', 0),
@@ -683,7 +695,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   // 0a. LIVE CLASSROOM SIGNALS (SERVER-SENT EVENTS FOR INSTANT LAB SYNC)
   // =========================================================================
   interface ClassroomSignalEventPayload {
-    mode: 'eyes-front' | 'quiet-coding' | 'save-logoff' | 'clear';
+    mode: 'eyes-front' | 'quiet-coding' | 'save-logoff' | 'wrap-up' | 'clear';
     className?: string;
     pushedAt: string;
     expiresAt?: string;
@@ -829,6 +841,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       rawMode !== 'eyes-front' &&
       rawMode !== 'quiet-coding' &&
       rawMode !== 'save-logoff' &&
+      rawMode !== 'wrap-up' &&
       rawMode !== 'clear'
     ) {
       res.status(400).json({ ok: false, error: 'Invalid classroom signal mode.' });
@@ -1292,26 +1305,47 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     return 45;
   }
 
+  function normalisePinDigits(raw: string): string {
+    return raw
+      .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+      .replace(/\s+/g, '')
+      .trim();
+  }
+
+  const DEFAULT_SCHOOL_PINS: Record<'admin' | 'cover' | 'slt', string> = {
+    admin: '2361',
+    cover: '2468',
+    slt: '7890',
+  };
+
   function verifyRolePin(enteredPin: string, role: 'admin' | 'cover' | 'slt'): boolean {
+    const normalisedPin = normalisePinDigits(enteredPin);
+    if (!normalisedPin) return false;
     if (role === 'admin' && runtimePins.adminHash) {
-      return verifyStoredPinHash(enteredPin, runtimePins.adminHash);
+      return verifyStoredPinHash(normalisedPin, runtimePins.adminHash);
     }
     if (role === 'cover' && runtimePins.coverHash) {
-      return verifyStoredPinHash(enteredPin, runtimePins.coverHash);
+      return verifyStoredPinHash(normalisedPin, runtimePins.coverHash);
     }
     if (role === 'slt' && runtimePins.sltHash) {
-      return verifyStoredPinHash(enteredPin, runtimePins.sltHash);
+      return verifyStoredPinHash(normalisedPin, runtimePins.sltHash);
     }
-    if (IS_PROD && !process.env.TEACHER_PIN && !process.env.COVER_PIN && !process.env.SLT_PIN) {
-      return false;
-    }
-    const fallbackPins: Record<'admin' | 'cover' | 'slt', string> = {
-      admin: (process.env.TEACHER_PIN || (IS_PROD ? '' : '2361')).trim(),
-      cover: (process.env.COVER_PIN || (IS_PROD ? '' : '2468')).trim(),
-      slt: (process.env.SLT_PIN || (IS_PROD ? '' : '7890')).trim(),
+    const envHashes: Record<'admin' | 'cover' | 'slt', string> = {
+      admin: (process.env.TEACHER_PIN_HASH || '').trim(),
+      cover: (process.env.COVER_PIN_HASH || '').trim(),
+      slt: (process.env.SLT_PIN_HASH || '').trim(),
     };
-    if (!fallbackPins[role]) return false;
-    return timingSafePinEqual(enteredPin.trim(), fallbackPins[role]);
+    if (envHashes[role]) {
+      return verifyStoredPinHash(normalisedPin, envHashes[role]);
+    }
+    const configuredPins: Record<'admin' | 'cover' | 'slt', string> = {
+      admin: (process.env.TEACHER_PIN || DEFAULT_SCHOOL_PINS.admin).trim(),
+      cover: (process.env.COVER_PIN || DEFAULT_SCHOOL_PINS.cover).trim(),
+      slt: (process.env.SLT_PIN || DEFAULT_SCHOOL_PINS.slt).trim(),
+    };
+    if (!configuredPins[role]) return false;
+    return timingSafePinEqual(normalisedPin, configuredPins[role]);
   }
 
   liveStaffDirectoryLookup = (email?: string, uid?: string) => {
@@ -1424,6 +1458,15 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     const uid = typeof body.uid === 'string' ? body.uid.trim() : '';
     if (email) revokedStaffKeys.add(email);
     if (uid) revokedStaffKeys.add(uid);
+    recordServerSecurityAuditEvent({
+      eventType: 'staff-session-revoked',
+      actorRole: staff.role,
+      actorLabel: staff.email || staff.role,
+      route: '/api/staff/revoke-session',
+      outcome: 'revoked',
+      detail: `Target ref: ${uid ? hashShortCode(uid) : email ? hashShortCode(email) : 'none'}`,
+      ip: req.ip || req.socket.remoteAddress || 'unknown',
+    });
     res.status(200).json({ ok: true, revoked: { email: email || null, uid: uid || null } });
   });
 
@@ -1481,13 +1524,19 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     const parsed = parseBody(VerifyPinRequestSchema, req, res);
     if (!parsed) return;
     await ensureServerPrivateHydrated();
-    const { pin: enteredPin, role } = parsed;
+    const enteredPin = normalisePinDigits(parsed.pin);
+    const { role } = parsed;
 
     if (verifyRolePin(enteredPin, role)) {
       pinFailureBuckets.delete(ip);
+      closeActivePupilSessionsForRequest?.(req);
       const grantedRole: ServerStaffRole = role === 'admin' ? 'super_admin' : role;
       const token = signStaffToken(grantedRole);
-      res.setHeader('Set-Cookie', buildStaffSessionCookie(req, token, 28800));
+      res.setHeader('Set-Cookie', [
+        buildStaffSessionCookie(req, token, 28800),
+        buildPupilSessionCookie(req, '', 0),
+        buildParentSessionCookie(req, '', 0),
+      ]);
       res.status(200).json({
         ok: true,
         role: grantedRole,
@@ -1502,11 +1551,16 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     );
     if (matchedStaff) {
       pinFailureBuckets.delete(ip);
+      closeActivePupilSessionsForRequest?.(req);
       const token = signStaffToken(matchedStaff.role, {
         uid: matchedStaff.id,
         email: matchedStaff.email,
       });
-      res.setHeader('Set-Cookie', buildStaffSessionCookie(req, token, 28800));
+      res.setHeader('Set-Cookie', [
+        buildStaffSessionCookie(req, token, 28800),
+        buildPupilSessionCookie(req, '', 0),
+        buildParentSessionCookie(req, '', 0),
+      ]);
       res.status(200).json({
         ok: true,
         role: matchedStaff.role,
@@ -1520,6 +1574,15 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     const nextFails = record.fails + 1;
     if (nextFails >= 5) {
       pinFailureBuckets.set(ip, { fails: 0, lockedUntil: now + 60_000 });
+      recordServerSecurityAuditEvent({
+        eventType: 'pin-lockout',
+        actorRole: 'guest',
+        actorLabel: role,
+        route: '/api/auth/verify-pin',
+        outcome: 'locked_429',
+        detail: `5 failed staff PIN attempts for role=${role}; 60s cooldown enforced.`,
+        ip,
+      });
       res.status(429).json({
         ok: false,
         locked: true,
@@ -1655,8 +1718,13 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       const schoolWorkspaceId =
         runtimePins.primarySchoolUid || (isPrimarySuperAdmin ? user.localId : null);
 
+      closeActivePupilSessionsForRequest?.(req);
       const token = signStaffToken(normalisedRole, { uid: user.localId, email: user.email });
-      res.setHeader('Set-Cookie', buildStaffSessionCookie(req, token, 28800));
+      res.setHeader('Set-Cookie', [
+        buildStaffSessionCookie(req, token, 28800),
+        buildPupilSessionCookie(req, '', 0),
+        buildParentSessionCookie(req, '', 0),
+      ]);
       res.status(200).json({
         ok: true,
         role: normalisedRole,
@@ -2031,6 +2099,15 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     await saveRosterToFirestore(merged);
     void persistPupilSessionsBestEffort();
     void persistPupilConcernsBestEffort();
+    recordServerSecurityAuditEvent({
+      eventType: 'pupil-erased',
+      actorRole: staff.role,
+      actorLabel: staff.email || staff.role,
+      route: '/api/staff/students/:code',
+      outcome: 'erased',
+      detail: `PDPPL erasure ref=${hashShortCode(code)} (progress:${syncErased.progressRemoved}, messages:${syncErased.messagesRemoved})`,
+      ip: req.ip || req.socket.remoteAddress || 'unknown',
+    });
     res.status(200).json({
       ok: true,
       erasedCode: code,
@@ -2099,9 +2176,101 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   const FIRESTORE_AUTH_STATE_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/serverPrivate/schoolAuthState`;
   const FIRESTORE_SESSIONS_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/serverPrivate/pupilSessions`;
   const FIRESTORE_CONCERNS_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/serverPrivate/pupilConcerns`;
+  const FIRESTORE_SECURITY_AUDIT_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/serverPrivate/securityAuditLog`;
+  const FIRESTORE_SYSTEM_ERRORS_COLLECTION_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/system_errors`;
+
+  type ServerSecurityAuditEventType =
+    | 'pin-lockout'
+    | 'parent-lockout'
+    | 'staff-session-revoked'
+    | 'pupil-erased'
+    | 'dsl-concern-reviewed'
+    | 'client-error';
+
+  interface ServerSecurityAuditEntry {
+    id: string;
+    timestamp: string;
+    qatarDate: string;
+    eventType: ServerSecurityAuditEventType;
+    actorRole: string;
+    actorLabel: string;
+    route: string;
+    outcome: string;
+    ipHash: string;
+    detail: string;
+  }
+
+  const serverSecurityAuditLog: ServerSecurityAuditEntry[] = [];
+
+  function formatQatarIsoDateServer(date: Date = new Date()): string {
+    const qatarMs = date.getTime() + 3 * 60 * 60 * 1000;
+    return new Date(qatarMs).toISOString().slice(0, 10);
+  }
+
+  function sanitiseServerTelemetryText(value: unknown, maxLen: number): string {
+    return String(value ?? '')
+      .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[redacted-email]')
+      .replace(/\bFAM-[A-Z0-9_-]{3,24}\b/gi, '[redacted-code]')
+      .replace(/\b[A-Z][A-Z0-9]{1,3}-\d{2,6}\b/g, '[redacted-code]')
+      .replace(/\b[A-Z]\d{3,5}\b/g, '[redacted-code]')
+      .replace(/\b\d{6,}\b/g, '[redacted-id]')
+      .slice(0, maxLen);
+  }
+
+  function recordServerSecurityAuditEvent(params: {
+    eventType: ServerSecurityAuditEventType;
+    actorRole: string;
+    actorLabel: string;
+    route: string;
+    outcome: string;
+    detail: string;
+    ip?: string;
+  }): ServerSecurityAuditEntry {
+    const now = new Date();
+    const entry: ServerSecurityAuditEntry = {
+      id: `sec_${now.getTime()}_${crypto.randomBytes(3).toString('hex')}`,
+      timestamp: now.toISOString(),
+      qatarDate: formatQatarIsoDateServer(now),
+      eventType: params.eventType,
+      actorRole: String(params.actorRole || 'unknown').slice(0, 32),
+      actorLabel: sanitiseServerTelemetryText(params.actorLabel || 'system', 80),
+      route: String(params.route || '/').slice(0, 160),
+      outcome: String(params.outcome || 'recorded').slice(0, 48),
+      ipHash: hashShortCode(params.ip || 'unknown'),
+      detail: sanitiseServerTelemetryText(params.detail || '', 300),
+    };
+    serverSecurityAuditLog.unshift(entry);
+    if (serverSecurityAuditLog.length > 200) serverSecurityAuditLog.length = 200;
+    void persistSecurityAuditLogBestEffort();
+    return entry;
+  }
+
+  async function persistSecurityAuditLogBestEffort(): Promise<void> {
+    try {
+      const token = await getGcpFirestoreToken();
+      if (!token) return;
+      await fetch(FIRESTORE_SECURITY_AUDIT_DOC_URL, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'x-goog-user-project': FIRESTORE_PROJECT_ID,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fields: {
+            updatedAt: { stringValue: new Date().toISOString() },
+            eventsJson: { stringValue: JSON.stringify(serverSecurityAuditLog.slice(0, 200)) },
+          },
+        }),
+        signal: AbortSignal.timeout(4000),
+      });
+    } catch {
+      // Non-fatal: in-memory security audit log remains active
+    }
+  }
 
   function isValidTeacherOrCoverPin(pin: string): boolean {
-    const trimmed = pin.trim();
+    const trimmed = normalisePinDigits(pin);
     if (!/^[0-9]{4,8}$/.test(trimmed)) return false;
     if (verifyRolePin(trimmed, 'admin') || verifyRolePin(trimmed, 'cover') || verifyRolePin(trimmed, 'slt')) {
       return true;
@@ -2110,6 +2279,28 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       (s) => s.active && s.quickPinHash && verifyStoredPinHash(trimmed, s.quickPinHash)
     );
   }
+
+  closeActivePupilSessionsForRequest = (req: Request, bodyDeviceId?: string) => {
+    const pupilCookie = verifyPupilSessionCookie(req);
+    const cookieDeviceId = pupilCookie?.deviceId?.trim();
+    let changed = false;
+    for (const [devId, session] of pupilDeviceSessions.entries()) {
+      const matchesDevice =
+        (bodyDeviceId && devId === bodyDeviceId) || (cookieDeviceId && devId === cookieDeviceId);
+      const matchesCode = Boolean(pupilCookie?.code && session.code === pupilCookie.code);
+      if (matchesDevice || matchesCode) {
+        // Close the live session immediately while preserving anti-sharing device cooldown if active
+        if (session.sessionToken || session.lastSeenAt > 0) {
+          session.sessionToken = '';
+          session.lastSeenAt = 0;
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      void persistPupilSessionsBestEffort();
+    }
+  };
 
   async function persistAuthStateBestEffort(): Promise<void> {
     try {
@@ -2366,7 +2557,37 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         } catch {
           // Non-fatal on local dev
         }
-        // 4. Hydrate cross-device pupil progress & direct messages
+        // 4. Hydrate durable server security audit log
+        try {
+          const resp = await fetch(FIRESTORE_SECURITY_AUDIT_DOC_URL, {
+            method: 'GET',
+            headers,
+            signal: AbortSignal.timeout(3500),
+          });
+          if (resp.ok) {
+            const docJson = (await resp.json()) as {
+              fields?: { eventsJson?: { stringValue?: string } };
+            };
+            const rawEvents = docJson.fields?.eventsJson?.stringValue;
+            if (rawEvents) {
+              const list = JSON.parse(rawEvents) as ServerSecurityAuditEntry[];
+              if (Array.isArray(list)) {
+                const seenIds = new Set(serverSecurityAuditLog.map((e) => e.id));
+                for (const ev of list) {
+                  if (ev && typeof ev.id === 'string' && !seenIds.has(ev.id)) {
+                    serverSecurityAuditLog.push(ev);
+                    seenIds.add(ev.id);
+                  }
+                }
+                serverSecurityAuditLog.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
+                if (serverSecurityAuditLog.length > 200) serverSecurityAuditLog.length = 200;
+              }
+            }
+          }
+        } catch {
+          // Non-fatal on local dev
+        }
+        // 5. Hydrate cross-device pupil progress & direct messages
         await hydratePupilSyncFromFirestore(token);
 
         lastPrivateHydrateAtMs = Date.now();
@@ -2593,8 +2814,106 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         reviewedByDslAt: reviewedAt,
         ...(cleanNote ? { dslNote: cleanNote } : {}),
       });
+      recordServerSecurityAuditEvent({
+        eventType: 'dsl-concern-reviewed',
+        actorRole: staff.role,
+        actorLabel: staff.email || staff.role,
+        route: '/api/teacher/concerns/:id/review',
+        outcome: 'reviewed',
+        detail: `Reviewed safeguarding concern ${found.id}${cleanNote ? ' (with DSL note)' : ''}.`,
+        ip: req.ip || req.socket.remoteAddress || 'unknown',
+      });
     }
     res.status(200).json({ ok: true, reviewedByDslAt: reviewedAt, found: Boolean(found) });
+  });
+
+  app.get('/api/admin/security-audit-log', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!checkRateLimit(req, res)) return;
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff) {
+      res.status(401).json({ ok: false, error: 'Staff sign-in required.' });
+      return;
+    }
+    if (staff.role !== 'super_admin' && staff.role !== 'admin') {
+      res.status(403).json({ ok: false, error: 'Admin sign-in required to view security audit logs.' });
+      return;
+    }
+    await ensureServerPrivateHydrated();
+    res.status(200).json({
+      ok: true,
+      events: serverSecurityAuditLog.slice(0, 150),
+    });
+  });
+
+  app.post('/api/telemetry/client-error', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!checkRateLimit(req, res)) return;
+    const body = (req.body ?? {}) as {
+      message?: unknown;
+      stack?: unknown;
+      route?: unknown;
+      viewport?: unknown;
+      role?: unknown;
+      source?: unknown;
+    };
+    const message = sanitiseServerTelemetryText(body.message, 500).trim();
+    if (!message) {
+      res.status(400).json({ ok: false, error: 'Error message is required.' });
+      return;
+    }
+    const stack = sanitiseServerTelemetryText(body.stack, 1500);
+    const route = sanitiseServerTelemetryText(
+      String(body.route ?? '/').replace(/\/(pupil|parent)\/[^/]+/gi, '/$1/[redacted]'),
+      200
+    );
+    const viewport = String(body.viewport ?? '0x0').replace(/[^0-9xX]/g, '').slice(0, 40) || '0x0';
+    const rawRole = String(body.role ?? 'unknown').toLowerCase();
+    const allowedRoles = new Set(['admin', 'teacher', 'slt', 'cover', 'pupil', 'parent', 'guest', 'unknown']);
+    const role = allowedRoles.has(rawRole) ? rawRole : 'unknown';
+    const source = String(body.source ?? 'watchdog').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'watchdog';
+
+    recordServerSecurityAuditEvent({
+      eventType: 'client-error',
+      actorRole: role,
+      actorLabel: source,
+      route,
+      outcome: 'captured',
+      detail: `${message}${viewport !== '0x0' ? ` [${viewport}]` : ''}`,
+      ip: req.ip || req.socket.remoteAddress || 'unknown',
+    });
+
+    // Best-effort write to Firestore /system_errors so pupil & parent errors reach Watchdog without opening client write rules
+    void (async () => {
+      try {
+        const token = await getGcpFirestoreToken();
+        if (!token) return;
+        await fetch(FIRESTORE_SYSTEM_ERRORS_COLLECTION_URL, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'x-goog-user-project': FIRESTORE_PROJECT_ID,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            fields: {
+              message: { stringValue: message },
+              stack: { stringValue: stack },
+              route: { stringValue: route },
+              viewport: { stringValue: viewport },
+              role: { stringValue: role },
+              status: { stringValue: 'open' },
+              createdAt: { timestampValue: new Date().toISOString() },
+            },
+          }),
+          signal: AbortSignal.timeout(3500),
+        });
+      } catch {
+        // Non-fatal
+      }
+    })();
+
+    res.status(202).json({ ok: true });
   });
 
   app.post('/api/pupil/verify-code', async (req: Request, res: Response) => {
@@ -2678,18 +2997,20 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         lastSeenAt: now,
       });
       void persistPupilSessionsBestEffort();
-      res.setHeader(
-        'Set-Cookie',
-        buildPupilSessionCookie(req, signPupilToken(clean, deviceId, false), 28800)
-      );
+      res.setHeader('Set-Cookie', [
+        buildPupilSessionCookie(req, signPupilToken(clean, deviceId, false), 28800),
+        buildStaffSessionCookie(req, '', 0),
+        buildParentSessionCookie(req, '', 0),
+      ]);
       res.status(200).json({ ok: true, student: matched, sessionToken, lockedUntil });
       return;
     }
 
-    res.setHeader(
-      'Set-Cookie',
-      buildPupilSessionCookie(req, signPupilToken(clean, deviceId || undefined, isDemoAccount), 28800)
-    );
+    res.setHeader('Set-Cookie', [
+      buildPupilSessionCookie(req, signPupilToken(clean, deviceId || undefined, isDemoAccount), 28800),
+      buildStaffSessionCookie(req, '', 0),
+      buildParentSessionCookie(req, '', 0),
+    ]);
     res.status(200).json({ ok: true, student: matched, ...(isDemoAccount ? { isDemo: true } : {}) });
   });
 
@@ -2703,9 +3024,13 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     await ensureServerPrivateHydrated();
     const body = (req.body ?? {}) as { code?: unknown; childName?: unknown };
     const raw = typeof body.code === 'string' ? body.code.replace(/\s+/g, '').toUpperCase() : '';
+    if (!raw.startsWith('FAM-')) {
+      res.status(400).json({ ok: false, error: 'Please enter a valid family code starting with FAM-.' });
+      return;
+    }
     const clean = raw.replace(/^FAM-?/, '');
     if (!/^[A-Z0-9_-]{3,24}$/.test(clean)) {
-      res.status(400).json({ ok: false, error: 'Please enter a valid family or pupil code.' });
+      res.status(400).json({ ok: false, error: 'Please enter a valid family code starting with FAM-.' });
       return;
     }
     const providedName =
@@ -2743,10 +3068,23 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       const prev = parentVerifyLockouts.get(lockoutKey);
       const lockExpired = Boolean(prev && prev.lockedUntil > 0 && prev.lockedUntil <= nowMs);
       const nextAttempts = (lockExpired ? 0 : prev?.attempts ?? 0) + 1;
+      const lockedUntil =
+        nextAttempts >= PARENT_VERIFY_MAX_ATTEMPTS ? nowMs + PARENT_VERIFY_LOCKOUT_MS : 0;
       parentVerifyLockouts.set(lockoutKey, {
         attempts: nextAttempts,
-        lockedUntil: nextAttempts >= PARENT_VERIFY_MAX_ATTEMPTS ? nowMs + PARENT_VERIFY_LOCKOUT_MS : 0,
+        lockedUntil,
       });
+      if (lockedUntil > 0) {
+        recordServerSecurityAuditEvent({
+          eventType: 'parent-lockout',
+          actorRole: 'parent',
+          actorLabel: `code:${hashShortCode(clean)}`,
+          route: '/api/parent/verify-code',
+          outcome: 'locked_429',
+          detail: `5 failed Family View 2FA attempts; 10m lockout enforced for ref=${hashShortCode(clean)}.`,
+          ip: clientIp,
+        });
+      }
     };
 
     const roster = await getMergedServerRosterAsync();
@@ -2762,25 +3100,21 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     }
     const matched = found.student;
     const normDisplay = normaliseParentNameServer(matched.displayName || '');
-    const candidateTokens = Array.from(
-      new Set(
-        [
-          matched.firstName ?? '',
-          matched.lastName ?? '',
-          matched.displayName ?? '',
-          ...(matched.displayName ?? '').split(/\s+/),
-        ]
-          .map(normaliseParentNameServer)
-          .filter((t) => t.length >= 2)
-      )
+    const normFirst = normaliseParentNameServer(
+      (matched.firstName || matched.displayName.split(/\s+/)[0] || '').trim()
     );
-    const enteredParts = providedName.split(' ').filter((t) => t.length >= 2);
+    const firstWordEntered = providedName.split(' ').filter((t) => t.length >= 2)[0] || '';
+    const matchesFirstName = (candidate: string): boolean =>
+      Boolean(normFirst) &&
+      (candidate === normFirst ||
+        (normFirst.length >= 4 && candidate.length >= 4 && isWithinOneEditServer(normFirst, candidate)));
     const matchesName =
       providedName === normDisplay ||
-      candidateTokens.some((tok) => tok === providedName || isWithinOneEditServer(tok, providedName)) ||
-      enteredParts.some((part) =>
-        candidateTokens.some((tok) => tok === part || isWithinOneEditServer(tok, part))
-      );
+      matchesFirstName(providedName) ||
+      (providedName.includes(' ') &&
+        firstWordEntered.length >= 2 &&
+        matchesFirstName(firstWordEntered) &&
+        normDisplay.includes(providedName.split(' ').slice(-1)[0]));
     if (!matchesName) {
       recordFailedAttempt();
       res.status(403).json({
@@ -2791,10 +3125,12 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     }
 
     parentVerifyLockouts.delete(lockoutKey);
-    res.setHeader(
-      'Set-Cookie',
-      buildParentSessionCookie(req, signParentToken(clean), 4 * 60 * 60)
-    );
+    closeActivePupilSessionsForRequest?.(req);
+    res.setHeader('Set-Cookie', [
+      buildParentSessionCookie(req, signParentToken(clean), 4 * 60 * 60),
+      buildStaffSessionCookie(req, '', 0),
+      buildPupilSessionCookie(req, '', 0),
+    ]);
     res.status(200).json({ ok: true, student: matched });
   });
 

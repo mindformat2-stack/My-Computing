@@ -74,10 +74,10 @@ export const EXAM_QUESTION_TYPE_CATALOG: ExamQuestionTypeMeta[] = [
   },
   {
     key: 'scenario',
-    label: 'E-Safety & Digital Citizenship Scenario',
+    label: 'Online Safety & Digital Literacy Scenario',
     marksRange: '2 marks',
     bloom: 'Apply / Evaluate',
-    description: 'Real-world KS2 online safety, copyright, or password decision prompt with mark-scheme guidance.',
+    description: 'Education for a Connected World KS2 scenario covering privacy, copyright, reliability, or strong passwords with mark-scheme guidance.',
   },
 ];
 
@@ -240,35 +240,35 @@ function buildPracticalBriefForUnits(
   const rubric: PracticalRubricCriterion[] = [
     {
       id: 'crit_plan',
-      criterion: 'Planning & Decomposition',
+      criterion: 'Design, Planning & Decomposition',
       maxMarks: 5,
-      emerging: 'Identifies basic goal with teacher prompt (1–2).',
-      expected: 'Breaks task into clear ordered steps before building (3–4).',
-      greaterDepth: 'Plans steps efficiently and anticipates potential bugs (5).',
+      emerging: 'Identifies the task goal with teacher support (1–2).',
+      expected: 'Decomposes the task into clear ordered steps before building (3–4).',
+      greaterDepth: 'Plans steps efficiently and anticipates potential errors before creating (5).',
     },
     {
       id: 'crit_build',
-      criterion: `Core Technical Execution (${tool})`,
+      criterion: `Technical Execution (${tool})`,
       maxMarks: 10,
-      emerging: 'Uses basic features with partial completion (1–4).',
-      expected: 'Accurately applies key unit tools/blocks to meet all requirements (5–8).',
-      greaterDepth: 'Clean, well-structured build with refined logic/design choices (9–10).',
+      emerging: 'Uses basic tools or commands with partial completion (1–4).',
+      expected: 'Accurately applies key unit tools, commands, or structures to meet all success criteria (5–8).',
+      greaterDepth: 'Produces a well-structured solution with efficient logic or thoughtful design choices (9–10).',
     },
     {
       id: 'crit_debug',
       criterion: 'Testing, Debugging & Refinement',
       maxMarks: 5,
-      emerging: 'Spots an error when guided (1–2).',
-      expected: 'Tests work and fixes bugs independently (3–4).',
-      greaterDepth: 'Systematically tests edge cases and explains fixes clearly (5).',
+      emerging: 'Spots an error when guided by an adult or peer (1–2).',
+      expected: 'Tests work systematically and debugs errors independently (3–4).',
+      greaterDepth: 'Tests edge cases thoroughly and explains each debugging fix using accurate vocabulary (5).',
     },
     {
       id: 'crit_present',
-      criterion: 'Audience Fit, E-Safety & Evaluation',
+      criterion: 'Audience Fit, Online Safety & Evaluation',
       maxMarks: 5,
-      emerging: 'Saves file with basic title (1–2).',
-      expected: 'Saves properly, respects copyright/e-safety, and explains outcome (3–4).',
-      greaterDepth: 'Polished final product with insightful self-evaluation & next step (5).',
+      emerging: 'Saves file with a basic title (1–2).',
+      expected: 'Saves properly, respects copyright and online safety, and evaluates the outcome (3–4).',
+      greaterDepth: 'Delivers a polished outcome with clear self-evaluation and justified improvements (5).',
     },
   ];
 

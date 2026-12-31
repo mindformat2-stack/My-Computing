@@ -48,7 +48,7 @@ test('Bilingual Family QR Invite Letter renders English, Arabic RTL, QR image, a
   assert.doesNotMatch(html, /<img src=x/);
 });
 
-test('Parents Evening 5-minute prep sheet summarizes strengths, questions, and E-Safety license status', () => {
+test('Parents Evening 5-minute prep sheet summarises strengths, questions, and E-Safety licence status', () => {
   const db = createSeedDatabase();
   const student = db.students[0];
   db.settings.schedule.esafetyPledges = [
@@ -69,7 +69,7 @@ test('Parents Evening 5-minute prep sheet summarizes strengths, questions, and E
 
   assert.match(html, /Parents’ Evening/);
   assert.match(html, /Suggested Questions for Parents/);
-  assert.match(html, /E-Safety Lab License verified \(5\/5/);
+  assert.match(html, /E-Safety Lab Licence verified \(5\/5/);
 });
 
 test('Auto-Grouped Intervention Tables split a class accurately across Reteach, Core, and Stretch', () => {

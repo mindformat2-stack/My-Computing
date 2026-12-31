@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Extracted Site Logos — MyComputing</title>
+    <style>
+      :root {
+        --bg: #f4f7fb;
+        --card: #ffffff;
+        --ink: #0f172a;
+        --muted: #475569;
+        --border: #dbe3ee;
+        --primary: #2554d4;
+        --primary-hover: #1d4ed8;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        padding: 32px 20px 64px;
+      }
+      .wrap {
+        max-width: 1080px;
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 28px;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      p.sub {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 14px;
+        text-decoration: none;
+        border: 1px solid transparent;
+        transition: background-color 150ms ease, transform 120ms ease;
+      }
+      .btn-primary {
+        background: var(--primary);
+        color: #ffffff;
+      }
+      .btn-primary:hover { background: var(--primary-hover); }
+      .btn-ghost {
+        background: #ffffff;
+        color: var(--ink);
+        border-color: var(--border);
+      }
+      .btn-ghost:hover { background: #eff6ff; }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 20px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      }
+      .preview {
+        height: 220px;
+        border-radius: 14px;
+        border: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        background-image:
+          linear-gradient(45deg, #f1f5f9 25%, transparent 25%),
+          linear-gradient(-45deg, #f1f5f9 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #f1f5f9 75%),
+          linear-gradient(-45deg, transparent 75%, #f1f5f9 75%);
+        background-size: 20px 20px;
+        background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+        background-color: #ffffff;
+      }
+      .preview img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+      }
+      .title {
+        font-size: 16px;
+        font-weight: 700;
+        margin: 0 0 4px;
+      }
+      .meta {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 0;
+      }
+      .card .btn { width: 100%; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div>
+          <h1>MyComputing Site Logo Pack</h1>
+          <p class="sub">All extracted site logo pictures, transparent PNGs, master SVG, and favicon in one place.</p>
+        </div>
+        <div class="actions">
+          <a class="btn btn-ghost" href="/extracted-characters.html">View Characters</a>
+          <a class="btn btn-primary" href="/assets/extracted-logo/mycomputing-logos.zip" download>Download All (.ZIP)</a>
+        </div>
+      </header>
+      <div class="grid" id="grid"></div>
+    </div>
+    <script>
+      const LOGOS = [
+        ['Main Logo Emblem (Tight Crop)', '1024px transparent PNG — ideal for slides, docs & icons', 'mycomputing-logo-emblem-tight-1024px.png'],
+        ['Main Logo Emblem (Full Canvas)', '2048 × 2048 transparent PNG master file', 'mycomputing-logo-emblem-2048px.png'],
+        ['Stacked Logo Lockup (Tight Crop)', 'Transparent PNG with wordmark & tagline', 'mycomputing-logo-stacked-tight.png'],
+        ['Stacked Logo Lockup (Full Canvas)', '2048 × 2048 transparent PNG lockup', 'mycomputing-logo-stacked-2048px.png'],
+        ['Master Vector Logo (SVG)', 'Crisp scalable vector SVG for any size', 'mycomputing-logo-master.svg'],
+        ['Site Favicon / App Icon', '512 × 512 PNG used for browser tab & PWA icon', 'site-favicon-512px.png'],
+        ['Centre Tree Crest', 'Transparent PNG inner tree & apple emblem', 'newton-tree-core.png'],
+      ];
+      const grid = document.getElementById('grid');
+      for (const [title, desc, file] of LOGOS) {
+        const href = '/assets/extracted-logo/' + file;
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="preview"><img src="${href}" alt="${title}" loading="lazy" /></div>
+          <div>
+            <h2 class="title">${title}</h2>
+            <p class="meta">${desc}</p>
+          </div>
+          <a class="btn btn-ghost" href="${href}" download="${file}">Download ${file.endsWith('.svg') ? 'SVG' : 'PNG'}</a>
+        `;
+        grid.appendChild(card);
+      }
+    </script>
+  </body>
+</html>

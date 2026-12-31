@@ -1,11 +1,13 @@
 import { deleteApp, initializeApp } from 'firebase/app';
 import {
+  browserSessionPersistence,
   createUserWithEmailAndPassword,
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
+  setPersistence,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -22,6 +24,9 @@ import firebaseConfig from '../firebase-applet-config.json';
 
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
+if (typeof window !== 'undefined') {
+  void setPersistence(auth, browserSessionPersistence).catch(() => {});
+}
 
 const FIRESTORE_DATABASE_ID =
   (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId?.trim() ||
@@ -125,14 +130,14 @@ export function handleFirestoreError(
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
       userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
+      email: auth.currentUser?.email ? '[redacted-email]' : null,
       emailVerified: auth.currentUser?.emailVerified,
       isAnonymous: auth.currentUser?.isAnonymous,
       tenantId: auth.currentUser?.tenantId,
       providerInfo:
         auth.currentUser?.providerData?.map((provider) => ({
           providerId: provider.providerId,
-          email: provider.email,
+          email: provider.email ? '[redacted-email]' : null,
         })) || [],
     },
     operationType,
@@ -143,6 +148,9 @@ export function handleFirestoreError(
 }
 
 export async function signInTeacherWithGoogle() {
+  if (typeof window !== 'undefined') {
+    await setPersistence(auth, browserSessionPersistence).catch(() => {});
+  }
   const result = await signInWithPopup(auth, googleProvider);
   const credential = GoogleAuthProvider.credentialFromResult(result);
   if (credential?.accessToken) {
@@ -192,6 +200,9 @@ export async function connectPersonalGoogleDrive(): Promise<{
 }
 
 export async function signInTeacherWithEmailPassword(email: string, password: string) {
+  if (typeof window !== 'undefined') {
+    await setPersistence(auth, browserSessionPersistence).catch(() => {});
+  }
   const credential = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
   const idToken = await credential.user.getIdToken();
   return { user: credential.user, idToken };

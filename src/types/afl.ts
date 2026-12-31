@@ -913,7 +913,8 @@ export interface StaffAccount {
   role: TeacherRole;
   assignedClasses: string[]; // Empty for super_admin / admin = all classes
   assignedYearGroups: YearGroup[];
-  quickPin?: string; // Optional 4-6 digit lab quick PIN
+  quickPin?: string; // Optional 4-6 digit lab quick PIN (never persisted to localStorage or Firestore)
+  hasQuickPin?: boolean; // Safe boolean indicator that a server-hashed quick PIN is configured
   active: boolean;
   isPrimarySuperAdmin?: boolean;
   createdBy: string;
@@ -1085,7 +1086,7 @@ export interface HomeModeSettings {
 }
 
 export interface PushedFocusSignal {
-  mode: 'eyes-front' | 'quiet-coding' | 'save-logoff';
+  mode: 'eyes-front' | 'quiet-coding' | 'save-logoff' | 'wrap-up';
   className?: string; // undefined = all active classes
   pushedAt: string;
   /** Auto-clear ISO timestamp synced to the active period end so signals never linger at home */
@@ -1957,6 +1958,33 @@ export interface ScheduleSettings {
   digitalLeaders?: DigitalLeaderRecord[]; // Appointed Pupil Digital Leaders & weekly school missions
   bebrasProgress?: Record<string, PupilBebrasProgress>; // Per-pupil Bebras CT, AI Trainer & Data Lab completions
   crossCurricularMaps?: Record<string, UnitCrossCurricularMap>; // Cross-curricular subject mappings per computing unit
+  livePupilNudges?: Record<
+    string,
+    { id: string; studentCode: string; message: string; sentAtMs: number; expiresAtMs: number }
+  >; // Per-pupil live classroom nudges (auto-expire after 60s on PupilPortal login)
+  liveStarAwards?: Record<
+    string,
+    {
+      id: string;
+      studentCode: string;
+      xpDelta: number;
+      previousXp: number;
+      newTotalXp: number;
+      reason: string;
+      awardedAtMs: number;
+      expiresAtMs: number;
+    }
+  >; // Per-pupil live "+10 XP" Star Award popups (auto-expire after 60s)
+  liveSpotlightLocks?: Record<
+    string,
+    {
+      className: string;
+      lockedStage: 1 | 2 | 3 | 4 | 5;
+      lockedAtMs: number;
+      expiresAtMs: number;
+      mode: 'spotlight' | 'wrap-up';
+    }
+  >; // Per-class synced Spotlight Lock expiry timestamps for cross-device countdown & auto-unlock
 }
 
 export interface AssignedAid {

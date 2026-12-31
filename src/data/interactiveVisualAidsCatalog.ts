@@ -69,6 +69,37 @@ export interface VisualAidBoardState {
   isolatedItemId: string | null;
   selectedItemId: string | null;
   hideLabels: boolean;
+  /** Maps each physical workbench slotId (originally an item's home id) to the itemId currently placed in that slot. */
+  slotAssignments: Record<string, string>;
+}
+
+export type SimulationSlotOutcome = 'pass' | 'misplaced' | 'disconnected' | 'unreachable';
+
+export interface SimulationStepResult {
+  slotId: string;
+  slotBadge: string;
+  expectedItemId: string;
+  expectedName: string;
+  expectedRoleTag: string;
+  placedItemId: string;
+  placedName: string;
+  placedRoleTag: string;
+  outcome: SimulationSlotOutcome;
+  message: string;
+}
+
+export interface SystemSimulationReport {
+  status: 'healthy' | 'misrouted' | 'broken' | 'isolated';
+  headline: string;
+  explanation: string;
+  steps: SimulationStepResult[];
+  activePathEdgeIds: string[];
+  blockedEdgeIds: string[];
+  misplacedSlotIds: string[];
+  disconnectedSlotIds: string[];
+  unreachableSlotIds: string[];
+  healthyCount: number;
+  totalSlots: number;
 }
 
 const PHOTO = {
@@ -788,6 +819,16 @@ export function resolveVisualAidForContext(params: {
 // PURE BOARD STATE MUTATION HELPERS
 // =========================================================================
 
+export function buildDefaultSlotAssignments(
+  board: VisualAidBoardDefinition
+): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const boardItem of board.items) {
+    map[boardItem.id] = boardItem.id;
+  }
+  return map;
+}
+
 export function createInitialBoardState(
   board: VisualAidBoardDefinition,
   focusItemId?: string
@@ -802,6 +843,7 @@ export function createInitialBoardState(
     isolatedItemId: null,
     selectedItemId: validFocus,
     hideLabels: false,
+    slotAssignments: buildDefaultSlotAssignments(board),
   };
 }
 
@@ -900,6 +942,75 @@ export function resetBoardConnections(
         ? selectedItemId
         : board.items[0]?.id ?? null,
     hideLabels: false,
+    slotAssignments: buildDefaultSlotAssignments(board),
+  };
+}
+
+export function getPlacedItemForSlot(
+  board: VisualAidBoardDefinition,
+  state: VisualAidBoardState,
+  slotId: string
+): VisualAidItem | undefined {
+  const assignedId = state.slotAssignments?.[slotId] ?? slotId;
+  return (
+    board.items.find((i) => i.id === assignedId) ??
+    board.items.find((i) => i.id === slotId)
+  );
+}
+
+export function getSlotIdForItem(
+  board: VisualAidBoardDefinition,
+  state: VisualAidBoardState,
+  itemId: string
+): string {
+  const entries = Object.entries(state.slotAssignments ?? {});
+  const found = entries.find(([, placedId]) => placedId === itemId);
+  if (found) return found[0];
+  return board.items.some((i) => i.id === itemId) ? itemId : board.items[0]?.id ?? itemId;
+}
+
+export function swapItemSlots(
+  state: VisualAidBoardState,
+  board: VisualAidBoardDefinition,
+  slotIdA: string,
+  slotIdB: string
+): VisualAidBoardState {
+  if (!slotIdA || !slotIdB || slotIdA === slotIdB) return state;
+  const baseAssignments: Record<string, string> = {
+    ...buildDefaultSlotAssignments(board),
+    ...(state.slotAssignments ?? {}),
+  };
+  const itemA = baseAssignments[slotIdA];
+  const itemB = baseAssignments[slotIdB];
+  if (!itemA || !itemB) return state;
+  return {
+    ...state,
+    isolatedItemId: null,
+    slotAssignments: {
+      ...baseAssignments,
+      [slotIdA]: itemB,
+      [slotIdB]: itemA,
+    },
+  };
+}
+
+export function scrambleBoardSlots(
+  state: VisualAidBoardState,
+  board: VisualAidBoardDefinition
+): VisualAidBoardState {
+  if (board.items.length < 2) return state;
+  const ids = board.items.map((i) => i.id);
+  const nextAssignments: Record<string, string> = {
+    ...buildDefaultSlotAssignments(board),
+  };
+  // Rotate positions by 1 (and swap middle pair if >= 4) so at least 2 parts are clearly out of order
+  for (let i = 0; i < ids.length; i += 1) {
+    nextAssignments[ids[i]] = ids[(i + 1) % ids.length];
+  }
+  return {
+    ...state,
+    isolatedItemId: null,
+    slotAssignments: nextAssignments,
   };
 }
 
@@ -926,4 +1037,236 @@ export function isItemEffectivelyConnected(
       !state.disconnectedItemIds.includes(c.fromId) &&
       !state.disconnectedItemIds.includes(c.toId)
   );
+}
+
+/**
+ * Simulates real signal/data flow through the physical workbench slots and cables.
+ * Explains in clear KS2 British English what happens when objects are swapped out of
+ * place, cables are unplugged, or a device is powered off / disconnected.
+ */
+export function simulateSystemFlow(
+  board: VisualAidBoardDefinition,
+  state: VisualAidBoardState
+): SystemSimulationReport {
+  const totalSlots = board.items.length;
+  const assignments: Record<string, string> = {
+    ...buildDefaultSlotAssignments(board),
+    ...(state.slotAssignments ?? {}),
+  };
+
+  if (state.isolatedItemId !== null) {
+    const isoSlot = board.items.find((i) => i.id === state.isolatedItemId) ?? board.items[0];
+    const placed = isoSlot ? getPlacedItemForSlot(board, state, isoSlot.id) ?? isoSlot : undefined;
+    const steps: SimulationStepResult[] = board.items.map((slot) => {
+      const placedItem = getPlacedItemForSlot(board, state, slot.id) ?? slot;
+      const isIso = slot.id === state.isolatedItemId;
+      return {
+        slotId: slot.id,
+        slotBadge: slot.badge,
+        expectedItemId: slot.id,
+        expectedName: slot.name,
+        expectedRoleTag: slot.roleTag,
+        placedItemId: placedItem.id,
+        placedName: placedItem.name,
+        placedRoleTag: placedItem.roleTag,
+        outcome: isIso ? 'pass' : 'unreachable',
+        message: isIso
+          ? `Focused on ${placedItem.name} (${placedItem.roleTag}) in isolation.`
+          : `Paused while ${placed?.name ?? 'another item'} is isolated.`,
+      };
+    });
+    return {
+      status: 'isolated',
+      headline: `Isolated Study Mode: ${placed?.name ?? 'Item'}`,
+      explanation:
+        'Exit isolation to test how signals travel across the complete connected system.',
+      steps,
+      activePathEdgeIds: [],
+      blockedEdgeIds: state.connections.map((c) => c.id),
+      misplacedSlotIds: [],
+      disconnectedSlotIds: [...state.disconnectedItemIds],
+      unreachableSlotIds: board.items
+        .filter((i) => i.id !== state.isolatedItemId)
+        .map((i) => i.id),
+      healthyCount: 1,
+      totalSlots,
+    };
+  }
+
+  const disconnectedSet = new Set(state.disconnectedItemIds);
+  const misplacedSet = new Set<string>();
+  for (const slot of board.items) {
+    const placedId = assignments[slot.id] ?? slot.id;
+    if (placedId !== slot.id) {
+      misplacedSet.add(slot.id);
+    }
+  }
+
+  // Traverse from Slot 1 (entry stage) across active, non-disconnected, correctly-placed slots
+  const entrySlotId = board.items[0]?.id;
+  const reachedSlots = new Set<string>();
+  const activePathEdgeIds: string[] = [];
+  const blockedEdgeIds: string[] = [];
+
+  if (entrySlotId && !disconnectedSet.has(entrySlotId)) {
+    reachedSlots.add(entrySlotId);
+    const queue: string[] = [];
+    // Only propagate signal past a slot if the object in that slot is both powered AND in the right role
+    if (!misplacedSet.has(entrySlotId)) {
+      queue.push(entrySlotId);
+    }
+    while (queue.length > 0) {
+      const current = queue.shift()!;
+      for (const conn of state.connections) {
+        const neighbour =
+          conn.fromId === current ? conn.toId : conn.toId === current ? conn.fromId : null;
+        if (!neighbour) continue;
+        if (disconnectedSet.has(neighbour)) {
+          if (!blockedEdgeIds.includes(conn.id)) blockedEdgeIds.push(conn.id);
+          continue;
+        }
+        if (!activePathEdgeIds.includes(conn.id)) activePathEdgeIds.push(conn.id);
+        if (!reachedSlots.has(neighbour)) {
+          reachedSlots.add(neighbour);
+          if (!misplacedSet.has(neighbour)) {
+            queue.push(neighbour);
+          }
+        }
+      }
+    }
+  }
+
+  for (const conn of state.connections) {
+    if (!activePathEdgeIds.includes(conn.id) && !blockedEdgeIds.includes(conn.id)) {
+      blockedEdgeIds.push(conn.id);
+    }
+  }
+
+  const disconnectedSlotIds: string[] = [];
+  const unreachableSlotIds: string[] = [];
+  let healthyCount = 0;
+
+  const steps: SimulationStepResult[] = board.items.map((slot) => {
+    const placedItem = getPlacedItemForSlot(board, state, slot.id) ?? slot;
+    if (disconnectedSet.has(slot.id)) {
+      disconnectedSlotIds.push(slot.id);
+      return {
+        slotId: slot.id,
+        slotBadge: slot.badge,
+        expectedItemId: slot.id,
+        expectedName: slot.name,
+        expectedRoleTag: slot.roleTag,
+        placedItemId: placedItem.id,
+        placedName: placedItem.name,
+        placedRoleTag: placedItem.roleTag,
+        outcome: 'disconnected',
+        message: `${placedItem.name} is unplugged. ${placedItem.disconnectImpact}`,
+      };
+    }
+
+    if (misplacedSet.has(slot.id)) {
+      return {
+        slotId: slot.id,
+        slotBadge: slot.badge,
+        expectedItemId: slot.id,
+        expectedName: slot.name,
+        expectedRoleTag: slot.roleTag,
+        placedItemId: placedItem.id,
+        placedName: placedItem.name,
+        placedRoleTag: placedItem.roleTag,
+        outcome: 'misplaced',
+        message: `Wrong place: ${placedItem.name} is in Place #${slot.badge}, but this space needs ${slot.name} (${slot.roleTag}).`,
+      };
+    }
+
+    if (!reachedSlots.has(slot.id)) {
+      unreachableSlotIds.push(slot.id);
+      return {
+        slotId: slot.id,
+        slotBadge: slot.badge,
+        expectedItemId: slot.id,
+        expectedName: slot.name,
+        expectedRoleTag: slot.roleTag,
+        placedItemId: placedItem.id,
+        placedName: placedItem.name,
+        placedRoleTag: placedItem.roleTag,
+        outcome: 'unreachable',
+        message: `No signal reached ${placedItem.name}. Check for unplugged wires or a part turned off earlier.`,
+      };
+    }
+
+    healthyCount += 1;
+    return {
+      slotId: slot.id,
+      slotBadge: slot.badge,
+      expectedItemId: slot.id,
+      expectedName: slot.name,
+      expectedRoleTag: slot.roleTag,
+      placedItemId: placedItem.id,
+      placedName: placedItem.name,
+      placedRoleTag: placedItem.roleTag,
+      outcome: 'pass',
+      message: `${placedItem.name} (${placedItem.roleTag}) is connected and working properly.`,
+    };
+  });
+
+  const misplacedSlotIds = Array.from(misplacedSet);
+
+  if (
+    misplacedSlotIds.length === 0 &&
+    disconnectedSlotIds.length === 0 &&
+    unreachableSlotIds.length === 0
+  ) {
+    return {
+      status: 'healthy',
+      headline: `System Working (${healthyCount}/${totalSlots} parts ready)`,
+      explanation: `Every part is in the right place and wired up properly. Signals flow smoothly across ${board.shortLabel}.`,
+      steps,
+      activePathEdgeIds,
+      blockedEdgeIds,
+      misplacedSlotIds,
+      disconnectedSlotIds,
+      unreachableSlotIds,
+      healthyCount,
+      totalSlots,
+    };
+  }
+
+  if (misplacedSlotIds.length > 0) {
+    const firstMisplaced = steps.find((s) => s.outcome === 'misplaced')!;
+    return {
+      status: 'misrouted',
+      headline: `Parts Swapped (${misplacedSlotIds.length} in the wrong place)`,
+      explanation: `${firstMisplaced.message} Swap the parts back into their matching spaces and test again.`,
+      steps,
+      activePathEdgeIds,
+      blockedEdgeIds,
+      misplacedSlotIds,
+      disconnectedSlotIds,
+      unreachableSlotIds,
+      healthyCount,
+      totalSlots,
+    };
+  }
+
+  const firstIssue =
+    steps.find((s) => s.outcome === 'disconnected') ??
+    steps.find((s) => s.outcome === 'unreachable')!;
+
+  return {
+    status: 'broken',
+    headline:
+      disconnectedSlotIds.length > 0
+        ? `System Stopped — ${disconnectedSlotIds.length} Part${disconnectedSlotIds.length === 1 ? '' : 's'} Unplugged`
+        : `Missing Wire — ${unreachableSlotIds.length} Part${unreachableSlotIds.length === 1 ? '' : 's'} Have No Signal`,
+    explanation: firstIssue.message,
+    steps,
+    activePathEdgeIds,
+    blockedEdgeIds,
+    misplacedSlotIds,
+    disconnectedSlotIds,
+    unreachableSlotIds,
+    healthyCount,
+    totalSlots,
+  };
 }

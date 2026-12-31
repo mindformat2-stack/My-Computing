@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BitBot Motion Preview — Exact Original Picture</title>
+  <style>
+    :root {
+      --blue: #1d4ed8;
+      --sky: #0ea5e9;
+      --amber: #f59e0b;
+      --emerald: #059669;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --card: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 16%, rgba(56, 189, 248, 0.22), transparent 40%),
+        radial-gradient(circle at 88% 20%, rgba(251, 191, 36, 0.16), transparent 36%),
+        linear-gradient(155deg, #f8fafc 0%, #eff6ff 55%, #fefce8 100%);
+      padding: 24px 16px 48px;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+      font-weight: 900;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .sub {
+      margin: 4px 0 0;
+      font-size: 0.95rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .stage-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 1.15fr) minmax(280px, 1fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 780px) {
+      .stage-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.5px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+
+    .stage-box {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      min-height: 340px;
+      border-radius: 18px;
+      overflow: hidden;
+      transition: background 320ms ease;
+    }
+
+    .stage-box.bg-transparent {
+      background:
+        radial-gradient(circle at 30% 25%, rgba(186, 230, 253, 0.85), transparent 55%),
+        radial-gradient(circle at 75% 75%, rgba(254, 243, 199, 0.78), transparent 52%),
+        linear-gradient(135deg, #e0f2fe 0%, #f8fafc 48%, #dbeafe 100%);
+      border: 1.5px solid #bae6fd;
+    }
+
+    .stage-box.bg-cream {
+      background: #f7eedd;
+      border: 1.5px solid #e7d5b5;
+    }
+
+    .stage-box.bg-dark {
+      background: radial-gradient(circle at 50% 35%, #1e3a8a 0%, #0f172a 75%);
+      border: 1.5px solid #334155;
+    }
+
+    .stage-floor {
+      position: absolute;
+      bottom: 20px;
+      width: 170px;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.16);
+      filter: blur(5px);
+      transition: transform 220ms ease, opacity 220ms ease;
+    }
+
+    .bitbot-rig {
+      position: relative;
+      width: 276px;
+      height: 276px;
+      transform-origin: 50% 92%;
+      will-change: transform, filter;
+      margin-bottom: 18px;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    .bitbot-rig img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      transition: opacity 75ms ease-out;
+      filter: drop-shadow(0 14px 20px rgba(29, 78, 216, 0.18));
+    }
+
+    .stage-box.bg-cream .bitbot-rig img {
+      filter: none;
+      border-radius: 14px;
+    }
+
+    .stage-label {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #cbd5e1;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .stage-tip {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      font-weight: 600;
+    }
+
+    /* Gentle natural physical motion layered onto the real 3D frames */
+    @keyframes idleBreath {
+      0%, 100% { transform: translateY(0) scaleY(1) rotate(0deg); }
+      50% { transform: translateY(-5px) scaleY(1.015) rotate(0.7deg); }
+    }
+    @keyframes waveSway {
+      0%, 100% { transform: translateY(-3px) rotate(-1.6deg); }
+      50% { transform: translateY(-9px) rotate(1.6deg); }
+    }
+    @keyframes smileBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      35% { transform: translateY(-13px) scale(1.03); }
+      70% { transform: translateY(-2px) scale(0.99); }
+    }
+    @keyframes winkTilt {
+      0%, 100% { transform: rotate(-2.8deg) translateY(-2px); }
+      50% { transform: rotate(2.8deg) translateY(-6px); }
+    }
+    @keyframes sparkleFloat {
+      0%, 100% { transform: translateY(-2px) scale(1.01) rotate(0deg); }
+      50% { transform: translateY(-11px) scale(1.03) rotate(1.5deg); }
+    }
+
+    .motion-idle { animation: idleBreath 2.8s ease-in-out infinite; }
+    .motion-blink { animation: idleBreath 2.8s ease-in-out infinite; }
+    .motion-wave { animation: waveSway 0.72s ease-in-out infinite; }
+    .motion-smile { animation: smileBounce 0.9s ease-in-out infinite; }
+    .motion-wink { animation: winkTilt 1.6s ease-in-out infinite; }
+    .motion-sparkle { animation: sparkleFloat 1.7s ease-in-out infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bitbot-rig { animation: none !important; }
+    }
+
+    .panel-title {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    button {
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 100ms ease;
+    }
+
+    button:hover {
+      border-color: var(--blue);
+      background: #eff6ff;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+
+    button.span-2 {
+      grid-column: span 2;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .deploy-note {
+      margin-top: 8px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      color: #0c4a6e;
+    }
+
+    .gallery-section {
+      margin-top: 22px;
+    }
+
+    .frames-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .frame-card {
+      background: #fff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 150ms ease, transform 150ms ease;
+    }
+
+    .frame-card:hover {
+      border-color: var(--sky);
+      transform: translateY(-2px);
+    }
+
+    .frame-card.selected {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.2);
+    }
+
+    .frame-thumb {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 10px;
+      background:
+        linear-gradient(135deg, #e0f2fe 0%, #f8fafc 55%, #dbeafe 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .frame-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .frame-card span {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>BitBot — Exact Original Picture Motion Preview</h1>
+        <p class="sub">Your real 3D BitBot image moving, blinking, smiling, waving, winking, and sparkling with zero redrawn cartoon parts.</p>
+      </div>
+      <div class="step-badge">Character 1 of 15</div>
+    </header>
+
+    <div class="stage-grid">
+      <div class="card">
+        <div id="stageBox" class="stage-box bg-transparent">
+          <div id="stageLabel" class="stage-label">Playing: Auto Story Loop</div>
+          <div id="rig" class="bitbot-rig motion-idle" title="Click BitBot for a quick wave!">
+            <img id="imgA" src="/assets/animated-frames/bitbot/bitbot-idle.webp" alt="BitBot" />
+            <img id="imgB" src="/assets/animated-frames/bitbot/bitbot-idle.webp" alt="" style="opacity:0;" />
+          </div>
+          <div class="stage-floor"></div>
+        </div>
+        <div class="stage-tip">Tap BitBot on the stage to make it wave!</div>
+      </div>
+
+      <div class="card">
+        <h2 class="panel-title">Test each movement</h2>
+        <div class="btn-grid">
+          <button type="button" class="span-2 active" data-mode="auto">Auto Story Loop (All Moves)</button>
+          <button type="button" data-mode="wave">Wave Hello</button>
+          <button type="button" data-mode="smile">Big Smile / Giggle</button>
+          <button type="button" data-mode="blink">Blink</button>
+          <button type="button" data-mode="wink">Playful Wink</button>
+          <button type="button" data-mode="sparkle">Sparkle Cube</button>
+          <button type="button" data-mode="idle">Original (Idle)</button>
+        </div>
+
+        <h2 class="panel-title">Backdrop preview</h2>
+        <div class="row-3">
+          <button type="button" class="active" data-bg="transparent">Transparent</button>
+          <button type="button" data-bg="cream">Studio Cream</button>
+          <button type="button" data-bg="dark">Dark Mode</button>
+        </div>
+
+        <h2 class="panel-title">Speed</h2>
+        <div class="row-3">
+          <button type="button" data-speed="1.35">Slow</button>
+          <button type="button" class="active" data-speed="1">Normal</button>
+          <button type="button" data-speed="0.7">Lively</button>
+        </div>
+
+        <div class="deploy-note">
+          <strong>Not deployed to the app yet.</strong> Once you are happy with BitBot's movement, tell me which places to deploy it (for example: <em>page margins</em>, <em>thinking overlay</em>, <em>sign-in page</em>, or <em>student profile</em>) and which character we should animate next!
+        </div>
+      </div>
+    </div>
+
+    <div class="card gallery-section">
+      <h2 class="panel-title">All 7 frames side-by-side (Original + 6 edited frames of the exact same BitBot)</h2>
+      <div class="frames-grid" id="framesGrid"></div>
+    </div>
+  </div>
+
+  <script>
+    const FRAMES = [
+      { id: 'idle', label: 'Original Idle' },
+      { id: 'blink', label: 'Blink' },
+      { id: 'smile', label: 'Big Smile' },
+      { id: 'wave-a', label: 'Wave Out' },
+      { id: 'wave-b', label: 'Wave In' },
+      { id: 'wink', label: 'Wink' },
+      { id: 'sparkle', label: 'Sparkle Cube' },
+    ];
+
+    const rig = document.getElementById('rig');
+    const stageBox = document.getElementById('stageBox');
+    const stageLabel = document.getElementById('stageLabel');
+    const imgA = document.getElementById('imgA');
+    const imgB = document.getElementById('imgB');
+    const framesGrid = document.getElementById('framesGrid');
+
+    let currentBg = 'transparent';
+    let currentMode = 'auto';
+    let speedMult = 1;
+    let frontIsA = true;
+    let currentFrameId = 'idle';
+    let loopTimer = 0;
+    let stepIndex = 0;
+
+    function getSrc(frameId) {
+      return `/assets/animated-frames/bitbot/bitbot-${frameId}.webp`;
+    }
+
+    // Preload all WebP frames so switching is instant with zero flicker
+    FRAMES.forEach((f) => {
+      const pre = new Image();
+      pre.src = `/assets/animated-frames/bitbot/bitbot-${f.id}.webp`;
+    });
+
+    function showFrame(frameId, motionClass) {
+      currentFrameId = frameId;
+      const src = getSrc(frameId);
+      const nextImg = frontIsA ? imgB : imgA;
+      const prevImg = frontIsA ? imgA : imgB;
+      nextImg.src = src;
+      nextImg.style.opacity = '1';
+      prevImg.style.opacity = '0';
+      frontIsA = !frontIsA;
+
+      rig.className = `bitbot-rig motion-${motionClass}`;
+
+      document.querySelectorAll('.frame-card').forEach((card) => {
+        card.classList.toggle('selected', card.dataset.frame === frameId);
+      });
+    }
+
+    const SEQUENCES = {
+      auto: [
+        { frame: 'idle', ms: 900, motion: 'idle', label: 'Original Idle' },
+        { frame: 'blink', ms: 190, motion: 'blink', label: 'Blink' },
+        { frame: 'idle', ms: 550, motion: 'idle', label: 'Original Idle' },
+        { frame: 'smile', ms: 1150, motion: 'smile', label: 'Big Smile / Giggle' },
+        { frame: 'wave-a', ms: 290, motion: 'wave', label: 'Wave Hello' },
+        { frame: 'wave-b', ms: 270, motion: 'wave', label: 'Wave Hello' },
+        { frame: 'wave-a', ms: 290, motion: 'wave', label: 'Wave Hello' },
+        { frame: 'wave-b', ms: 270, motion: 'wave', label: 'Wave Hello' },
+        { frame: 'wink', ms: 1100, motion: 'wink', label: 'Playful Wink' },
+        { frame: 'sparkle', ms: 1050, motion: 'sparkle', label: 'Sparkle Cube' },
+      ],
+      wave: [
+        { frame: 'wave-a', ms: 290, motion: 'wave', label: 'Wave Hello' },
+        { frame: 'wave-b', ms: 270, motion: 'wave', label: 'Wave Hello' },
+      ],
+      smile: [
+        { frame: 'idle', ms: 340, motion: 'idle', label: 'Big Smile / Giggle' },
+        { frame: 'smile', ms: 1100, motion: 'smile', label: 'Big Smile / Giggle' },
+      ],
+      blink: [
+        { frame: 'idle', ms: 1100, motion: 'idle', label: 'Blink' },
+        { frame: 'blink', ms: 200, motion: 'blink', label: 'Blink' },
+      ],
+      wink: [
+        { frame: 'idle', ms: 420, motion: 'idle', label: 'Playful Wink' },
+        { frame: 'wink', ms: 1200, motion: 'wink', label: 'Playful Wink' },
+      ],
+      sparkle: [
+        { frame: 'idle', ms: 420, motion: 'idle', label: 'Sparkle Cube' },
+        { frame: 'sparkle', ms: 1200, motion: 'sparkle', label: 'Sparkle Cube' },
+      ],
+      idle: [
+        { frame: 'idle', ms: 2000, motion: 'idle', label: 'Original Idle' },
+      ],
+    };
+
+    function runSequence() {
+      clearTimeout(loopTimer);
+      const seq = SEQUENCES[currentMode] || SEQUENCES.auto;
+      const step = seq[stepIndex % seq.length];
+      stepIndex += 1;
+      showFrame(step.frame, step.motion);
+      stageLabel.textContent = currentMode === 'auto'
+        ? `Auto Loop · ${step.label}`
+        : `Previewing: ${step.label}`;
+      loopTimer = setTimeout(runSequence, Math.max(110, Math.round(step.ms * speedMult)));
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      stepIndex = 0;
+      document.querySelectorAll('[data-mode]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+      });
+      runSequence();
+    }
+
+    document.querySelectorAll('[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    document.querySelectorAll('[data-bg]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentBg = btn.dataset.bg;
+        stageBox.className = `stage-box bg-${currentBg}`;
+        document.querySelectorAll('[data-bg]').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        // Update gallery thumbs & active frame immediately
+        document.querySelectorAll('.frame-card img').forEach((img) => {
+          img.src = getSrc(img.dataset.frame);
+        });
+        showFrame(currentFrameId, rig.className.replace('bitbot-rig motion-', '') || 'idle');
+      });
+    });
+
+    document.querySelectorAll('[data-speed]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        speedMult = Number(btn.dataset.speed) || 1;
+        document.querySelectorAll('[data-speed]').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        runSequence();
+      });
+    });
+
+    rig.addEventListener('click', () => {
+      setMode('wave');
+    });
+
+    FRAMES.forEach((f) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'frame-card';
+      card.dataset.frame = f.id;
+      card.innerHTML = `<div class="frame-thumb"><img data-frame="${f.id}" src="${getSrc(f.id)}" alt="${f.label}" /></div><span>${f.label}</span>`;
+      card.addEventListener('click', () => {
+        clearTimeout(loopTimer);
+        currentMode = 'single';
+        document.querySelectorAll('[data-mode]').forEach((btn) => btn.classList.remove('active'));
+        const motionMap = {
+          idle: 'idle',
+          blink: 'blink',
+          smile: 'smile',
+          'wave-a': 'wave',
+          'wave-b': 'wave',
+          wink: 'wink',
+          sparkle: 'sparkle',
+        };
+        showFrame(f.id, motionMap[f.id] || 'idle');
+        stageLabel.textContent = `Frame: ${f.label}`;
+      });
+      framesGrid.appendChild(card);
+    });
+
+    runSequence();
+  </script>
+</body>
+</html>

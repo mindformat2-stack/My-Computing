@@ -1,6 +1,6 @@
 import { Clock, Eye, EyeOff, Moon, Play } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { dataService, useAfLSelector } from '../../services/dataService';
+import { dataService, useAfLDatabase } from '../../services/dataService';
 import {
   formatCountdownMmSs,
   getActivePeriods,
@@ -8,9 +8,12 @@ import {
   getLivePeriodStatus,
   getQatarClockParts,
 } from '../../utils/schoolTimetableEngine';
+import { getEffectiveTeacherTimetable } from '../../utils/timetableLessonResolver';
 
 interface LiveLessonCountdownBarProps {
   teacherId: string;
+  isAdmin?: boolean;
+  assignedClasses?: string[];
   compact?: boolean;
   projector?: boolean;
   onJumpToClass?: (className: string) => void;
@@ -29,12 +32,18 @@ const PHASE_META = {
 
 export function LiveLessonCountdownBar({
   teacherId,
+  isAdmin = true,
+  assignedClasses = [],
   compact = false,
   projector = false,
   onJumpToClass,
 }: LiveLessonCountdownBarProps) {
-  const schoolBellSchedule = useAfLSelector((d) => d.settings.schedule.schoolBellSchedule);
-  const timetable = useAfLSelector((d) => d.settings.schedule.teacherTimetables?.[teacherId]);
+  const db = useAfLDatabase();
+  const schoolBellSchedule = db.settings.schedule.schoolBellSchedule;
+  const timetable = useMemo(
+    () => getEffectiveTeacherTimetable(db, teacherId, isAdmin, assignedClasses),
+    [db, teacherId, isAdmin, assignedClasses]
+  );
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [previewPeriodId, setPreviewPeriodId] = useState<string | null>(null);
 

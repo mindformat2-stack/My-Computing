@@ -48,6 +48,8 @@ const STRAND_RGB = {
 let cachedImages: LoadedBrandImages | null = null;
 let inflightLoad: Promise<LoadedBrandImages> | null = null;
 
+const CERT_ARABIC_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
 function cleanCertText(raw: string): string {
   return (raw || '')
     .replace(/\u2018|\u2019|\u2032/g, "'")
@@ -58,9 +60,61 @@ function cleanCertText(raw: string): string {
     .replace(/\u00B7|\u2022/g, ' | ')
     .replace(/\u2192/g, '->')
     .replace(/\u00A0/g, ' ')
-    .replace(/[^\x20-\x7E\xA1-\xFF\n]/g, '')
+    .replace(/[^\x20-\x7E\xA1-\xFF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\n]/g, '')
     .replace(/[ \t]+/g, ' ')
     .trim();
+}
+
+function renderCertUnicodeText(opts: {
+  text: string;
+  maxWidthMm: number;
+  fontSizePt: number;
+  bold?: boolean;
+  colorCss: string;
+  maxLines?: number;
+}): { dataUrl: string; widthMm: number; heightMm: number; lineCount: number } | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const pxPerMm = 6;
+  const fontSizePx = Math.max(12, Math.round(opts.fontSizePt * 0.352778 * pxPerMm * 1.12));
+  const lineHeightPx = Math.round(fontSizePx * 1.38);
+  const maxWidthPx = Math.max(60, Math.round(opts.maxWidthMm * pxPerMm));
+  const fontSpec = `${opts.bold ? '700' : '400'} ${fontSizePx}px "Noto Sans Arabic", "Segoe UI", "Tahoma", Arial, sans-serif`;
+  ctx.font = fontSpec;
+  const words = opts.text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return null;
+  const lines: string[] = [];
+  let current = words[0];
+  for (let i = 1; i < words.length; i += 1) {
+    const next = `${current} ${words[i]}`;
+    if (ctx.measureText(next).width <= maxWidthPx - 8) {
+      current = next;
+    } else {
+      lines.push(current);
+      current = words[i];
+    }
+  }
+  lines.push(current);
+  const visible = opts.maxLines ? lines.slice(0, opts.maxLines) : lines;
+  const padY = 6;
+  canvas.width = maxWidthPx;
+  canvas.height = visible.length * lineHeightPx + padY * 2;
+  ctx.font = fontSpec;
+  ctx.fillStyle = opts.colorCss;
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'center';
+  ctx.direction = 'rtl';
+  visible.forEach((line, idx) => {
+    ctx.fillText(line, maxWidthPx / 2, padY + idx * lineHeightPx);
+  });
+  return {
+    dataUrl: canvas.toDataURL('image/png'),
+    widthMm: canvas.width / pxPerMm,
+    heightMm: canvas.height / pxPerMm,
+    lineCount: visible.length,
+  };
 }
 
 async function fetchImageAsDataUrl(url: string): Promise<string | null> {
@@ -409,10 +463,31 @@ export function drawHouseStyleCertificatePage(
   const nameSize =
     cleanRecipient.length > 30 ? 23 : cleanRecipient.length > 22 ? 27 : 31;
   const nameY = presentY + 12.5;
-  doc.setFont('times', 'bold');
-  doc.setFontSize(nameSize);
-  doc.setTextColor(...STRAND_RGB.cobaltDeep);
-  doc.text(cleanRecipient, centerX, nameY, { align: 'center' });
+  const arabicNameImg = CERT_ARABIC_RE.test(cleanRecipient)
+    ? renderCertUnicodeText({
+        text: cleanRecipient,
+        maxWidthMm: contentW - 24,
+        fontSizePt: nameSize,
+        bold: true,
+        colorCss: '#1A3DA0',
+        maxLines: 1,
+      })
+    : null;
+  if (arabicNameImg) {
+    doc.addImage(
+      arabicNameImg.dataUrl,
+      'PNG',
+      centerX - arabicNameImg.widthMm / 2,
+      nameY - arabicNameImg.heightMm * 0.78,
+      arabicNameImg.widthMm,
+      arabicNameImg.heightMm
+    );
+  } else {
+    doc.setFont('times', 'bold');
+    doc.setFontSize(nameSize);
+    doc.setTextColor(...STRAND_RGB.cobaltDeep);
+    doc.text(cleanRecipient, centerX, nameY, { align: 'center' });
+  }
 
   // Elegant gold rule beneath recipient name
   const nameRuleW = Math.min(148, Math.max(78, cleanRecipient.length * 4.5));
@@ -452,17 +527,38 @@ export function drawHouseStyleCertificatePage(
   const hasMetrics = Array.isArray(spec.progressMetrics) && spec.progressMetrics.length > 0;
   const citeStartY = awardBoxY + 14.5;
 
-  doc.setFont('times', 'normal');
-  doc.setFontSize(10.8);
-  doc.setTextColor(30, 41, 59);
-  const wrappedCite = doc.splitTextToSize(
-    cleanCertText(spec.citation),
-    Math.min(contentW - 24, 206)
-  ) as string[];
-  const visibleCiteLines = wrappedCite.slice(0, hasMetrics ? 2 : 3);
-  doc.text(visibleCiteLines, centerX, citeStartY, { align: 'center' });
-
-  const afterCiteY = citeStartY + visibleCiteLines.length * 4.9 + 2;
+  const cleanCite = cleanCertText(spec.citation);
+  const maxCiteLines = hasMetrics ? 2 : 3;
+  const citeWidthMm = Math.min(contentW - 24, 206);
+  const arabicCiteImg = CERT_ARABIC_RE.test(cleanCite)
+    ? renderCertUnicodeText({
+        text: cleanCite,
+        maxWidthMm: citeWidthMm,
+        fontSizePt: 10.8,
+        colorCss: '#1E293B',
+        maxLines: maxCiteLines,
+      })
+    : null;
+  let afterCiteY = citeStartY + 10;
+  if (arabicCiteImg) {
+    doc.addImage(
+      arabicCiteImg.dataUrl,
+      'PNG',
+      centerX - arabicCiteImg.widthMm / 2,
+      citeStartY - 3.6,
+      arabicCiteImg.widthMm,
+      arabicCiteImg.heightMm
+    );
+    afterCiteY = citeStartY + arabicCiteImg.heightMm - 1.2;
+  } else {
+    doc.setFont('times', 'normal');
+    doc.setFontSize(10.8);
+    doc.setTextColor(30, 41, 59);
+    const wrappedCite = doc.splitTextToSize(cleanCite, citeWidthMm) as string[];
+    const visibleCiteLines = wrappedCite.slice(0, maxCiteLines);
+    doc.text(visibleCiteLines, centerX, citeStartY, { align: 'center' });
+    afterCiteY = citeStartY + visibleCiteLines.length * 4.9 + 2;
+  }
 
   if (hasMetrics && spec.progressMetrics) {
     // Formal Centred Honours Table (Term 1, Term 2, Term 3, Year Average, Quiz Mastery)

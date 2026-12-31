@@ -2,7 +2,7 @@ import type { SafeguardingSeverity } from '../types/afl';
 
 /**
  * Bilingual KS2 Safeguarding & PII Protection Filter (English + Arabic + Qatar QID)
- * Protects ALL pupil free-text fields: 1-to-1 messages, exit reflections, Owlbert AI prompts,
+ * Protects ALL pupil free-text fields: 1-to-1 messages, exit reflections, Study Coach AI prompts,
  * work submission notes, and Bug Journal entries.
  *
  * Severity tiers:

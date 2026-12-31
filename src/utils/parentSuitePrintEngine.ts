@@ -241,8 +241,8 @@ export function buildParentsEveningPrepSheetHtml(db: AfLDatabase, student: Stude
       ? `Target next step: build independence in "${focusUnit.unit.title}" (${focusUnit.greenPct}% secure).`
       : `Stretch target: encourage Greater Depth debugging and explaining code choices aloud.`,
     pledge
-      ? `E-Safety Lab License verified (${pledge.quizScore}/${pledge.quizTotal} safety check).`
-      : `Action: complete the annual KS2 E-Safety Pledge & Computing Lab License in class.`,
+      ? `E-Safety Lab Licence verified (${pledge.quizScore}/${pledge.quizTotal} safety check).`
+      : `Action: complete the annual KS2 E-Safety Pledge & Computing Lab Licence in class.`,
   ];
 
   const parentQuestions = [
@@ -276,7 +276,7 @@ export function buildParentsEveningPrepSheetHtml(db: AfLDatabase, student: Stude
     <div>
       <p class="pe-eyebrow">Parents’ Evening · 5-Minute Consultation Sheet</p>
       <h1>${escapePrintHtml(student.displayName)} — ${escapePrintHtml(student.yearGroup)} (Class ${escapePrintHtml(student.className)})</h1>
-      <div>Family Portal Code: <strong>${escapePrintHtml(familyCode)}</strong> · E-Safety License: <strong>${pledge ? 'Active' : 'Pending'}</strong></div>
+      <div>Family Portal Code: <strong>${escapePrintHtml(familyCode)}</strong> · E-Safety Licence: <strong>${pledge ? 'Active' : 'Pending'}</strong></div>
     </div>
     <div style="text-align:right; font-size:11px; color:#334155;">
       <div><strong>Teacher:</strong> ${escapePrintHtml(SCHOOL_INFO.teacherName)}</div>

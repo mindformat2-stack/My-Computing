@@ -140,7 +140,7 @@ describe('Pupil S301/S401 login integrity, year-group alignment, section scrolli
     );
   });
 
-  it('mounts PupilPortal immediately after code submit without AnimatePresence mode="wait" stalls and preserves mobile session on dark mode switch', () => {
+  it('mounts PupilPortal immediately after code submit without AnimatePresence mode="wait" stalls and closes all sessions on app close or login retry', () => {
     const root = process.cwd();
     const motionSrc = fs.readFileSync(
       path.join(root, 'src/components/shared/MotionPrimitives.tsx'),
@@ -153,12 +153,28 @@ describe('Pupil S301/S401 login integrity, year-group alignment, section scrolli
 
     const routerSrc = fs.readFileSync(path.join(root, 'src/hooks/useAppRouter.ts'), 'utf8');
     assert.ok(
-      routerSrc.includes('LOCAL_SESSION_FALLBACK_KEY'),
-      'useAppRouter must mirror short-lived pupil sessions to localStorage to survive mobile dark-mode tab reloads'
+      routerSrc.includes('terminateAllActiveSessions'),
+      'useAppRouter must terminate all client, Firebase, and server sessions on app close and login entry'
+    );
+    assert.ok(
+      routerSrc.includes("window.addEventListener('pagehide', handleAppClose)"),
+      'useAppRouter must close sessions on pagehide when closing the app'
+    );
+    assert.ok(
+      routerSrc.includes('window.localStorage.removeItem(LOCAL_SESSION_FALLBACK_KEY)'),
+      'useAppRouter must remove persistent localStorage session fallback keys rather than keeping closed sessions alive'
     );
     assert.ok(
       routerSrc.includes('authenticatedPupil'),
       'useAppRouter must expose authenticatedPupil so App.tsx never drops back to LoginScreen for a frame'
+    );
+    assert.ok(
+      routerSrc.includes('readSavedSession()') && routerSrc.includes('restoredPupil'),
+      'useAppRouter must restore active tab-scoped sessions across refreshes and dark/light mode changes'
+    );
+    assert.ok(
+      !routerSrc.includes('terminateAllActiveSessions({ keepalive: true })'),
+      'useAppRouter must not terminate active sessions on pagehide/beforeunload reloads'
     );
 
     const appSrc = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf8');

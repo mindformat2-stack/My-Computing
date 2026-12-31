@@ -143,7 +143,7 @@ export function BehaviourAndFeedbackHub({
       });
       if (result.ok && result.data?.reply) {
         setReplyDrafts((prev) => ({ ...prev, [msg.id]: result.data!.reply }));
-        flashNotice('Polished Socratic reply with Owlbert AI.');
+        flashNotice('Polished Socratic reply with Study Coach AI.');
       }
     } catch {
       flashNotice('Using instant lesson-aware draft (offline mode).');

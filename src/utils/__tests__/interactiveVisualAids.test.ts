@@ -8,12 +8,16 @@ import {
   LEGACY_VISUAL_AID_MAP,
   createInitialBoardState,
   disconnectAllBoard,
+  getPlacedItemForSlot,
   isEdgeActive,
   isItemEffectivelyConnected,
   removeConnectionById,
   resetBoardConnections,
   resolveVisualAidBoard,
   resolveVisualAidForContext,
+  scrambleBoardSlots,
+  simulateSystemFlow,
+  swapItemSlots,
   toggleConnectionEdge,
   toggleItemDisconnected,
   toggleItemIsolated,
@@ -166,5 +170,138 @@ describe('Interactive Real-World Visual Aids Catalog & Graph Engine', () => {
     assert.equal(state.disconnectedItemIds.length, 0);
     assert.equal(state.isolatedItemId, null);
     assert.equal(state.selectedItemId, b);
+  });
+
+  it('simulates healthy flow, swapped-slot misrouting, disconnected-part breaks, and scramble challenges', () => {
+    const board = resolveVisualAidBoard('y3-u1');
+    const [slot1, slot2, , slot4] = board.items.map((i) => i.id);
+
+    // 1. Healthy baseline
+    let state = createInitialBoardState(board, slot1);
+    let report = simulateSystemFlow(board, state);
+    assert.equal(report.status, 'healthy');
+    assert.equal(report.healthyCount, board.items.length);
+    assert.equal(report.misplacedSlotIds.length, 0);
+
+    // 2. Swap Input (slot1) and Output (slot4) — detects misrouting immediately
+    state = swapItemSlots(state, board, slot1, slot4);
+    assert.equal(getPlacedItemForSlot(board, state, slot1)?.id, slot4);
+    assert.equal(getPlacedItemForSlot(board, state, slot4)?.id, slot1);
+    report = simulateSystemFlow(board, state);
+    assert.equal(report.status, 'misrouted');
+    assert.ok(report.misplacedSlotIds.includes(slot1));
+    assert.ok(report.misplacedSlotIds.includes(slot4));
+    assert.ok(report.headline.includes('Parts Swapped'));
+
+    // 3. Swap back restores healthy signal flow
+    state = swapItemSlots(state, board, slot1, slot4);
+    report = simulateSystemFlow(board, state);
+    assert.equal(report.status, 'healthy');
+
+    // 4. Disconnect CPU (slot2) — stops signal downstream
+    state = toggleItemDisconnected(state, slot2);
+    report = simulateSystemFlow(board, state);
+    assert.equal(report.status, 'broken');
+    assert.ok(report.disconnectedSlotIds.includes(slot2));
+
+    // 5. Scramble challenge puts multiple slots out of place and Reset restores everything
+    state = resetBoardConnections(board, slot1);
+    state = scrambleBoardSlots(state, board);
+    report = simulateSystemFlow(board, state);
+    assert.equal(report.status, 'misrouted');
+    assert.ok(report.misplacedSlotIds.length >= 2);
+
+    state = resetBoardConnections(board, slot1);
+    report = simulateSystemFlow(board, state);
+    assert.equal(report.status, 'healthy');
+  });
+
+  it('hides unit switching from pupils and only exposes the simulator to pupils when pushed by the teacher', () => {
+    const root = process.cwd();
+    const deckSrc = fs.readFileSync(
+      path.join(root, 'src/components/shared/InteractiveVisualAidsDeck.tsx'),
+      'utf8'
+    );
+    const boardSrc = fs.readFileSync(
+      path.join(root, 'src/components/shared/LessonVisualConceptBoard.tsx'),
+      'utf8'
+    );
+    const vcBarSrc = fs.readFileSync(
+      path.join(root, 'src/components/pupil/PupilVirtualClassroomBar.tsx'),
+      'utf8'
+    );
+
+    assert.ok(
+      deckSrc.includes('{teacherMode && (') && deckSrc.includes('{teacherMode && showUnitSwitcher && ('),
+      'Unit switcher must be gated strictly behind teacherMode'
+    );
+    assert.ok(
+      deckSrc.includes('Swap Parts') && deckSrc.includes('Connect Wires') && deckSrc.includes('Test System'),
+      'Simulator must expose Swap Parts, Connect Wires, and Test System controls'
+    );
+    assert.ok(
+      boardSrc.includes('{!student && showVisualAid && ('),
+      'LessonVisualConceptBoard must only show the visual aid simulator for teachers'
+    );
+    assert.ok(
+      vcBarSrc.includes('teacherPushed'),
+      'PupilVirtualClassroomBar must pass teacherPushed when rendering a teacher-pushed simulator'
+    );
+  });
+
+  it('maps every catalog item to a real procedural 3D hardware model and mounts VisualAid3DSimulator', async () => {
+    const { resolveHardwareModelType } = await import(
+      '../../components/shared/HardwareModel3DFactory'
+    );
+
+    const uniqueModelTypes = new Set<string>();
+    for (const board of INTERACTIVE_VISUAL_AIDS) {
+      for (const item of board.items) {
+        const modelType = resolveHardwareModelType(item.imageSrc);
+        assert.ok(modelType.length > 0, `Empty 3D model type for ${item.imageSrc}`);
+        uniqueModelTypes.add(modelType);
+      }
+    }
+    assert.equal(uniqueModelTypes.size, 24, 'All 24 distinct 3D hardware models must be mapped');
+
+    const root = process.cwd();
+    const deckSrc = fs.readFileSync(
+      path.join(root, 'src/components/shared/InteractiveVisualAidsDeck.tsx'),
+      'utf8'
+    );
+    const simSrc = fs.readFileSync(
+      path.join(root, 'src/components/shared/VisualAid3DSimulator.tsx'),
+      'utf8'
+    );
+
+    assert.ok(
+      deckSrc.includes('<VisualAid3DSimulator'),
+      'InteractiveVisualAidsDeck must render VisualAid3DSimulator'
+    );
+    assert.equal(
+      deckSrc.includes('RealPhotoCardMedia'),
+      false,
+      'Static 2D photo card renderer must be removed from InteractiveVisualAidsDeck'
+    );
+    assert.ok(
+      deckSrc.includes('Full Screen') &&
+        deckSrc.includes('Exit Full Screen') &&
+        deckSrc.includes('toggleFullscreen'),
+      'InteractiveVisualAidsDeck must provide Full Screen and Exit Full Screen controls'
+    );
+    assert.ok(
+      simSrc.includes('RoomEnvironment') &&
+        simSrc.includes('PMREMGenerator') &&
+        simSrc.includes('OrbitControls') &&
+        simSrc.includes('TubeGeometry') &&
+        simSrc.includes('alpha: true') &&
+        simSrc.includes('webglcontextlost') &&
+        simSrc.includes('visibilitychange') &&
+        simSrc.includes('fenceSync') &&
+        simSrc.includes('createSciFiDeckTexture') &&
+        simSrc.includes('tetherLine') &&
+        simSrc.includes('computePresetCameraPosition'),
+      'VisualAid3DSimulator must use sci-fi holographic deck, tether beams, portrait-safe framing, RoomEnvironment, OrbitControls, TubeGeometry cables, alpha canvas, software-GL fenceSync, and lifecycle guards'
+    );
   });
 });

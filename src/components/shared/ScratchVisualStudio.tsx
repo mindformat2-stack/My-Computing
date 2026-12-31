@@ -426,7 +426,7 @@ export function ScratchBlockStackPreview({
 }) {
   return (
     <div
-      className={`rounded-2xl border border-blue-200/80 bg-gradient-to-br from-slate-50 via-white to-strand-systems-tint/40 ${
+      className={`rounded-2xl border border-blue-200/80 dark:border-blue-700/60 bg-gradient-to-br from-slate-50 via-white to-strand-systems-tint/40 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/55 ${
         compact ? 'p-3.5 space-y-3' : 'p-4 sm:p-5 space-y-4'
       }`}
     >

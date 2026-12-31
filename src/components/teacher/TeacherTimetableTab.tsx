@@ -1222,6 +1222,7 @@ export function TeacherTimetableTab({
           schedule={schedule}
           allTimetables={allTimetables}
           staffAccounts={staffAccounts}
+          actorName={teacherName}
           onFlashNotice={flashNotice}
         />
       )}

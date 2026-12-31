@@ -616,7 +616,14 @@ export function MarkingGalleryAndGroupsPanel({
             </p>
             <div className="space-y-1.5">
               {diffGroups.independentCore.length === 0 ? (
-                <p className="text-xs italic text-slate-500">No pupils in this band yet.</p>
+                <div className="rounded-xl border border-dashed border-amber-300/80 dark:border-amber-700/60 bg-white/75 dark:bg-slate-900/60 px-3.5 py-4 text-center space-y-1">
+                  <p className="text-xs font-extrabold text-amber-950 dark:text-amber-200">
+                    No pupils in Independent Core yet
+                  </p>
+                  <p className="text-xs text-ink-secondary">
+                    Pupils appear here automatically once they submit Step 4 Traffic Light AfL or Quick Check scores.
+                  </p>
+                </div>
               ) : (
                 diffGroups.independentCore.map((m) => (
                   <div
@@ -649,7 +656,14 @@ export function MarkingGalleryAndGroupsPanel({
             </p>
             <div className="space-y-1.5">
               {diffGroups.greaterDepthMentors.length === 0 ? (
-                <p className="text-xs italic text-slate-500">No mentors identified yet for this class.</p>
+                <div className="rounded-xl border border-dashed border-emerald-300/80 dark:border-emerald-700/60 bg-white/75 dark:bg-slate-900/60 px-3.5 py-4 text-center space-y-1">
+                  <p className="text-xs font-extrabold text-emerald-950 dark:text-emerald-200">
+                    No Greater Depth mentors yet
+                  </p>
+                  <p className="text-xs text-ink-secondary">
+                    Pupils reaching 85%+ quiz mastery or Verified Green will be suggested here as peer mentors.
+                  </p>
+                </div>
               ) : (
                 diffGroups.greaterDepthMentors.map((m) => (
                   <div

@@ -41,6 +41,7 @@ interface MasterBreakDutyRotaPanelProps {
   schedule: SchoolBellSchedule;
   allTimetables: Record<string, TeacherTimetable>;
   staffAccounts: StaffAccount[];
+  actorName?: string;
   onFlashNotice: (msg: string) => void;
 }
 
@@ -48,6 +49,7 @@ export function MasterBreakDutyRotaPanel({
   schedule,
   allTimetables,
   staffAccounts,
+  actorName = 'Admin',
   onFlashNotice,
 }: MasterBreakDutyRotaPanelProps) {
   const activeStaff = useMemo(() => staffAccounts.filter((s) => s.active), [staffAccounts]);
@@ -99,16 +101,27 @@ export function MasterBreakDutyRotaPanel({
       if (breakNumber === 1) nextDay.break1IndoorArea = area;
       else nextDay.break2IndoorArea = area;
     }
-    dataService.saveTeacherTimetable({
-      ...tt,
-      breakDuties: {
-        ...(tt.breakDuties ?? {}),
-        [day]: nextDay,
+    const staffName = activeStaff.find((s) => s.id === staffId)?.displayName ?? staffId;
+    const dutyTarget = outdoor
+      ? Number(rawVal) >= 1 && Number(rawVal) <= 7
+        ? `Zone ${Number(rawVal)}`
+        : 'Cleared'
+      : rawVal === 'none' || !rawVal
+        ? 'Cleared'
+        : rawVal;
+    const breakLabel = ramadanActive && breakNumber === 1 ? 'Ramadan Break' : `Break ${breakNumber}`;
+    dataService.saveTeacherTimetable(
+      {
+        ...tt,
+        breakDuties: {
+          ...(tt.breakDuties ?? {}),
+          [day]: nextDay,
+        },
       },
-    });
-    onFlashNotice(
-      `Updated ${day} ${ramadanActive && breakNumber === 1 ? 'Ramadan Break' : `Break ${breakNumber}`} duty allocation.`
+      actorName,
+      `${staffName} · ${day} ${breakLabel} (${outdoor ? 'Outdoor' : 'Indoor'}) -> ${dutyTarget}`
     );
+    onFlashNotice(`Updated ${day} ${breakLabel} duty allocation.`);
   };
 
   const updateAfterSchoolGate = (
@@ -117,14 +130,20 @@ export function MasterBreakDutyRotaPanel({
     location: AfterSchoolDutyLocation
   ) => {
     const tt = getTimetable(staffId);
-    dataService.saveTeacherTimetable({
-      ...tt,
-      afterSchoolDuties: {
-        ...(tt.afterSchoolDuties ?? {}),
-        [day]: { location },
+    const staffName = activeStaff.find((s) => s.id === staffId)?.displayName ?? staffId;
+    const label = getAfterSchoolDutyLabel(location);
+    dataService.saveTeacherTimetable(
+      {
+        ...tt,
+        afterSchoolDuties: {
+          ...(tt.afterSchoolDuties ?? {}),
+          [day]: { location },
+        },
       },
-    });
-    onFlashNotice(`Updated ${day} After-School Duty (${getAfterSchoolDutyLabel(location)}).`);
+      actorName,
+      `${staffName} · ${day} After-School Duty -> ${label}`
+    );
+    onFlashNotice(`Updated ${day} After-School Duty (${label}).`);
   };
 
   const updateClub = (
@@ -132,6 +151,7 @@ export function MasterBreakDutyRotaPanel({
     patch: { enabled?: boolean; day?: SchoolWeekday; room?: AfterSchoolClubRoom; clubName?: string }
   ) => {
     const tt = getTimetable(staffId);
+    const staffName = activeStaff.find((s) => s.id === staffId)?.displayName ?? staffId;
     const prev = tt.afterSchoolClub ?? {
       enabled: false,
       day: 'Tue' as SchoolWeekday,
@@ -140,10 +160,15 @@ export function MasterBreakDutyRotaPanel({
       startTime: schedule.afterSchoolClubWindow?.startTime ?? '13:40',
       endTime: schedule.afterSchoolClubWindow?.endTime ?? '14:20',
     };
-    dataService.saveTeacherTimetable({
-      ...tt,
-      afterSchoolClub: { ...prev, ...patch },
-    });
+    const mergedClub = { ...prev, ...patch };
+    dataService.saveTeacherTimetable(
+      {
+        ...tt,
+        afterSchoolClub: mergedClub,
+      },
+      actorName,
+      `${staffName} · After-School Club -> ${mergedClub.enabled ? `${mergedClub.day} (${mergedClub.room})` : 'Disabled'}`
+    );
     onFlashNotice('Updated weekly After-School Club allocation.');
   };
 

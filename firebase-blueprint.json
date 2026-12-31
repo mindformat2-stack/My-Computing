@@ -402,6 +402,25 @@
       },
       "required": ["studentCode", "state", "ownerUid"]
     },
+    "SendProvisionPassport": {
+      "title": "SendProvisionPassport",
+      "description": "Staged per-pupil staff-only SEND/EAL provision passport scoped to active teachers and admins (PDPPL / KCSIE dual-write ready).",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "strategies": { "type": "array", "maxItems": 20 },
+        "preferredPcRow": { "type": "string" },
+        "readingOverlay": { "type": "string" },
+        "keyAdjustmentNote": { "type": "string", "maxLength": 800 },
+        "reviewedAt": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentCode", "category", "strategies", "ownerUid", "updatedAt"]
+    },
     "GovernanceAuditLog": {
       "title": "GovernanceAuditLog",
       "description": "Append-only governance audit log recording grade overrides, duty lock changes, staff management, and PDPPL erasure events.",
@@ -588,6 +607,10 @@
     "/schools/{schoolId}/pupilGamification/{studentCode}": {
       "schema": { "$ref": "#/entities/PupilGamification" },
       "description": "Per-pupil progression and mastery profiles offloaded from the root workspace doc."
+    },
+    "/schools/{schoolId}/sendPassports/{studentCode}": {
+      "schema": { "$ref": "#/entities/SendProvisionPassport" },
+      "description": "Staged per-pupil SEND/EAL provision passports (PDPPL / KCSIE dual-write ready alongside schoolExtendedDocs/sendPassports)."
     },
     "/schools/{schoolId}/governanceAuditLogs/{eventId}": {
       "schema": { "$ref": "#/entities/GovernanceAuditLog" },

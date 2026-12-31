@@ -9,8 +9,8 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies any non-bundled src/assets files if referenced via root-relative
-      // "/src/assets/..." URLs while skipping images already emitted into dist/assets/.
+      // Copies only non-bundled src/assets files explicitly referenced via root-relative
+      // "/src/assets/..." URLs in src/ or index.html, keeping dist/ lean.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -18,11 +18,39 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const rootDir = import.meta.dirname;
+          const distDir = path.resolve(rootDir, 'dist');
           const distBundledAssets = path.join(distDir, 'assets');
-          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
+          const srcDir = path.resolve(rootDir, 'src');
+          const srcAssets = path.join(srcDir, 'assets');
           const distSrcAssets = path.join(distDir, 'src/assets');
           if (!fs.existsSync(distDir) || !fs.existsSync(srcAssets)) return;
+
+          const referencedPaths = new Set<string>();
+          const scanForRefs = (dir: string) => {
+            for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                if (entry.name === 'assets' || entry.name === '__tests__') continue;
+                scanForRefs(full);
+              } else if (/\.(?:tsx?|jsx?|html|css)$/.test(entry.name)) {
+                const content = fs.readFileSync(full, 'utf8');
+                for (const match of content.matchAll(/\/src\/assets\/[A-Za-z0-9_./-]+/g)) {
+                  referencedPaths.add(match[0].slice('/src/assets/'.length));
+                }
+              }
+            }
+          };
+          scanForRefs(srcDir);
+          const indexHtml = path.join(rootDir, 'index.html');
+          if (fs.existsSync(indexHtml)) {
+            const content = fs.readFileSync(indexHtml, 'utf8');
+            for (const match of content.matchAll(/\/src\/assets\/[A-Za-z0-9_./-]+/g)) {
+              referencedPaths.add(match[0].slice('/src/assets/'.length));
+            }
+          }
+
+          if (referencedPaths.size === 0) return;
 
           const bundledFiles = fs.existsSync(distBundledAssets)
             ? fs.readdirSync(distBundledAssets)
@@ -36,20 +64,13 @@ export default defineConfig(() => {
             );
           };
 
-          const copyIfUnbundled = (srcDir: string, outDir: string) => {
-            for (const entry of fs.readdirSync(srcDir, {withFileTypes: true})) {
-              const srcPath = path.join(srcDir, entry.name);
-              const outPath = path.join(outDir, entry.name);
-              if (entry.isDirectory()) {
-                copyIfUnbundled(srcPath, outPath);
-              } else if (!isAlreadyBundled(entry.name)) {
-                fs.mkdirSync(outDir, {recursive: true});
-                fs.copyFileSync(srcPath, outPath);
-              }
-            }
-          };
-
-          copyIfUnbundled(srcAssets, distSrcAssets);
+          for (const relPath of referencedPaths) {
+            const srcPath = path.join(srcAssets, relPath);
+            if (!fs.existsSync(srcPath) || isAlreadyBundled(path.basename(srcPath))) continue;
+            const outPath = path.join(distSrcAssets, relPath);
+            fs.mkdirSync(path.dirname(outPath), {recursive: true});
+            fs.copyFileSync(srcPath, outPath);
+          }
         },
       },
     ],

@@ -1,5 +1,6 @@
 import { lookupArabicComputingTerm } from '../data/arabicComputingGlossary';
 import type { BugJournalEntry, Lesson, Unit } from '../types/afl';
+import { shuffleQuestionOptionsDeterministic } from './answerShuffle';
 
 export type SpiralQuestionSource = 'bug-journal' | 'previous-unit' | 'current-hook';
 

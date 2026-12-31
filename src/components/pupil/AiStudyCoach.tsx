@@ -25,9 +25,7 @@ import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { runSafeguardingTextCheck } from '../../utils/safeguardingFilter';
 import { SpeechButton } from '../shared/SpeechButton';
 
-import owlEmblemImg from '../../assets/images/ai_study_owl_emblem_1796897209252.jpg';
-
-const OWL_EMBLEM_IMG = owlEmblemImg;
+const STUDY_COACH_EMBLEM_IMG = '/assets/animated-frames/bitbot-full/bitbot-full-idle.webp';
 
 interface AiStudyCoachProps {
   lesson: Lesson;
@@ -290,34 +288,34 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
   };
 
   return (
-    <section className="studio-card lesson-frame-vermilion p-5 sm:p-6 space-y-5 bg-gradient-to-br from-strand-media/5 via-white to-strand-data/5 no-print">
+    <section className="studio-card lesson-frame-vermilion p-5 sm:p-6 space-y-5 bg-gradient-to-br from-strand-media/5 via-white to-strand-data/5 dark:from-slate-900 dark:via-slate-950 dark:to-amber-950/35 no-print">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           {!imgFailed ? (
             <img
-              src={OWL_EMBLEM_IMG}
-              alt="Owlbert Lesson Study Helper"
+              src={STUDY_COACH_EMBLEM_IMG}
+              alt="Study Coach Lesson Helper"
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
               onError={() => setImgFailed(true)}
-              className="h-14 w-14 rounded-2xl border-2 border-blue-300 object-cover shadow-xs shrink-0"
+              className="h-14 w-14 rounded-2xl border-2 border-blue-300 dark:border-blue-600 object-cover shadow-xs shrink-0"
             />
           ) : (
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-blue-300 bg-strand-systems-deep text-amber-300 shrink-0">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-blue-300 dark:border-blue-600 bg-strand-systems-deep text-amber-300 shrink-0">
               <Sparkles className="h-6 w-6" />
             </div>
           )}
           <div>
-            <div className="text-xs font-bold text-strand-systems-deep">
+            <div className="text-xs font-bold text-strand-systems-deep dark:text-blue-300">
               Lesson Study Helper · {unit.yearGroup}
             </div>
-            <h3 className="font-display text-lg font-extrabold text-slate-900">
-              Ask Owlbert About “{lesson.title}”
+            <h3 className="font-display text-lg font-extrabold text-slate-900 dark:text-slate-100">
+              Ask Study Coach About “{lesson.title}”
             </h3>
-            <p className="text-xs text-slate-600">
-              Choose a quick study guide below or ask your own Computing question for a clear, child-friendly explanation.
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              Choose a quick study guide below or ask your own Computing question for a clear explanation.
             </p>
           </div>
         </div>
@@ -378,36 +376,36 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
 
       {/* Loading State */}
       {loading && (
-        <div className="flex items-center gap-3 rounded-xl border-2 border-blue-200 bg-white px-4 py-4 text-sm font-semibold text-strand-systems-deep">
-          <Loader2 className="h-5 w-5 animate-spin text-strand-systems-deep shrink-0" />
+        <div className="flex items-center gap-3 rounded-xl border-2 border-blue-200 dark:border-blue-700 bg-white dark:bg-slate-900 px-4 py-4 text-sm font-semibold text-strand-systems-deep dark:text-blue-300">
+          <Loader2 className="h-5 w-5 animate-spin text-strand-systems-deep dark:text-blue-300 shrink-0" />
           <span>Preparing a friendly {unit.yearGroup} explanation for you…</span>
         </div>
       )}
 
       {/* Safeguarding Reassurance Banner */}
       {safeguardingBanner && (
-        <div className="rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-950">
+        <div className="rounded-xl border-2 border-amber-400 dark:border-amber-600 bg-amber-50 dark:bg-amber-950/60 px-4 py-3 text-xs font-semibold text-amber-950 dark:text-amber-100">
           {safeguardingBanner}
         </div>
       )}
 
       {/* Error State */}
       {error && (
-        <div className="rounded-xl border-2 border-red-300 bg-strand-media-tint px-4 py-3 text-xs font-semibold text-strand-media-deep">
+        <div className="rounded-xl border-2 border-red-300 dark:border-rose-700 bg-strand-media-tint dark:bg-rose-950/65 px-4 py-3 text-xs font-semibold text-strand-media-deep dark:text-rose-200">
           {error}
         </div>
       )}
 
       {/* Structured Explanation Card */}
       {reply && !loading && (
-        <div className="rounded-2xl border-2 border-blue-300 bg-white p-5 space-y-4 shadow-xs">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <div className="rounded-2xl border-2 border-blue-300 dark:border-blue-600/70 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-xs">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-700 pb-3">
             <div>
-              <h4 className="font-display text-base sm:text-lg font-extrabold text-slate-900">
+              <h4 className="font-display text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">
                 {reply.headline}
               </h4>
               {offlineFallbackUsed && (
-                <span className="mt-1 inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-extrabold text-emerald-900">
+                <span className="mt-1 inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-950/75 border border-emerald-200 dark:border-emerald-700 px-2 py-0.5 text-xs font-extrabold text-emerald-900 dark:text-emerald-200">
                   Instant Lesson Guide Mode (Offline-Safe)
                 </span>
               )}
@@ -417,7 +415,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
                 type="button"
                 disabled={voiceLoading}
                 onClick={handleListenAiVoice}
-                className="studio-btn-accent text-xs px-3 py-1.5"
+                className="studio-btn-accent min-h-[44px] text-xs px-3 py-1.5"
               >
                 {voiceLoading ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -435,7 +433,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
             </div>
           </div>
 
-          <p className="text-sm sm:text-base leading-relaxed text-slate-700">
+          <p className="text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-200">
             {reply.explanation}
           </p>
 
@@ -444,7 +442,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
               {reply.bulletPoints.map((pt, i) => (
                 <li
                   key={i}
-                  className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800"
+                  className="flex items-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-100"
                 >
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-strand-systems font-mono text-xs font-bold text-white mt-0.5">
                     {i + 1}
@@ -455,8 +453,8 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
             </ul>
           )}
 
-          <div className="flex items-start gap-2.5 rounded-xl border-2 border-amber-300 bg-amber-50/80 px-4 py-3 text-sm text-amber-950">
-            <Lightbulb className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2.5 rounded-xl border-2 border-amber-300 dark:border-amber-600/80 bg-amber-50/80 dark:bg-amber-950/50 px-4 py-3 text-sm text-amber-950 dark:text-amber-100">
+            <Lightbulb className="h-4 w-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
             <div>
               <strong>Golden Takeaway: </strong>
               {reply.goldenTakeaway}
@@ -467,16 +465,16 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
           {reply.practiceQuestion &&
             reply.practiceQuestion.options &&
             reply.practiceQuestion.options.length >= 2 && (
-              <div className="rounded-xl border-2 border-blue-200 bg-strand-systems-tint/60 p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-strand-systems-deep">
-                  <span>Quick Warm-Up Question from Owlbert (+5 Points)</span>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-700/70 bg-strand-systems-tint/60 dark:bg-blue-950/45 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-strand-systems-deep dark:text-blue-300">
+                  <span>Quick Warm-Up Question from Study Coach (+5 Points)</span>
                   {coinEarnedNotice && (
-                    <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-xs text-emerald-900">
+                    <span className="rounded-full bg-emerald-100 dark:bg-emerald-950 border border-emerald-300 dark:border-emerald-700 px-2.5 py-0.5 text-xs text-emerald-900 dark:text-emerald-200">
                       {coinEarnedNotice}
                     </span>
                   )}
                 </div>
-                <p className="font-display text-sm sm:text-base font-bold text-slate-900">
+                <p className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
                   {reply.practiceQuestion.prompt}
                 </p>
                 <div className="space-y-2">
@@ -486,11 +484,11 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
                     const isChosen = practicePicked === idx;
 
                     let cls =
-                      'border-slate-400 bg-white text-slate-900 hover:border-strand-systems-deep hover:bg-strand-systems-tint';
+                      'border-slate-400 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 hover:border-strand-systems-deep dark:hover:border-blue-400 hover:bg-strand-systems-tint dark:hover:bg-blue-950/60';
                     if (answered) {
-                      if (isRight) cls = 'border-emerald-600 bg-emerald-50 text-emerald-950';
-                      else if (isChosen) cls = 'border-red-500 bg-strand-media-tint text-strand-media-deep';
-                      else cls = 'border-slate-200 bg-slate-100 text-slate-400';
+                      if (isRight) cls = 'border-emerald-600 bg-emerald-50 dark:border-emerald-500 dark:bg-emerald-950/75 text-emerald-950 dark:text-emerald-100';
+                      else if (isChosen) cls = 'border-red-500 bg-strand-media-tint dark:border-rose-500 dark:bg-rose-950/75 text-strand-media-deep dark:text-rose-100';
+                      else cls = 'border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 text-slate-400 dark:text-slate-400';
                     }
 
                     return (
@@ -503,20 +501,27 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
                           if (isRight) {
                             magicSoundFx.playSpellMatch(2);
                             if (student) {
-                              dataService.awardActivityReward(student.code, {
-                                activityKey: `owlbert_practice_${lesson.id}`,
-                                label: `Owlbert Practice Mastery (${lesson.title})`,
-                                coins: 5,
-                                gems: 0,
-                                xpBonus: 8,
-                              });
-                              setCoinEarnedNotice('+5 Points & +8 XP earned!');
+                              const gam = dataService.getPupilGamification(student.code);
+                              const legacyKey = `owlbert_practice_${lesson.id}`;
+                              const currentKey = `study_coach_practice_${lesson.id}`;
+                              const alreadyClaimedLegacy =
+                                gam.claimedActivityKeys?.includes(legacyKey) ?? false;
+                              if (!alreadyClaimedLegacy) {
+                                dataService.awardActivityReward(student.code, {
+                                  activityKey: currentKey,
+                                  label: `Study Coach Practice Mastery (${lesson.title})`,
+                                  coins: 5,
+                                  gems: 0,
+                                  xpBonus: 8,
+                                });
+                                setCoinEarnedNotice('+5 Points & +8 XP earned!');
+                              }
                             }
                           } else {
                             magicSoundFx.playGentleMiss();
                           }
                         }}
-                        className={`flex w-full items-start gap-2.5 rounded-xl border-2 px-3.5 py-2.5 text-left text-sm font-bold transition-all ${cls}`}
+                        className={`flex min-h-[44px] w-full items-start gap-2.5 rounded-xl border-2 px-3.5 py-2.5 text-left text-sm font-bold transition-all ${cls}`}
                       >
                         <span className="font-mono text-xs font-extrabold mt-0.5">
                           {String.fromCharCode(65 + idx)}.
@@ -527,11 +532,11 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
                   })}
                 </div>
                 {practicePicked !== null && (
-                  <div className="flex items-start gap-2 rounded-xl border border-emerald-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-slate-800">
+                  <div className="flex items-start gap-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 dark:text-slate-100">
                     {practicePicked === reply.practiceQuestion.correctIndex ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                     ) : (
-                      <XCircle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                      <XCircle className="h-4 w-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
                     )}
                     <span>{reply.practiceQuestion.explanation}</span>
                   </div>

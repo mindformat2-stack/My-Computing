@@ -1,7 +1,8 @@
 import { CheckCircle2, RotateCcw, ShieldCheck } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import safetyPosterImg from '../../assets/images/ks2_online_safety_shield_1796934560323.jpg';
 import { dataService } from '../../services/dataService';
+import { shuffleQuestionOptionsDeterministic } from '../../utils/answerShuffle';
 import { SpeechButton } from './SpeechButton';
 
 const SAFETY_POSTER_SRC = safetyPosterImg;
@@ -21,10 +22,10 @@ const YEAR3_SAFETY_SCENARIOS: SafetyScenario[] = [
     pillar: 'Privacy & Pupil Codes',
     question: 'A friend asks to borrow your MyComputing login code and password so they can log in as you. What should you do?',
     options: [
-      'Keep your personal login code private and remind them kindly to use their own code.',
-      'Write your password on the classroom whiteboard for everyone to see.',
+      'Write your personal password on the whiteboard so everyone can use it.',
+      'Keep your code private and ask them kindly to use their own.',
     ],
-    correctIndex: 0,
+    correctIndex: 1,
     feedback: 'Brilliant! Your login code is private—keeping it safe protects your Computing work and profile.',
   },
   {
@@ -32,8 +33,8 @@ const YEAR3_SAFETY_SCENARIOS: SafetyScenario[] = [
     pillar: 'Trusted Adults & Pop-Ups',
     question: 'While researching animals on a lab PC, a flashing pop-up says "You won a free tablet! Click here now!". What is the safest action?',
     options: [
-      'Click it quickly before it disappears.',
-      'Do NOT click it—pause, keep hands off, and tell your teacher or a trusted adult straight away.',
+      'Click the flashing prize button quickly before the screen timer ends.',
+      'Do not click it—pause and tell your teacher straight away.',
     ],
     correctIndex: 1,
     feedback: 'Spot on! Never click surprise prize pop-ups—always pause and ask a trusted adult.',
@@ -43,8 +44,8 @@ const YEAR3_SAFETY_SCENARIOS: SafetyScenario[] = [
     pillar: 'Safe Searching & Facts',
     question: 'You read an online post saying "Cats can breathe underwater on Tuesdays". How should a Year 3 Digital Detective check it?',
     options: [
-      'Check a reliable children’s encyclopaedia or trusted school website and ask an adult.',
-      'Believe it straight away because it was on the internet.',
+      'Check a trusted school website or ask a teacher first.',
+      'Believe it straight away because anything posted online must be true.',
     ],
     correctIndex: 0,
     feedback: 'Great critical thinking! Anyone can post anything online, so smart searchers double-check facts.',
@@ -54,8 +55,8 @@ const YEAR3_SAFETY_SCENARIOS: SafetyScenario[] = [
     pillar: 'Respect & Permission',
     question: 'You want to take a photo of a classmate’s stop-frame model to include in your presentation. What must you do first?',
     options: [
-      'Take the photo secretly without saying anything.',
-      'Ask your classmate for permission first and credit their work kindly.',
+      'Take the photo secretly from across the room without telling them.',
+      'Ask your classmate for permission and credit their work.',
     ],
     correctIndex: 1,
     feedback: 'Wonderful Digital Citizenship! Always ask permission and give credit to original creators.',
@@ -93,6 +94,23 @@ export function Year3OnlineSafetyCharter({
     }
   }, [storageKey]);
 
+  const shuffledScenarios = useMemo(
+    () =>
+      YEAR3_SAFETY_SCENARIOS.map((sc) => {
+        const mixed = shuffleQuestionOptionsDeterministic(
+          sc.options,
+          sc.correctIndex,
+          `y3-safety:${studentCode ?? 'guest'}:${sc.id}`
+        );
+        return {
+          ...sc,
+          options: mixed.options,
+          correctIndex: mixed.correctIndex,
+        };
+      }),
+    [studentCode]
+  );
+
   const handlePick = (scenarioId: string, optionIdx: number) => {
     const next = { ...answers, [scenarioId]: optionIdx };
     setAnswers(next);
@@ -104,8 +122,8 @@ export function Year3OnlineSafetyCharter({
       }
     }
     if (studentCode) {
-      const nextCorrect = YEAR3_SAFETY_SCENARIOS.filter((s) => next[s.id] === s.correctIndex).length;
-      if (nextCorrect === YEAR3_SAFETY_SCENARIOS.length) {
+      const nextCorrect = shuffledScenarios.filter((s) => next[s.id] === s.correctIndex).length;
+      if (nextCorrect === shuffledScenarios.length) {
         dataService.awardActivityReward(studentCode, {
           activityKey: 'y3_online_safety_charter',
           label: 'Year 3 Online Safety Charter Complete',
@@ -128,10 +146,10 @@ export function Year3OnlineSafetyCharter({
     }
   };
 
-  const correctCount = YEAR3_SAFETY_SCENARIOS.filter(
+  const correctCount = shuffledScenarios.filter(
     (s) => answers[s.id] === s.correctIndex
   ).length;
-  const allComplete = correctCount === YEAR3_SAFETY_SCENARIOS.length;
+  const allComplete = correctCount === shuffledScenarios.length;
 
   return (
     <section className="studio-card lesson-frame-emerald overflow-hidden bg-white">
@@ -141,6 +159,8 @@ export function Year3OnlineSafetyCharter({
           <img
             src={SAFETY_POSTER_SRC}
             alt="Year 3 Digital Citizenship and Online Safety protective shield illustration"
+            loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
             className="absolute inset-0 h-full w-full object-cover"
@@ -195,7 +215,7 @@ export function Year3OnlineSafetyCharter({
 
       {/* 4 Interactive Scenarios */}
       <div className="p-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-        {YEAR3_SAFETY_SCENARIOS.map((sc, idx) => {
+        {shuffledScenarios.map((sc, idx) => {
           const picked = answers[sc.id];
           const isCorrect = picked === sc.correctIndex;
           return (

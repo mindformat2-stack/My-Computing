@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Computing — Extracted Character Assets</title>
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #1e40af;
+        --accent-hover: #1d4ed8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+      }
+      header {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 1.25rem 1.5rem;
+      }
+      .header-inner {
+        max-width: 1120px;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.35rem;
+        font-weight: 800;
+      }
+      .subtitle {
+        margin: 0.2rem 0 0;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 1.15rem;
+        border-radius: 0.65rem;
+        font-size: 0.875rem;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: background 0.15s ease;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: #ffffff;
+      }
+      .btn-primary:hover {
+        background: var(--accent-hover);
+      }
+      .btn-outline {
+        background: var(--surface);
+        color: var(--text);
+        border-color: #cbd5e1;
+        width: 100%;
+      }
+      .btn-outline:hover {
+        background: #f1f5f9;
+      }
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 1.5rem;
+      }
+      section {
+        margin-bottom: 2.25rem;
+      }
+      h2 {
+        margin: 0 0 0.85rem;
+        font-size: 1.1rem;
+        font-weight: 800;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+        gap: 1rem;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 0.9rem;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .preview {
+        aspect-ratio: 1 / 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f1f5f9;
+        overflow: hidden;
+      }
+      .preview.dark {
+        background: #0f172a;
+        padding: 1.25rem;
+      }
+      .preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .preview.dark img {
+        object-fit: contain;
+      }
+      .card-body {
+        padding: 0.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        margin-top: auto;
+      }
+      .label {
+        font-size: 0.9rem;
+        font-weight: 700;
+      }
+      .meta {
+        font-size: 0.75rem;
+        color: var(--muted);
+        word-break: break-all;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <div>
+          <h1>My Computing — Extracted Character Assets</h1>
+          <p class="subtitle">
+            10 profile avatars, 4 game hero/enemy portraits, 1 study coach emblem, 6 upgraded 3D game sprites/props, and 4 studio-shaded vector props (25 files total).
+          </p>
+        </div>
+        <a
+          class="btn btn-primary"
+          href="/assets/extracted-characters/mycomputing-characters.zip"
+          download="mycomputing-characters.zip"
+        >
+          Download All (.zip)
+        </a>
+      </div>
+    </header>
+    <main id="gallery"></main>
+    <script>
+      const BASE = '/assets/extracted-characters';
+      const GROUPS = [
+        {
+          title: 'Profile Avatars (10 JPG)',
+          dark: false,
+          items: [
+            ['BitBot', 'avatar-bitbot.jpg'],
+            ['ByteFox', 'avatar-bytefox.jpg'],
+            ['DataPanda', 'avatar-datapanda.jpg'],
+            ['Digital Artist', 'avatar-digital-artist.jpg'],
+            ['NovaCoder', 'avatar-novacoder.jpg'],
+            ['Pixelina', 'avatar-pixelina.jpg'],
+            ['Robot Inventor', 'avatar-robot-inventor.jpg?v=2'],
+            ['Space Explorer', 'avatar-space-explorer.jpg?v=2'],
+            ['SparkyChip', 'avatar-sparkychip.jpg'],
+            ['Young Coder', 'avatar-young-coder.jpg?v=2'],
+          ],
+        },
+        {
+          title: 'Game Hero & Enemy Characters (4 JPG)',
+          dark: false,
+          items: [
+            ['Bug Buster Glitch Bug', 'game-bug-buster-glitch-bug.jpg'],
+            ['Bug Buster Turret Figure', 'game-bug-buster-turret-figure.jpg'],
+            ['Maze Rover Hero', 'game-maze-rover-hero.jpg'],
+            ['Sky Dash Hero Figure', 'game-sky-dash-hero-figure.jpg'],
+          ],
+        },
+        {
+          title: 'Other Character Emblem (1 JPG)',
+          dark: false,
+          items: [['AI Study Coach Emblem', 'emblem-ai-study-coach.jpg']],
+        },
+        {
+          title: 'Upgraded 3D Game Sprites & Props (6 JPG)',
+          dark: false,
+          items: [
+            ['Bug Buster Firewall Turret', 'prop-bug-buster-firewall-turret.jpg'],
+            ['Bug Buster Laser Turret', 'prop-bug-buster-laser-turret.jpg'],
+            ['Pixel Forge Cyber Rover', 'prop-pixel-forge-cyber-rover.jpg'],
+            ['Pixel Forge Glitch Drone', 'prop-pixel-forge-glitch-drone.jpg'],
+            ['Packet Dash Router Core', 'prop-packet-dash-router-core.jpg'],
+            ['Maze Goal Portal', 'prop-maze-goal-portal.jpg'],
+          ],
+        },
+        {
+          title: 'Elevated Studio Vector Props (4 SVG)',
+          dark: true,
+          items: [
+            ['Maze Crystal', 'svg/maze-crystal.svg?v=2'],
+            ['Maze Obstacle (Quantum)', 'svg/maze-obstacle-quantum.svg?v=2'],
+            ['Maze Obstacle (Mangrove)', 'svg/maze-obstacle-mangrove.svg?v=2'],
+            ['Maze Obstacle (Corniche)', 'svg/maze-obstacle-corniche.svg?v=2'],
+          ],
+        },
+      ];
+
+      const root = document.getElementById('gallery');
+      for (const group of GROUPS) {
+        const sec = document.createElement('section');
+        const h2 = document.createElement('h2');
+        h2.textContent = group.title;
+        sec.appendChild(h2);
+
+        const grid = document.createElement('div');
+        grid.className = 'grid';
+
+        for (const [label, relPath] of group.items) {
+          const url = `${BASE}/${relPath}`;
+          const fileName = relPath.split('/').pop().split('?')[0];
+          const card = document.createElement('article');
+          card.className = 'card';
+
+          const preview = document.createElement('div');
+          preview.className = group.dark ? 'preview dark' : 'preview';
+          const img = document.createElement('img');
+          img.src = url;
+          img.alt = label;
+          img.loading = 'lazy';
+          preview.appendChild(img);
+
+          const body = document.createElement('div');
+          body.className = 'card-body';
+
+          const title = document.createElement('div');
+          title.className = 'label';
+          title.textContent = label;
+
+          const meta = document.createElement('div');
+          meta.className = 'meta';
+          meta.textContent = fileName;
+
+          const link = document.createElement('a');
+          link.className = 'btn btn-outline';
+          link.href = url;
+          link.download = fileName;
+          link.textContent = 'Download';
+
+          body.append(title, meta, link);
+          card.append(preview, body);
+          grid.appendChild(card);
+        }
+
+        sec.appendChild(grid);
+        root.appendChild(sec);
+      }
+    </script>
+  </body>
+</html>

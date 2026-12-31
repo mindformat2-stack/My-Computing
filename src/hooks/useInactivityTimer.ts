@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface UseInactivityTimerOptions {
   durationSeconds: number;
@@ -9,6 +9,7 @@ export interface InactivityTimerState {
   secondsLeft: number;
   formatted: string;
   isUrgent: boolean;
+  resetTimer: () => void;
 }
 
 /**
@@ -28,14 +29,18 @@ export function useInactivityTimer({
     onExpireRef.current = onExpire;
   }, [onExpire]);
 
-  useEffect(() => {
+  const resetTimer = useCallback(() => {
     lastActivityRef.current = Date.now();
     expiredRef.current = false;
     setSecondsLeft(durationSeconds);
   }, [durationSeconds]);
 
   useEffect(() => {
-    const resetTimer = () => {
+    resetTimer();
+  }, [resetTimer]);
+
+  useEffect(() => {
+    const handleActivity = () => {
       lastActivityRef.current = Date.now();
       expiredRef.current = false;
     };
@@ -47,7 +52,7 @@ export function useInactivityTimer({
       'scroll',
       'touchstart',
     ];
-    events.forEach((evt) => window.addEventListener(evt, resetTimer, { passive: true }));
+    events.forEach((evt) => window.addEventListener(evt, handleActivity, { passive: true }));
 
     const interval = window.setInterval(() => {
       const elapsedSec = Math.floor((Date.now() - lastActivityRef.current) / 1000);
@@ -61,7 +66,7 @@ export function useInactivityTimer({
     }, 1000);
 
     return () => {
-      events.forEach((evt) => window.removeEventListener(evt, resetTimer));
+      events.forEach((evt) => window.removeEventListener(evt, handleActivity));
       window.clearInterval(interval);
     };
   }, [durationSeconds]);
@@ -71,6 +76,7 @@ export function useInactivityTimer({
   return {
     secondsLeft,
     formatted: `${mins}:${secs.toString().padStart(2, '0')}`,
-    isUrgent: secondsLeft <= 60,
+    isUrgent: secondsLeft <= 120,
+    resetTimer,
   };
 }

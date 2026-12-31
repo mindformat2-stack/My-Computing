@@ -569,7 +569,7 @@ export function computePupilSkillPassport(
       tier: scoreToTier(safetyScore),
       progressPct: safetyScore,
       evidenceSummary: esafetyLicensed
-        ? 'Annual E-Safety Lab License active'
+        ? 'Annual E-Safety Lab Licence active'
         : 'Sign the KS2 E-Safety Pledge to earn Silver+',
     },
   ];
@@ -644,7 +644,7 @@ export function buildPrintableSkillPassportHtml(db: AfLDatabase, student: Studen
             <span class="hs-meta-val">${passport.typingBestWpm} WPM</span>
           </div>
           <div class="hs-meta-cell">
-            <span class="hs-meta-label">E-Safety Lab License</span>
+            <span class="hs-meta-label">E-Safety Lab Licence</span>
             <span class="hs-meta-val">${passport.esafetyLicensed ? 'Active' : 'Pending'}</span>
           </div>
           <div class="hs-meta-cell">
@@ -1367,7 +1367,7 @@ export function buildGovernorsBriefingHtml(
           <td style="width:25%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#f8fafc;">
             <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#475569;">E-Safety Compliance</div>
             <div style="font-size:22px;font-weight:800;font-family:'IBM Plex Mono',monospace;color:#0f172a;">${m.esafetyCompliancePct}%</div>
-            <div style="font-size:10px;color:#64748b;">Signed Lab Licenses</div>
+            <div style="font-size:10px;color:#64748b;">Signed Lab Licences</div>
           </td>
           <td style="width:25%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#f8fafc;">
             <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#475569;">Lab Hardware Ready</div>
@@ -1386,7 +1386,7 @@ export function buildGovernorsBriefingHtml(
               <th style="text-align:right;">Pupils</th>
               <th style="text-align:right;">Expected+</th>
               <th style="text-align:right;">Greater Depth</th>
-              <th style="text-align:right;">E-Safety License</th>
+              <th style="text-align:right;">E-Safety Licence</th>
             </tr>
           </thead>
           <tbody>${yearRows}</tbody>

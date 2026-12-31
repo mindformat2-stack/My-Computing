@@ -2,6 +2,7 @@ import { BookOpen, CheckCircle2, Headphones, Layers, Lock, RotateCw, Search } fr
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { lookupArabicComputingTerm } from '../../data/arabicComputingGlossary';
+import { getNcceUnitReference, getOfficialNcceVocabForUnit } from '../../data/ncceKs2CurriculumMap';
 import type { Lesson, Student, TermId, Unit } from '../../types/afl';
 import { announceToScreenReader } from '../shared/ScreenReaderAnnouncer';
 import { HouseStyleIcon } from '../shared/SchoolBrandMark';
@@ -86,10 +87,13 @@ export function PupilWordWallView({
     );
   }, [displayedUnit, wordSearch]);
 
+  const ncceUnitRef = useMemo(() => getNcceUnitReference(displayedUnit), [displayedUnit]);
+  const officialNcceTerms = useMemo(() => getOfficialNcceVocabForUnit(displayedUnit), [displayedUnit]);
+
   if (!allowWordWallAndTools) {
     return (
-      <section className="house-card-blue bg-white p-8 text-center space-y-3">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-strand-systems">
+      <section className="house-card-blue bg-white dark:bg-slate-900 p-8 text-center space-y-3">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-strand-systems dark:text-blue-300">
           <Lock className="h-6 w-6" />
         </div>
         <h1 className="font-display text-xl font-extrabold text-ink-primary">
@@ -97,12 +101,12 @@ export function PupilWordWallView({
         </h1>
         <p className="mx-auto max-w-md text-sm text-ink-secondary">
           Your teacher has paused the Word Wall during this lesson so you can focus on your lesson
-          pack.
+          activity.
         </p>
         <button
           type="button"
           onClick={onBackToLesson}
-          className="studio-btn-primary text-xs px-4 py-2"
+          className="studio-btn-primary text-xs px-4 py-2 min-h-[44px]"
         >
           Back to My Lesson
         </button>
@@ -116,20 +120,27 @@ export function PupilWordWallView({
         <div className="flex items-center gap-3">
           <HouseStyleIcon id="word-wall" className="h-10 w-10" />
           <div>
-            <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900">
-              Word Wall &amp; Flashcards
-            </h1>
-            <p className="mt-1 text-sm leading-relaxed text-slate-600">
-              Practise key words for {displayedUnit.title} with flip cards and read-aloud meanings.
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+                Word Wall &amp; Flashcards
+              </h1>
+              {ncceUnitRef && (
+                <span className="inline-flex items-center rounded-lg border border-blue-200 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-0.5 font-mono text-xs font-extrabold text-blue-900 dark:text-blue-200">
+                  Unit {ncceUnitRef.quickCode} · {ncceUnitRef.recommendedSoftwareOrHardware}
+                </span>
+              )}
+            </div>
+            <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              Practise official KS2 Computing vocabulary for {displayedUnit.title} with flip cards and read-aloud meanings.
             </p>
           </div>
         </div>
       </div>
 
       {yearGroupUnits.length > 1 && !restrictToCurrentLesson && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-200 bg-white p-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-bold text-slate-700 mr-1">
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 mr-1">
               {selectedTerm === currentTerm ? 'Current Term:' : 'Past Learning:'}
             </span>
             <button
@@ -239,11 +250,48 @@ export function PupilWordWallView({
                   placeholder="Search computing words…"
                   value={wordSearch}
                   onChange={(e) => setWordSearch(e.target.value)}
-                  className="studio-input w-full pl-10 bg-white"
+                  className="studio-input w-full pl-10 bg-white dark:bg-slate-900"
                 />
               </div>
             )}
           </div>
+
+          {!audioDrillMode && officialNcceTerms.length > 0 && (
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/75 p-3.5 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-extrabold uppercase tracking-wide text-slate-700 dark:text-slate-200">
+                  Official KS2 Curriculum Vocabulary ({officialNcceTerms.length} words)
+                </span>
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Tap a word to check its Arabic meaning or filter flashcards
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {officialNcceTerms.map((term) => {
+                  const ar = showArabicGlossary ? lookupArabicComputingTerm(term) : null;
+                  return (
+                    <button
+                      key={term}
+                      type="button"
+                      onClick={() => setWordSearch((prev) => (prev.toLowerCase() === term.toLowerCase() ? '' : term))}
+                      className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
+                        wordSearch.toLowerCase() === term.toLowerCase()
+                          ? 'border-blue-600 bg-blue-600 text-white'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:border-blue-500'
+                      }`}
+                    >
+                      <span>{term}</span>
+                      {ar && (
+                        <span dir="rtl" lang="ar" className="text-xs opacity-85">
+                          · {ar.arabic}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {audioDrillMode && drillRounds.length >= 2 ? (
             (() => {
@@ -252,7 +300,7 @@ export function PupilWordWallView({
                 return (
                   <section
                     aria-label="Audio-Match Vocabulary Drill Complete"
-                    className="studio-card p-6 sm:p-8 text-center space-y-3 border-2 border-strand-programming/30 bg-emerald-50/40"
+                    className="studio-card p-6 sm:p-8 text-center space-y-3 border-2 border-strand-programming/30 bg-emerald-50/40 dark:bg-emerald-950/45 dark:border-emerald-700/70"
                   >
                     <CheckCircle2 className="mx-auto h-10 w-10 text-strand-programming" />
                     <h2 className="font-display text-xl font-black text-ink-primary">
@@ -302,7 +350,7 @@ export function PupilWordWallView({
                       size="md"
                     />
                   </div>
-                  <div className="rounded-2xl border border-slate-200 bg-canvas p-4 space-y-1.5">
+                  <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-canvas p-4 space-y-1.5">
                     <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-ink-secondary">
                       Which Computing word matches this meaning?
                     </p>
@@ -324,11 +372,11 @@ export function PupilWordWallView({
                       const picked = drillPicked === opt;
                       const style = drillPicked
                         ? opt === round.term
-                          ? 'border-strand-programming bg-emerald-50 text-emerald-950 font-extrabold'
+                          ? 'border-strand-programming bg-emerald-50 dark:bg-emerald-950/60 text-emerald-950 dark:text-emerald-100 font-extrabold'
                           : picked
                             ? 'border-strand-media bg-strand-media-tint text-strand-media-deep'
-                            : 'border-slate-200 bg-slate-50 text-slate-400'
-                        : 'border-slate-200 bg-white text-ink-primary hover:border-strand-systems hover:bg-strand-systems-tint/40';
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-400'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems hover:bg-strand-systems-tint/40';
                       return (
                         <button
                           key={opt}
@@ -355,7 +403,7 @@ export function PupilWordWallView({
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                       <p
                         className={`text-xs sm:text-sm font-bold ${
-                          isRight ? 'text-emerald-800' : 'text-strand-data-deep'
+                          isRight ? 'text-emerald-800 dark:text-emerald-300' : 'text-strand-data-deep'
                         }`}
                       >
                         {isRight
@@ -379,9 +427,9 @@ export function PupilWordWallView({
             })()
           ) : filteredWordWall.length === 0 ? (
             <div className="studio-card p-10 text-center">
-              <BookOpen className="mx-auto h-8 w-8 text-slate-300" />
-              <p className="mt-3 text-sm font-medium text-slate-700">
-                No vocabulary cards match “{wordSearch}”.
+              <BookOpen className="mx-auto h-8 w-8 text-slate-300 dark:text-slate-600" />
+              <p className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-300">
+                No flashcard definitions match “{wordSearch}”.
               </p>
             </div>
           ) : (
@@ -473,20 +521,20 @@ export function PupilWordWallView({
                                 <div
                                   dir="rtl"
                                   lang="ar"
-                                  className="relative z-10 rounded-xl border border-amber-300 bg-amber-50/95 px-3 py-1.5 text-right"
+                                  className="relative z-10 rounded-xl border border-amber-300 dark:border-amber-600/70 bg-amber-50/95 dark:bg-amber-950/65 px-3 py-1.5 text-right"
                                 >
                                   <div className="flex items-center justify-between gap-2">
-                                    <span className="text-sm font-black text-amber-950">
+                                    <span className="text-sm font-black text-amber-950 dark:text-amber-100">
                                       {arabicEntry.arabic}
                                     </span>
                                     <span
                                       dir="ltr"
-                                      className="font-mono text-xs font-bold text-amber-800"
+                                      className="font-mono text-xs font-bold text-amber-800 dark:text-amber-300"
                                     >
                                       {arabicEntry.phonetic}
                                     </span>
                                   </div>
-                                  <p className="text-xs font-medium text-amber-950/90">
+                                  <p className="text-xs font-medium text-amber-950/90 dark:text-amber-200">
                                     {arabicEntry.simpleArabicDef}
                                   </p>
                                 </div>
@@ -515,7 +563,7 @@ export function PupilWordWallView({
                   >
                     <div>
                       <div className="flex items-start justify-between gap-3">
-                        <h2 className="font-display text-lg font-bold text-slate-900">
+                        <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
                           {entry.term}
                         </h2>
                         <SpeechButton
@@ -523,27 +571,27 @@ export function PupilWordWallView({
                           label={`Read ${entry.term} aloud`}
                         />
                       </div>
-                      <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+                      <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                         {entry.definition}
                       </p>
                       {arabicEntry && (
                         <div
                           dir="rtl"
                           lang="ar"
-                          className="mt-3 rounded-xl border border-amber-300 bg-amber-50/90 px-3 py-2 text-right"
+                          className="mt-3 rounded-xl border border-amber-300 dark:border-amber-600/70 bg-amber-50/90 dark:bg-amber-950/65 px-3 py-2 text-right"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-black text-amber-950">
+                            <span className="text-sm font-black text-amber-950 dark:text-amber-100">
                               {arabicEntry.arabic}
                             </span>
                             <span
                               dir="ltr"
-                              className="font-mono text-xs font-bold text-amber-800"
+                              className="font-mono text-xs font-bold text-amber-800 dark:text-amber-300"
                             >
                               {arabicEntry.phonetic}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-xs font-medium text-amber-950/90">
+                          <p className="mt-0.5 text-xs font-medium text-amber-950/90 dark:text-amber-200">
                             {arabicEntry.simpleArabicDef}
                           </p>
                         </div>

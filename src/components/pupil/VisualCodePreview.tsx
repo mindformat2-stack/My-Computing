@@ -402,33 +402,33 @@ function DatabaseQueryPreview({
   preview: Extract<VisualPreview, { kind: 'database' }>;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-amber-50/70 px-3 py-1.5 text-xs font-mono font-bold text-amber-950">
+    <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 bg-amber-50/70 dark:bg-amber-950/55 px-3 py-1.5 text-xs font-mono font-bold text-amber-950 dark:text-amber-200">
         <span>Active Filter / Path: {preview.queryLabel}</span>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
-            <tr className="bg-slate-100 text-slate-700 border-b border-slate-200">
+            <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
               {preview.columns.map((col, idx) => (
-                <th key={idx} className="border-r border-slate-200 px-3 py-1.5 font-bold last:border-r-0">
+                <th key={idx} className="border-r border-slate-200 dark:border-slate-700 px-3 py-1.5 font-bold last:border-r-0">
                   {col}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200">
+          <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
             {preview.rows.map((row, rIdx) => (
               <tr
                 key={rIdx}
                 className={
                   row.matched
-                    ? 'bg-emerald-50/80 font-bold text-emerald-950'
-                    : 'text-slate-600'
+                    ? 'bg-emerald-50/80 dark:bg-emerald-950/60 font-bold text-emerald-950 dark:text-emerald-100'
+                    : 'text-slate-600 dark:text-slate-300'
                 }
               >
                 {row.cells.map((cell, cIdx) => (
-                  <td key={cIdx} className="border-r border-slate-200 px-3 py-1.5 last:border-r-0">
+                  <td key={cIdx} className="border-r border-slate-200 dark:border-slate-700 px-3 py-1.5 last:border-r-0">
                     {cell}
                   </td>
                 ))}
@@ -447,15 +447,15 @@ function MediaStudioPreview({
   preview: Extract<VisualPreview, { kind: 'media' }>;
 }) {
   const modeAccent: Record<Extract<VisualPreview, { kind: 'media' }>['mode'], string> = {
-    storyboard: 'border-indigo-200 bg-indigo-50/60 text-indigo-950',
-    waveform: 'border-emerald-200 bg-emerald-50/60 text-emerald-950',
-    vector: 'border-blue-200 bg-blue-50/60 text-blue-950',
-    cad3d: 'border-amber-200 bg-amber-50/60 text-amber-950',
-    layout: 'border-violet-200 bg-violet-50/60 text-violet-950',
+    storyboard: 'border-indigo-200 dark:border-indigo-700 bg-indigo-50/60 dark:bg-indigo-950/55 text-indigo-950 dark:text-indigo-100',
+    waveform: 'border-emerald-200 dark:border-emerald-700 bg-emerald-50/60 dark:bg-emerald-950/55 text-emerald-950 dark:text-emerald-100',
+    vector: 'border-blue-200 dark:border-blue-700 bg-blue-50/60 dark:bg-blue-950/55 text-blue-950 dark:text-blue-100',
+    cad3d: 'border-amber-200 dark:border-amber-700 bg-amber-50/60 dark:bg-amber-950/55 text-amber-950 dark:text-amber-100',
+    layout: 'border-violet-200 dark:border-violet-700 bg-violet-50/60 dark:bg-violet-950/55 text-violet-950 dark:text-violet-100',
   };
 
   return (
-    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 rounded-xl border border-slate-200 bg-white p-3">
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
       {preview.frames.map((frame, idx) => (
         <div
           key={idx}

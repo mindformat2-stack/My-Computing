@@ -153,6 +153,8 @@ export function AvatarPhotoPicker({
                   <img
                     src={imgSrc}
                     alt={preset.label}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="h-14 w-14 rounded-xl object-cover shadow-xs transition-transform group-hover:scale-105"
                   />

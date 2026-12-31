@@ -18,7 +18,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type MouseEvent as ReactMouseEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { PrismSelect } from './PrismSelect';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 
@@ -28,55 +28,191 @@ import { magicSoundFx } from '../../utils/magicSoundFx';
 interface AudioTrackState {
   id: 'voice' | 'music' | 'sfx';
   label: string;
+  roleLabel: string;
   colour: string;
+  rmsColour: string;
   bgClass: string;
   volume: number;
   fadeIn: boolean;
   fadeOut: boolean;
   muted: boolean;
-  bars: number[];
+  /** Deterministic high-resolution sample envelope (0..1) mimicking real recordings */
+  envelope: number[];
+}
+
+const WAVEFORM_SAMPLES = 160;
+const TOTAL_DURATION_SEC = 16;
+
+function seededNoise(index: number, seed: number): number {
+  const x = Math.sin(index * 12.9898 + seed * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function buildVoiceEnvelope(count: number): number[] {
+  // Natural speech bursts (phrases + syllable modulation + quiet breath pauses)
+  const phrases: Array<[number, number, number]> = [
+    [0.08, 0.24, 0.9],
+    [0.27, 0.48, 0.98],
+    [0.52, 0.67, 0.85],
+    [0.71, 0.89, 0.94],
+  ];
+  return Array.from({ length: count }, (_, i) => {
+    const t = i / (count - 1);
+    let level = 0.025 + seededNoise(i, 3) * 0.02;
+    for (const [start, end, peak] of phrases) {
+      if (t >= start && t <= end) {
+        const local = (t - start) / (end - start);
+        const phraseShape = Math.sin(Math.PI * local) ** 0.55;
+        const syllable = 0.45 + 0.55 * Math.abs(Math.sin(local * Math.PI * 6.5));
+        const micro = 0.62 + 0.38 * seededNoise(i, 11);
+        level = Math.max(level, peak * phraseShape * syllable * micro);
+      }
+    }
+    return Number(Math.min(1, level).toFixed(3));
+  });
+}
+
+function buildMusicEnvelope(count: number): number[] {
+  // Steady rhythmic bed music with soft chord swells and gentle beat transients
+  return Array.from({ length: count }, (_, i) => {
+    const t = i / (count - 1);
+    const beat = Math.exp(-((i % 10) / 3.4));
+    const swell = 0.56 + 0.16 * Math.sin(t * Math.PI * 4);
+    const shimmer = 0.78 + 0.22 * seededNoise(i, 29);
+    const level = Math.min(0.9, (swell + beat * 0.22) * shimmer);
+    return Number(level.toFixed(3));
+  });
+}
+
+function buildSfxEnvelope(count: number): number[] {
+  // Opening bell chime (t ≈ 0.02) and closing sparkle chime (t ≈ 0.80) with clean silence between
+  return Array.from({ length: count }, (_, i) => {
+    const t = i / (count - 1);
+    let level = 0.015 + seededNoise(i, 41) * 0.01;
+    if (t >= 0.01 && t < 0.24) {
+      const dt = (t - 0.01) / 0.23;
+      const chime = Math.exp(-dt * 4.2) * (0.78 + 0.22 * Math.abs(Math.sin(dt * Math.PI * 10)));
+      level = Math.max(level, chime * 0.96);
+    }
+    if (t >= 0.79 && t <= 0.98) {
+      const dt = (t - 0.79) / 0.19;
+      const chime = Math.exp(-dt * 4.6) * (0.76 + 0.24 * Math.abs(Math.sin(dt * Math.PI * 9)));
+      level = Math.max(level, chime * 0.88);
+    }
+    return Number(Math.min(1, level).toFixed(3));
+  });
 }
 
 const INITIAL_AUDIO_TRACKS: AudioTrackState[] = [
   {
     id: 'voice',
     label: 'Track 1 · Presenter Voice',
-    colour: '#E04E32',
-    bgClass: 'border-strand-media/40 bg-strand-media/5',
+    roleLabel: 'Mono · 44.1 kHz',
+    colour: '#C83E25',
+    rmsColour: '#F07157',
+    bgClass: 'border-strand-media/35 bg-white dark:bg-slate-900',
     volume: 90,
     fadeIn: false,
     fadeOut: false,
     muted: false,
-    bars: [25, 65, 82, 55, 92, 74, 40, 88, 95, 62, 78, 46, 85, 72, 58, 30],
+    envelope: buildVoiceEnvelope(WAVEFORM_SAMPLES),
   },
   {
     id: 'music',
     label: 'Track 2 · Intro & Bed Music',
-    colour: '#2554D4',
-    bgClass: 'border-strand-systems/40 bg-strand-systems/5',
+    roleLabel: 'Stereo · 44.1 kHz',
+    colour: '#1E46B8',
+    rmsColour: '#6088F5',
+    bgClass: 'border-strand-systems/35 bg-white dark:bg-slate-900',
     volume: 35,
     fadeIn: true,
     fadeOut: true,
     muted: false,
-    bars: [42, 48, 56, 52, 46, 50, 54, 48, 52, 50, 46, 54, 52, 48, 44, 38],
+    envelope: buildMusicEnvelope(WAVEFORM_SAMPLES),
   },
   {
     id: 'sfx',
     label: 'Track 3 · Chime & SFX',
-    colour: '#0F8B6D',
-    bgClass: 'border-strand-programming/40 bg-strand-programming/5',
+    roleLabel: 'Stereo · 44.1 kHz',
+    colour: '#0B6E56',
+    rmsColour: '#2FB996',
+    bgClass: 'border-strand-programming/35 bg-white dark:bg-slate-900',
     volume: 60,
     fadeIn: false,
     fadeOut: true,
     muted: false,
-    bars: [85, 62, 35, 10, 8, 8, 8, 12, 10, 8, 8, 10, 14, 70, 52, 22],
+    envelope: buildSfxEnvelope(WAVEFORM_SAMPLES),
   },
 ];
+
+function buildBipolarWaveformPaths(
+  envelope: number[],
+  volume: number,
+  fadeIn: boolean,
+  fadeOut: boolean,
+  muted: boolean,
+  width: number,
+  height: number
+): {
+  peakPath: string;
+  rmsPath: string;
+  clippedPoints: boolean;
+  fadeInPath: string | null;
+  fadeOutPath: string | null;
+} {
+  const midY = height / 2;
+  const maxAmp = midY - 4;
+  const fadeSamples = Math.round(envelope.length * 0.14);
+  const stepX = width / (envelope.length - 1);
+
+  const upperPeak: string[] = [];
+  const lowerPeak: string[] = [];
+  const upperRms: string[] = [];
+  const lowerRms: string[] = [];
+  let clippedPoints = false;
+
+  for (let i = 0; i < envelope.length; i += 1) {
+    const x = (i * stepX).toFixed(1);
+    const fadeInGain = fadeIn && i < fadeSamples ? i / Math.max(1, fadeSamples) : 1;
+    const fadeOutGain =
+      fadeOut && i >= envelope.length - fadeSamples
+        ? (envelope.length - 1 - i) / Math.max(1, fadeSamples)
+        : 1;
+    const gain = muted ? 0 : (volume / 100) * fadeInGain * fadeOutGain;
+    // Fast alternating carrier gives fine authentic spike detail inside the amplitude envelope
+    const spikeJitter = 0.72 + 0.28 * Math.abs(Math.sin(i * 1.9 + envelope[i] * 7.3));
+    const rawPeak = envelope[i] * gain * spikeJitter;
+    if (!muted && rawPeak > 0.94) clippedPoints = true;
+    const clampedPeak = Math.min(1, Math.max(muted ? 0.015 : 0.02, rawPeak));
+    const rmsAmp = Math.min(clampedPeak * 0.6, clampedPeak * (0.48 + 0.16 * (i % 2)));
+
+    upperPeak.push(`${x},${(midY - clampedPeak * maxAmp).toFixed(1)}`);
+    lowerPeak.unshift(`${x},${(midY + clampedPeak * maxAmp).toFixed(1)}`);
+    upperRms.push(`${x},${(midY - rmsAmp * maxAmp).toFixed(1)}`);
+    lowerRms.unshift(`${x},${(midY + rmsAmp * maxAmp).toFixed(1)}`);
+  }
+
+  const fadeEndX = (fadeSamples * stepX).toFixed(1);
+  const fadeOutStartX = ((envelope.length - 1 - fadeSamples) * stepX).toFixed(1);
+
+  return {
+    peakPath: `M ${upperPeak.join(' L ')} L ${lowerPeak.join(' L ')} Z`,
+    rmsPath: `M ${upperRms.join(' L ')} L ${lowerRms.join(' L ')} Z`,
+    clippedPoints,
+    fadeInPath: fadeIn ? `M 0,${height - 2} L ${fadeEndX},4` : null,
+    fadeOutPath: fadeOut ? `M ${fadeOutStartX},4 L ${width},${height - 2}` : null,
+  };
+}
+
+function formatTrackTime(progress01: number): string {
+  const sec = Math.max(0, Math.min(TOTAL_DURATION_SEC, progress01 * TOTAL_DURATION_SEC));
+  return `0:${String(Math.floor(sec)).padStart(2, '0')}.${Math.floor((sec % 1) * 10)}`;
+}
 
 export function InteractiveAudioPodcastLab() {
   const [tracks, setTracks] = useState<AudioTrackState[]>(INITIAL_AUDIO_TRACKS);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [playStep, setPlayStep] = useState(0);
+  const [playProgress, setPlayProgress] = useState(0); // 0..1 continuous playhead
   const audioCtxRef = useRef<AudioContext | null>(null);
 
   useEffect(() => {
@@ -91,14 +227,15 @@ export function InteractiveAudioPodcastLab() {
   useEffect(() => {
     if (!isPlaying) return;
     const id = window.setInterval(() => {
-      setPlayStep((prev) => {
-        if (prev >= 15) {
+      setPlayProgress((prev) => {
+        const next = prev + 0.015;
+        if (next >= 1) {
           setIsPlaying(false);
           return 0;
         }
-        return prev + 1;
+        return next;
       });
-    }, 240);
+    }, 60);
     return () => window.clearInterval(id);
   }, [isPlaying]);
 
@@ -112,7 +249,7 @@ export function InteractiveAudioPodcastLab() {
   };
 
   const playPreviewChime = () => {
-    setPlayStep(0);
+    setPlayProgress(0);
     setIsPlaying(true);
     if (magicSoundFx.isMuted()) return;
     try {
@@ -176,6 +313,13 @@ export function InteractiveAudioPodcastLab() {
     }
   };
 
+  const handleSeekFromWaveform = (event: ReactMouseEvent<SVGSVGElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width) return;
+    const ratio = (event.clientX - rect.left) / rect.width;
+    setPlayProgress(Math.max(0, Math.min(1, ratio)));
+  };
+
   const voice = tracks.find((t) => t.id === 'voice')!;
   const music = tracks.find((t) => t.id === 'music')!;
   const sfx = tracks.find((t) => t.id === 'sfx')!;
@@ -200,18 +344,25 @@ export function InteractiveAudioPodcastLab() {
   ];
   const passedCount = checklist.filter((c) => c.passed).length;
 
+  const svgWidth = 640;
+  const svgHeight = 76;
+  const playheadX = (playProgress * svgWidth).toFixed(1);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-bold text-ink-primary">
+        <div className="flex items-center gap-2 text-xs font-bold text-ink-primary dark:text-slate-100">
           <Mic className="h-4 w-4 text-strand-media" />
-          <span>Interactive Multi-Track Audio Podcast Studio</span>
+          <span>Multi-Track Audio Waveform Studio</span>
+          <span className="hidden sm:inline font-mono text-xs font-semibold text-ink-secondary dark:text-slate-400 tabular-nums">
+            · {formatTrackTime(playProgress)} / 0:{TOTAL_DURATION_SEC}.0
+          </span>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={isPlaying ? () => setIsPlaying(false) : playPreviewChime}
-            className="studio-btn-primary py-1.5 px-3 text-xs whitespace-nowrap"
+            className="studio-btn-primary min-h-[44px] px-4 text-xs whitespace-nowrap"
           >
             {isPlaying ? (
               <>
@@ -229,10 +380,10 @@ export function InteractiveAudioPodcastLab() {
             type="button"
             onClick={() => {
               setIsPlaying(false);
-              setPlayStep(0);
+              setPlayProgress(0);
               setTracks(INITIAL_AUDIO_TRACKS);
             }}
-            className="studio-btn-secondary py-1.5 px-2.5 text-xs whitespace-nowrap"
+            className="studio-btn-secondary min-h-[44px] px-3.5 text-xs whitespace-nowrap"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset Mix
@@ -240,144 +391,250 @@ export function InteractiveAudioPodcastLab() {
         </div>
       </div>
 
-      {/* 3 Tracks */}
-      <div className="space-y-2.5">
-        {tracks.map((track) => (
-          <div
-            key={track.id}
-            className={`rounded-xl border-2 p-3 transition-opacity ${track.bgClass} ${
-              track.muted ? 'opacity-55' : ''
-            }`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <div className="flex items-center gap-2">
-                <span
-                  className="h-3 w-3 rounded-full shrink-0"
-                  style={{ backgroundColor: track.colour }}
-                />
-                <span className="font-display text-xs font-extrabold text-ink-primary">
-                  {track.label}
-                </span>
-                <span className="font-mono text-xs font-bold text-ink-secondary tabular-nums">
-                  {track.muted ? 'MUTED' : `${track.volume}%`}
-                </span>
-              </div>
+      {/* Shared Audacity-style Timeline Ruler */}
+      <div className="hidden sm:grid sm:grid-cols-12 items-end gap-3 px-1">
+        <div className="sm:col-span-4 text-xs font-mono font-bold text-slate-600 dark:text-slate-400">
+          Track Controls · Gain
+        </div>
+        <div className="sm:col-span-8 flex items-center justify-between border-b border-slate-300 dark:border-slate-700 pb-1 font-mono text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+          <span>0:00</span>
+          <span>0:04</span>
+          <span>0:08</span>
+          <span>0:12</span>
+          <span>0:16</span>
+        </div>
+      </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => updateTrack(track.id, { fadeIn: !track.fadeIn })}
-                  className={`rounded-lg border px-2 py-0.5 text-xs font-bold transition-colors ${
-                    track.fadeIn
-                      ? 'border-strand-systems bg-strand-systems text-white'
-                      : 'border-slate-300 bg-white text-slate-600'
-                  }`}
-                >
-                  Fade-In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateTrack(track.id, { fadeOut: !track.fadeOut })}
-                  className={`rounded-lg border px-2 py-0.5 text-xs font-bold transition-colors ${
-                    track.fadeOut
-                      ? 'border-strand-systems bg-strand-systems text-white'
-                      : 'border-slate-300 bg-white text-slate-600'
-                  }`}
-                >
-                  Fade-Out
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateTrack(track.id, { muted: !track.muted })}
-                  aria-label={`${track.muted ? 'Unmute' : 'Mute'} ${track.label}`}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-bold transition-colors ${
-                    track.muted
-                      ? 'border-red-500 bg-strand-media text-white'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {track.muted ? (
-                    <VolumeX className="h-3 w-3" />
-                  ) : (
-                    <Volume2 className="h-3 w-3" />
+      {/* 3 Tracks with Realistic Continuous Bipolar Sound Waveforms */}
+      <div className="space-y-3">
+        {tracks.map((track) => {
+          const wave = buildBipolarWaveformPaths(
+            track.envelope,
+            track.volume,
+            track.fadeIn,
+            track.fadeOut,
+            track.muted,
+            svgWidth,
+            svgHeight
+          );
+          return (
+            <div
+              key={track.id}
+              className={`rounded-xl border p-3 transition-opacity ${track.bgClass} ${
+                track.muted ? 'opacity-65' : ''
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: track.colour }}
+                    aria-hidden="true"
+                  />
+                  <span className="font-display text-xs sm:text-sm font-extrabold text-ink-primary dark:text-slate-100">
+                    {track.label}
+                  </span>
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    · {track.roleLabel}
+                  </span>
+                  <span className="font-mono text-xs font-bold text-ink-secondary dark:text-slate-300 tabular-nums">
+                    {track.muted ? 'MUTED' : `${track.volume}%`}
+                  </span>
+                  {wave.clippedPoints && (
+                    <span className="font-mono text-xs font-bold text-red-700 dark:text-red-400">
+                      · Clipping risk
+                    </span>
                   )}
-                  <span>{track.muted ? 'Muted' : 'Mute'}</span>
-                </button>
-              </div>
-            </div>
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-3">
-              <div className="sm:col-span-4 flex items-center gap-2">
-                <label
-                  htmlFor={`audio-vol-${track.id}`}
-                  className="text-xs font-bold text-slate-600 shrink-0"
-                >
-                  Vol
-                </label>
-                <input
-                  id={`audio-vol-${track.id}`}
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={track.volume}
-                  disabled={track.muted}
-                  onChange={(e) =>
-                    updateTrack(track.id, { volume: Number(e.target.value) })
-                  }
-                  className="w-full accent-strand-systems"
-                />
+                <div className="grid grid-cols-3 sm:flex items-center gap-1.5 w-full sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => updateTrack(track.id, { fadeIn: !track.fadeIn })}
+                    className={`min-h-[44px] sm:min-h-[34px] rounded-lg border px-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                      track.fadeIn
+                        ? 'border-strand-systems bg-strand-systems text-white'
+                        : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    Fade-In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateTrack(track.id, { fadeOut: !track.fadeOut })}
+                    className={`min-h-[44px] sm:min-h-[34px] rounded-lg border px-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                      track.fadeOut
+                        ? 'border-strand-systems bg-strand-systems text-white'
+                        : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    Fade-Out
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateTrack(track.id, { muted: !track.muted })}
+                    aria-label={`${track.muted ? 'Unmute' : 'Mute'} ${track.label}`}
+                    className={`inline-flex min-h-[44px] sm:min-h-[34px] items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                      track.muted
+                        ? 'border-red-600 bg-strand-media text-white'
+                        : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    {track.muted ? (
+                      <VolumeX className="h-3.5 w-3.5" />
+                    ) : (
+                      <Volume2 className="h-3.5 w-3.5" />
+                    )}
+                    <span>{track.muted ? 'Muted' : 'Mute'}</span>
+                  </button>
+                </div>
               </div>
 
-              <div className="sm:col-span-8">
-                <div className="relative flex h-10 items-center justify-between gap-1 rounded-lg border border-slate-200 bg-white px-2.5 overflow-hidden">
-                  {track.bars.map((bar, idx) => {
-                    const fadeScale =
-                      (track.fadeIn && idx < 3 ? (idx + 1) / 3.5 : 1) *
-                      (track.fadeOut && idx > 12 ? (16 - idx) / 3.5 : 1);
-                    const effectiveHeight = track.muted
-                      ? 4
-                      : Math.max(
-                          6,
-                          Math.round(bar * (track.volume / 100) * fadeScale * 0.34)
-                        );
-                    const isActiveBar = isPlaying && idx === playStep;
-                    return (
-                      <div
-                        key={idx}
-                        className="flex-1 flex items-center justify-center"
-                      >
-                        <span
-                          className="w-full max-w-[10px] rounded-full transition-all duration-150"
-                          style={{
-                            height: `${effectiveHeight}px`,
-                            backgroundColor: isActiveBar
-                              ? '#D98A16'
-                              : track.muted
-                                ? '#CBD5E1'
-                                : track.colour,
-                          }}
+              <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-3">
+                <div className="sm:col-span-4 flex flex-col gap-1">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <label htmlFor={`audio-vol-${track.id}`}>Volume</label>
+                    <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                      {track.muted ? '−∞ dB' : `${Math.round((track.volume / 100) * 24 - 24)} dB`}
+                    </span>
+                  </div>
+                  <input
+                    id={`audio-vol-${track.id}`}
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={track.volume}
+                    disabled={track.muted}
+                    onChange={(e) =>
+                      updateTrack(track.id, { volume: Number(e.target.value) })
+                    }
+                    className="w-full accent-strand-systems"
+                  />
+                </div>
+
+                {/* Authentic Bipolar Sound Waveform Lane (click to seek playhead) */}
+                <div className="sm:col-span-8">
+                  <div className="flex items-stretch rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 overflow-hidden">
+                    <div
+                      aria-hidden="true"
+                      className="flex shrink-0 flex-col justify-between border-r border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900 px-1.5 py-0.5 font-mono text-xs leading-none text-slate-600 dark:text-slate-400 tabular-nums select-none text-right"
+                    >
+                      <span>+1.0</span>
+                      <span>0.0</span>
+                      <span>−1.0</span>
+                    </div>
+                    <svg
+                      viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+                      preserveAspectRatio="none"
+                      role="img"
+                      aria-label={`${track.label} sound waveform at ${track.muted ? 'muted' : `${track.volume}%`} volume`}
+                      onClick={handleSeekFromWaveform}
+                      className="block h-[76px] min-w-0 flex-1 cursor-pointer select-none"
+                    >
+                      {/* Subtle quarter-timeline gridlines */}
+                      {[0.25, 0.5, 0.75].map((ratio) => (
+                        <line
+                          key={ratio}
+                          x1={svgWidth * ratio}
+                          y1={0}
+                          x2={svgWidth * ratio}
+                          y2={svgHeight}
+                          stroke="currentColor"
+                          className="text-slate-200 dark:text-slate-800"
+                          strokeWidth={1}
                         />
-                      </div>
-                    );
-                  })}
+                      ))}
+                      {/* Subtle amplitude headroom guide lines */}
+                      <line
+                        x1={0}
+                        y1={svgHeight * 0.25}
+                        x2={svgWidth}
+                        y2={svgHeight * 0.25}
+                        stroke="currentColor"
+                        className="text-slate-200/80 dark:text-slate-800/80"
+                        strokeDasharray="3 4"
+                        strokeWidth={1}
+                      />
+                      <line
+                        x1={0}
+                        y1={svgHeight * 0.75}
+                        x2={svgWidth}
+                        y2={svgHeight * 0.75}
+                        stroke="currentColor"
+                        className="text-slate-200/80 dark:text-slate-800/80"
+                        strokeDasharray="3 4"
+                        strokeWidth={1}
+                      />
+                      {/* Zero-crossing centre axis */}
+                      <line
+                        x1={0}
+                        y1={svgHeight / 2}
+                        x2={svgWidth}
+                        y2={svgHeight / 2}
+                        stroke="currentColor"
+                        className="text-slate-400 dark:text-slate-600"
+                        strokeWidth={1}
+                      />
+                      {/* Outer peak waveform silhouette */}
+                      <path
+                        d={wave.peakPath}
+                        fill={track.muted ? '#94A3B8' : track.colour}
+                        fillOpacity={track.muted ? 0.35 : 0.88}
+                      />
+                      {/* Inner RMS loudness body */}
+                      <path
+                        d={wave.rmsPath}
+                        fill={track.muted ? '#CBD5E1' : track.rmsColour}
+                        fillOpacity={track.muted ? 0.45 : 0.85}
+                      />
+                      {/* Fade-In / Fade-Out envelope guides */}
+                      {wave.fadeInPath && (
+                        <path
+                          d={wave.fadeInPath}
+                          fill="none"
+                          stroke="#D98A16"
+                          strokeWidth={2}
+                          strokeDasharray="4 3"
+                        />
+                      )}
+                      {wave.fadeOutPath && (
+                        <path
+                          d={wave.fadeOutPath}
+                          fill="none"
+                          stroke="#D98A16"
+                          strokeWidth={2}
+                          strokeDasharray="4 3"
+                        />
+                      )}
+                      {/* Live playhead cursor */}
+                      <line
+                        x1={playheadX}
+                        y1={0}
+                        x2={playheadX}
+                        y2={svgHeight}
+                        stroke="#D98A16"
+                        strokeWidth={2.5}
+                      />
+                    </svg>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Podcast Quality Checklist */}
-      <div className="rounded-xl border border-slate-200 bg-canvas p-3.5 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-extrabold text-ink-primary">
+      <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-900 p-3.5 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-extrabold text-ink-primary dark:text-slate-100">
             Podcast Quality Checklist
           </span>
           <span
-            className={`rounded-lg px-2 py-0.5 font-mono text-xs font-bold ${
+            className={`font-mono text-xs font-bold tabular-nums ${
               passedCount === checklist.length
-                ? 'bg-emerald-100 text-emerald-900'
-                : 'bg-amber-100 text-amber-900'
+                ? 'text-emerald-800 dark:text-emerald-400'
+                : 'text-amber-800 dark:text-amber-400'
             }`}
           >
             {passedCount}/{checklist.length} Ready for Broadcast
@@ -389,14 +646,14 @@ export function InteractiveAudioPodcastLab() {
               key={item.label}
               className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-medium ${
                 item.passed
-                  ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
-                  : 'bg-white text-slate-600 border border-slate-200'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
               }`}
             >
               {item.passed ? (
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-strand-programming" />
               ) : (
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-strand-data-deep" />
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-strand-data-deep dark:text-amber-400" />
               )}
               <span>{item.label}</span>
             </div>

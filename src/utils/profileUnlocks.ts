@@ -57,7 +57,7 @@ export const PROFILE_THEMES: ProfilePerkDefinition[] = [
     unlockRuleLabel: 'Included for everyone',
     houseAccent: 'blue',
     previewGradient: 'from-[#F7F6F2] via-[#5B93F5] to-[#F5A623]',
-    cssClass: 'border-2 border-[#2554D4]/20 bg-white shadow-xs',
+    cssClass: 'border-2 border-[#2554D4]/20 bg-white dark:border-blue-500/40 dark:bg-slate-900 shadow-xs',
     bannerClass: 'from-[#2554D4] via-[#5B93F5] to-[#F5A623]',
     avatarRingClass: 'ring-2 ring-[#2554D4]/35',
     isUnlocked: () => true,
@@ -73,7 +73,7 @@ export const PROFILE_THEMES: ProfilePerkDefinition[] = [
     houseAccent: 'blue',
     previewGradient: 'from-[#2554D4] via-[#5B93F5] to-[#DBEAFE]',
     cssClass:
-      'border-2 border-[#5B93F5] bg-gradient-to-b from-[#F4F8FF] via-white to-white shadow-[0_8px_24px_rgba(91,147,245,0.16)]',
+      'border-2 border-[#5B93F5] bg-gradient-to-b from-[#F4F8FF] via-white to-white dark:from-blue-950/70 dark:via-slate-900 dark:to-slate-900 shadow-[0_8px_24px_rgba(91,147,245,0.16)]',
     bannerClass: 'from-[#1D4ED8] via-[#5B93F5] to-[#93C5FD]',
     avatarRingClass: 'ring-4 ring-[#5B93F5]/55 shadow-[0_0_16px_rgba(91,147,245,0.32)]',
     isUnlocked: () => true,
@@ -89,7 +89,7 @@ export const PROFILE_THEMES: ProfilePerkDefinition[] = [
     houseAccent: 'red',
     previewGradient: 'from-[#C83E26] via-[#F46B53] to-[#FFE6E0]',
     cssClass:
-      'border-2 border-[#F46B53] bg-gradient-to-b from-[#FFF7F5] via-white to-white shadow-[0_8px_24px_rgba(244,107,83,0.16)]',
+      'border-2 border-[#F46B53] bg-gradient-to-b from-[#FFF7F5] via-white to-white dark:from-rose-950/70 dark:via-slate-900 dark:to-slate-900 shadow-[0_8px_24px_rgba(244,107,83,0.16)]',
     bannerClass: 'from-[#B8321C] via-[#F46B53] to-[#FCA595]',
     avatarRingClass: 'ring-4 ring-[#F46B53]/55 shadow-[0_0_16px_rgba(244,107,83,0.32)]',
     isUnlocked: () => true,
@@ -105,7 +105,7 @@ export const PROFILE_THEMES: ProfilePerkDefinition[] = [
     houseAccent: 'green',
     previewGradient: 'from-[#0D7A5E] via-[#45C4A0] to-[#D8F3EA]',
     cssClass:
-      'border-2 border-[#45C4A0] bg-gradient-to-b from-[#F2FCF9] via-white to-white shadow-[0_8px_24px_rgba(69,196,160,0.16)]',
+      'border-2 border-[#45C4A0] bg-gradient-to-b from-[#F2FCF9] via-white to-white dark:from-emerald-950/70 dark:via-slate-900 dark:to-slate-900 shadow-[0_8px_24px_rgba(69,196,160,0.16)]',
     bannerClass: 'from-[#0A6F55] via-[#45C4A0] to-[#86E2C8]',
     avatarRingClass: 'ring-4 ring-[#45C4A0]/55 shadow-[0_0_16px_rgba(69,196,160,0.32)]',
     isUnlocked: () => true,
@@ -121,7 +121,7 @@ export const PROFILE_THEMES: ProfilePerkDefinition[] = [
     houseAccent: 'yellow',
     previewGradient: 'from-[#B46908] via-[#F5A623] to-[#FFEDC8]',
     cssClass:
-      'border-2 border-[#F5A623] bg-gradient-to-b from-[#FFFBF2] via-white to-white shadow-[0_8px_24px_rgba(245,166,35,0.18)]',
+      'border-2 border-[#F5A623] bg-gradient-to-b from-[#FFFBF2] via-white to-white dark:from-amber-950/70 dark:via-slate-900 dark:to-slate-900 shadow-[0_8px_24px_rgba(245,166,35,0.18)]',
     bannerClass: 'from-[#B46908] via-[#F5A623] to-[#FCD34D]',
     avatarRingClass: 'ring-4 ring-[#F5A623]/70 shadow-[0_0_16px_rgba(245,166,35,0.38)]',
     isUnlocked: () => true,
@@ -137,7 +137,7 @@ export const PROFILE_THEMES: ProfilePerkDefinition[] = [
     houseAccent: 'yellow',
     previewGradient: 'from-[#5B93F5] via-[#45C4A0] to-[#F5A623]',
     cssClass:
-      'border-[3px] border-[#F5A623] bg-gradient-to-br from-[#F4F8FF] via-white to-[#FFFBF2] shadow-[0_12px_32px_rgba(37,84,212,0.16)]',
+      'border-[3px] border-[#F5A623] bg-gradient-to-br from-[#F4F8FF] via-white to-[#FFFBF2] dark:from-blue-950/65 dark:via-slate-900 dark:to-amber-950/60 shadow-[0_12px_32px_rgba(37,84,212,0.16)]',
     bannerClass: 'from-[#5B93F5] via-[#F46B53] to-[#F5A623]',
     avatarRingClass: 'ring-4 ring-[#F5A623] shadow-[0_0_20px_rgba(245,166,35,0.5)]',
     isUnlocked: (g) => getAnsweredCount(g) >= 10 || getMilestonesCount(g) >= 3,
@@ -154,7 +154,7 @@ export const PROFILE_TEXT_EFFECTS: ProfilePerkDefinition[] = [
     unlockRuleLabel: 'Included for everyone',
     houseAccent: 'blue',
     previewGradient: 'from-slate-700 to-slate-900',
-    cssClass: 'text-[#111827]',
+    cssClass: 'text-[#111827] dark:text-slate-100',
     isUnlocked: () => true,
   },
   {

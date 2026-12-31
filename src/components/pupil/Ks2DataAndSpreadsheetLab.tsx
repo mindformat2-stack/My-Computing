@@ -313,13 +313,13 @@ export function Ks2DataAndSpreadsheetLab({ student }: Ks2DataAndSpreadsheetLabPr
                           <td
                             key={ref}
                             onClick={() => setSelectedCell(ref)}
-                            className={`cursor-pointer border-r last:border-r-0 border-slate-200 px-2.5 py-2 tabular-nums transition ${
+                            className={`cursor-pointer border-r last:border-r-0 border-slate-200 dark:border-slate-700 px-2.5 py-2 tabular-nums transition ${
                               active
-                                ? 'bg-indigo-50 ring-2 ring-inset ring-indigo-500'
+                                ? 'bg-indigo-50 dark:bg-indigo-950/70 ring-2 ring-inset ring-indigo-500'
                                 : isHeader
-                                ? 'bg-slate-50 font-extrabold text-slate-800'
-                                : 'bg-white hover:bg-slate-50'
-                            } ${evaluated.error ? 'text-red-700 font-bold' : isFormula ? 'text-indigo-800 font-bold' : 'text-slate-900'}`}
+                                ? 'bg-slate-50 dark:bg-slate-800 font-extrabold text-slate-800 dark:text-slate-100'
+                                : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800'
+                            } ${evaluated.error ? 'text-red-700 dark:text-rose-300 font-bold' : isFormula ? 'text-indigo-800 dark:text-indigo-300 font-bold' : 'text-slate-900 dark:text-slate-100'}`}
                           >
                             {evaluated.display}
                           </td>
@@ -331,29 +331,29 @@ export function Ks2DataAndSpreadsheetLab({ student }: Ks2DataAndSpreadsheetLabPr
               </table>
             </div>
 
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-slate-800 flex-1">{preset.challengePrompt}</p>
+            <div className="rounded-xl border border-indigo-200 dark:border-indigo-700 bg-indigo-50/50 dark:bg-indigo-950/45 p-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-slate-800 dark:text-slate-100 flex-1">{preset.challengePrompt}</p>
               <button
                 type="button"
                 onClick={handleCheckSpreadsheetChallenge}
-                className="studio-btn-primary min-h-[38px] px-3.5 text-xs shrink-0"
+                className="studio-btn-primary min-h-[44px] px-3.5 text-xs shrink-0"
               >
                 Check Formula
               </button>
             </div>
             {sheetCheckMessage && (
-              <p className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+              <p className="text-xs font-bold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-700 rounded-xl px-3 py-2">
                 {sheetCheckMessage}
               </p>
             )}
           </div>
 
           {/* Right: Live Auto-Updating Chart */}
-          <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-4 space-y-4">
+          <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-indigo-600" />
-                <h3 className="font-display text-sm font-extrabold text-slate-900">
+                <BarChart3 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                <h3 className="font-display text-sm font-extrabold text-slate-900 dark:text-slate-100">
                   Live Graph (Updates as you edit cells!)
                 </h3>
               </div>

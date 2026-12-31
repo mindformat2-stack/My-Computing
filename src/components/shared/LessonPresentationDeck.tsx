@@ -21,11 +21,13 @@ import {
   Sparkles,
   Square,
   Volume2,
+  VolumeX,
   XCircle,
 } from 'lucide-react';
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import presentationCoverImg from '../../assets/images/presentation_studio_cover_1796897208248.jpg';
 import { resolveLessonMediaBundle } from '../../data/lessonMediaCatalog';
+import { getNcceUnitReference } from '../../data/ncceKs2CurriculumMap';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { useAfLDatabase, useAfLSelector } from '../../services/dataService';
 import {
@@ -37,6 +39,7 @@ import {
 } from '../../services/geminiClient';
 import type { Lesson, LessonResourceLink, Unit } from '../../types/afl';
 import { getLessonKeyWords, isQuizQuestion } from '../../utils/aflHelpers';
+import { shuffleQuestionOptionsDeterministic } from '../../utils/answerShuffle';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import {
@@ -193,31 +196,28 @@ function buildBuiltInDeck(lesson: Lesson, unit: Unit, weekLabel?: string): AiLes
         explanation: lesson.exceedingChallenge.explanation,
       };
 
-  // Deterministically rotate Slide 6 check options so answers distribute evenly across A–D
+  // Deterministically Fisher-Yates shuffle Slide 6 check options so answers distribute evenly across A–D
   const checkQ = (() => {
-    const n = rawCheckQ.options.length;
-    if (n <= 1) return rawCheckQ;
-    let hash = 0;
-    for (let i = 0; i < lesson.id.length; i += 1) {
-      hash = (hash * 31 + lesson.id.charCodeAt(i)) >>> 0;
-    }
-    const shift = hash % n;
-    const rotated = rawCheckQ.options.map((_, i) => rawCheckQ.options[(i + shift) % n]);
-    const newCorrect = (rawCheckQ.correctIndex - shift + n) % n;
+    const shuf = shuffleQuestionOptionsDeterministic(
+      rawCheckQ.options,
+      rawCheckQ.correctIndex,
+      `deck-check:${lesson.id}:${rawCheckQ.prompt}`
+    );
     return {
       ...rawCheckQ,
-      options: rotated,
-      correctIndex: newCorrect,
+      options: shuf.options,
+      correctIndex: shuf.correctIndex,
     };
   })();
 
+  const ncceRef = getNcceUnitReference(unit);
   const slides: AiPresentationSlide[] = [
     {
       slideNumber: 1,
       theme: 'hero',
-      kicker: `${unit.yearGroup} · ${unit.term} · ${weekLabel ?? `Lesson ${lesson.lessonNumber}`}`,
+      kicker: `${unit.yearGroup} · ${ncceRef ? `Unit ${ncceRef.quickCode}` : unit.term} · ${weekLabel ?? `Lesson ${lesson.lessonNumber}`}`,
       headline: lesson.title,
-      leadText: lesson.learningObjective,
+      leadText: `Learning Objective (WALT): ${lesson.learningObjective}`,
       bullets: lesson.objectives.map((o) => o.text),
       spotlightLabel: 'Tool & Strand',
       spotlightText: `${unit.strand ?? 'MyComputing'} · ${unit.softwareTool ?? 'Classroom Computing Studio'}`,
@@ -293,8 +293,8 @@ function buildBuiltInDeck(lesson: Lesson, unit: Unit, weekLabel?: string): AiLes
         'Read the question carefully and choose the best answer.',
         'Listen to the explanation to lock the idea into memory.',
       ],
-      spotlightLabel: 'Ready for Green?',
-      spotlightText: 'Once you answer this check, head to Step 2 to prove your Green mastery!',
+      spotlightLabel: 'Ready for AfL Check?',
+      spotlightText: 'Once you answer this check, head to Step 4 · Quick Check & AfL to record your RAG self-assessment!',
       speakerScript: `Time for our quick slide check! ${checkQ.prompt}`,
       checkQuestion: checkQ,
     },
@@ -352,6 +352,7 @@ export function LessonPresentationDeck({
   const [voiceLoading, setVoiceLoading] = useState(false);
   const [voicePlaying, setVoicePlaying] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [deckMuted, setDeckMuted] = useState(false);
 
   // Embedded teacher slide viewer state + X-Frame-Options timeout fallback
   const [activeEmbedResId, setActiveEmbedResId] = useState<string | null>(null);
@@ -477,6 +478,9 @@ export function LessonPresentationDeck({
   };
 
   const handleNarrateSlide = async () => {
+    if (deckMuted) {
+      setDeckMuted(false);
+    }
     if (voicePlaying) {
       stopAiStudioAudio();
       setVoicePlaying(false);
@@ -732,10 +736,35 @@ export function LessonPresentationDeck({
             {voiceLoading ? 'Preparing Audio…' : voicePlaying ? 'Stop Audio' : 'Narrate Slide'}
           </button>
 
-          <SpeechButton
-            text={`${currentSlide.headline}. ${currentSlide.leadText}. ${currentSlide.bullets.join('. ')}`}
-            label="Quick browser read-aloud"
-          />
+          <button
+            type="button"
+            aria-pressed={deckMuted}
+            aria-label={deckMuted ? 'Unmute presentation audio' : 'Mute presentation audio'}
+            onClick={() => {
+              const next = !deckMuted;
+              setDeckMuted(next);
+              if (next) {
+                stopAiStudioAudio();
+                setVoicePlaying(false);
+              }
+            }}
+            className={
+              deckMuted
+                ? 'studio-btn-danger text-xs px-2.5 py-1.5'
+                : 'studio-btn-secondary text-xs px-2.5 py-1.5'
+            }
+            title={deckMuted ? 'Audio muted for quiet lab' : 'Mute slide audio'}
+          >
+            {deckMuted ? <VolumeX className="h-3.5 w-3.5" aria-hidden="true" /> : <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />}
+            {deckMuted ? 'Muted' : 'Mute'}
+          </button>
+
+          {!deckMuted && (
+            <SpeechButton
+              text={`${currentSlide.headline}. ${currentSlide.leadText}. ${currentSlide.bullets.join('. ')}`}
+              label="Quick browser read-aloud"
+            />
+          )}
 
           {onAssignPresentationAid && (
             <button
@@ -853,6 +882,7 @@ export function LessonPresentationDeck({
                     <img
                       src={mediaBundle.heroImage || PRESENTATION_COVER_IMG}
                       alt={mediaBundle.heroAlt}
+                      loading="lazy"
                       referrerPolicy="no-referrer"
                       decoding="async"
                       onError={() => setCoverImgFailed(true)}
@@ -862,6 +892,7 @@ export function LessonPresentationDeck({
                     <img
                       src={PRESENTATION_COVER_IMG}
                       alt="Computing presentation studio illustration"
+                      loading="lazy"
                       decoding="async"
                       className="absolute inset-0 h-full w-full object-cover opacity-85"
                     />
@@ -1310,10 +1341,20 @@ export function LessonPresentationDeck({
       {/* Main Built-In / AI Presentation Deck */}
       {isFullscreen ? (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${lesson.title} fullscreen presentation`}
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-3 sm:p-6 backdrop-blur-xs"
           onClick={() => setIsFullscreen(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setIsFullscreen(false);
+          }}
         >
-          <div className="h-full w-full flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
+          <div
+            role="presentation"
+            className="h-full w-full flex items-center justify-center"
+            onClick={(e) => e.stopPropagation()}
+          >
             {deckContent}
           </div>
         </div>

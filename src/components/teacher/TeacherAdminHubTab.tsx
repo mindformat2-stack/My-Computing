@@ -771,19 +771,19 @@ export function TeacherAdminHubTab() {
       {/* ======================== SUB-TAB 1: COMPUTING STAR OF THE WEEK ======================== */}
       {subTab === 'star-of-week' && (
         <div className="space-y-6">
-          <div className="studio-card p-5 flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-strand-systems-tint/70 via-white to-amber-50/70">
+          <div className="studio-card p-5 flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-strand-systems-tint/70 via-white to-amber-50/70 dark:from-blue-950/55 dark:via-slate-900 dark:to-amber-950/45">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-strand-data/30 bg-strand-data-tint shrink-0 shadow-xs">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-strand-data/30 bg-strand-data-tint dark:bg-amber-950/60 shrink-0 shadow-xs">
                 <HouseStyleIcon id="star-of-week" className="h-8 w-8" />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
+                <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
                   {weekMeta.weekLabel} · Automatic Activity &amp; Points Selection
                 </p>
-                <h2 className="font-display text-lg font-extrabold text-slate-950">
+                <h2 className="font-display text-lg font-extrabold text-slate-950 dark:text-slate-100">
                   Computing Star of the Week — All 4 Year Groups
                 </h2>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 dark:text-slate-300">
                   Ranked automatically by saved Classroom Points, lesson mini-games, Verified Green mastery, and Exceeding challenges.
                 </p>
               </div>

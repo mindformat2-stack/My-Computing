@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Maze Obstacle Quantum — elevated 3D studio vector">
+  <defs>
+    <radialGradient id="qBg" cx="50%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#142952"/>
+      <stop offset="55%" stop-color="#091326"/>
+      <stop offset="100%" stop-color="#050A14"/>
+    </radialGradient>
+    <radialGradient id="qAura" cx="50%" cy="48%" r="44%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.38"/>
+      <stop offset="55%" stop-color="#2563EB" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#091326" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="qFrontL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="35%" stop-color="#1E3A8A"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="qFrontR" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E40AF"/>
+      <stop offset="55%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#060B18"/>
+    </linearGradient>
+    <linearGradient id="qTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#93C5FD"/>
+      <stop offset="45%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="qGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="45%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#78350F"/>
+    </linearGradient>
+    <linearGradient id="qCore" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="35%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <radialGradient id="qFloor" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.45"/>
+      <stop offset="65%" stop-color="#1D4ED8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="qGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#qBg)"/>
+  <circle cx="256" cy="242" r="218" fill="url(#qAura)"/>
+
+  <!-- Pedestal reflection shadow -->
+  <ellipse cx="256" cy="432" rx="146" ry="30" fill="url(#qFloor)"/>
+  <polygon points="256,456 122,390 256,336 390,390" fill="#0B162C" stroke="#38BDF8" stroke-width="2" stroke-opacity="0.45"/>
+
+  <!-- Beveled armored base -->
+  <polygon points="256,442 142,386 142,356 256,412" fill="#1E3A8A" stroke="#60A5FA" stroke-width="1.5"/>
+  <polygon points="256,442 370,386 370,356 256,412" fill="#0F172A" stroke="#1D4ED8" stroke-width="1.5"/>
+  <polygon points="256,412 142,356 256,304 370,356" fill="#2563EB" stroke="#93C5FD" stroke-width="1.5"/>
+  <polygon points="256,400 164,355 256,314 348,355" fill="none" stroke="url(#qGold)" stroke-width="3"/>
+
+  <!-- Main quantum monolith pillar -->
+  <polygon points="256,392 174,348 174,148 256,192" fill="url(#qFrontL)" stroke="#60A5FA" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="256,392 338,348 338,148 256,192" fill="url(#qFrontR)" stroke="#38BDF8" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="256,192 174,148 256,104 338,148" fill="url(#qTop)" stroke="#BFDBFE" stroke-width="2" stroke-linejoin="round"/>
+
+  <!-- Brushed gold corner armor brackets -->
+  <g stroke="url(#qGold)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M174 176 L256 218 L338 176"/>
+    <path d="M174 322 L256 364 L338 322"/>
+    <path d="M256 192 L256 392" stroke-width="3" opacity="0.65"/>
+  </g>
+
+  <!-- Recessed left glowing conduit -->
+  <g filter="url(#qGlow)">
+    <polygon points="196,194 234,214 234,334 196,314" fill="#061224" stroke="#38BDF8" stroke-width="1.5"/>
+    <polygon points="208,210 222,217 222,316 208,309" fill="url(#qCore)"/>
+    <line x1="215" y1="214" x2="215" y2="312" stroke="#FFFFFF" stroke-width="3" opacity="0.85"/>
+  </g>
+
+  <!-- Recessed right glowing conduit -->
+  <g filter="url(#qGlow)">
+    <polygon points="278,214 316,194 316,314 278,334" fill="#040C1A" stroke="#0EA5E9" stroke-width="1.5"/>
+    <polygon points="290,217 304,210 304,309 290,316" fill="url(#qCore)" opacity="0.85"/>
+    <line x1="297" y1="214" x2="297" y2="312" stroke="#E0F2FE" stroke-width="2.5" opacity="0.7"/>
+  </g>
+
+  <!-- Floating quantum prism crown -->
+  <g filter="url(#qGlow)">
+    <ellipse cx="256" cy="148" rx="44" ry="18" fill="none" stroke="#7DD3FC" stroke-width="3" stroke-dasharray="10 6" opacity="0.85"/>
+    <polygon points="256,56 296,112 256,144 216,112" fill="#38BDF8" opacity="0.25"/>
+    <polygon points="256,56 218,110 256,134" fill="#E0F2FE"/>
+    <polygon points="256,56 256,134 294,110" fill="#0284C7"/>
+    <polygon points="256,134 218,110 256,158" fill="#0369A1"/>
+    <polygon points="256,134 294,110 256,158" fill="#0C4A6E"/>
+    <polygon points="256,56 294,110 256,158 218,110" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.8"/>
+  </g>
+
+  <!-- Floating energy cubes & sparkles -->
+  <g filter="url(#qGlow)">
+    <rect x="116" y="218" width="18" height="18" rx="4" transform="rotate(24 125 227)" fill="#38BDF8" stroke="#E0F2FE" stroke-width="1.5"/>
+    <rect x="378" y="182" width="16" height="16" rx="4" transform="rotate(-20 386 190)" fill="#FDE047" stroke="#FFFBEB" stroke-width="1.5"/>
+    <circle cx="136" cy="144" r="4" fill="#7DD3FC"/>
+    <circle cx="384" cy="276" r="4.5" fill="#60A5FA"/>
+    <circle cx="256" cy="40" r="3.5" fill="#E0F2FE"/>
+  </g>
+</svg>

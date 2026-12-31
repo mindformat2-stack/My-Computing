@@ -22,6 +22,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import type { Lesson, Unit, WordWallItem } from '../../types/afl';
 import { lookupArabicComputingTerm } from '../../data/arabicComputingGlossary';
+import { getNcceUnitReference } from '../../data/ncceKs2CurriculumMap';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import {
   AmbientAuroraGlow,
@@ -75,22 +76,36 @@ function shuffleItems<T>(items: T[]): T[] {
 
 function buildContextPrompt(word: WordWallItem, unit: Unit): string {
   const lower = word.term.toLowerCase();
-  if (lower.includes('algorithm') || lower.includes('sequence')) {
-    return `In ${unit.title}, check the exact order of every step from top to bottom before pressing run.`;
+  const ncce = getNcceUnitReference(unit);
+  const unitTag = ncce ? `Unit ${ncce.quickCode} (${unit.title})` : unit.title;
+  if (lower.includes('algorithm') || lower.includes('sequence') || lower.includes('decompose')) {
+    return `In ${unitTag}, break the task into small steps and check the exact order from top to bottom before pressing run.`;
   }
   if (lower.includes('loop') || lower.includes('repeat') || lower.includes('count')) {
-    return `Spot repeating patterns in ${unit.title} and wrap them inside a loop to make your code shorter and cleaner.`;
+    return `Spot repeating patterns in ${unitTag} and use a count-controlled or infinite loop to make your program shorter and clearer.`;
+  }
+  if (lower.includes('selection') || lower.includes('condition') || lower.includes('if...')) {
+    return `In ${unitTag}, check how a true/false condition directs the flow of your program into different outcomes.`;
   }
   if (lower.includes('debug') || lower.includes('bug') || lower.includes('test')) {
-    return `Test one small change at a time in ${unit.softwareTool ?? 'your Computing project'} and watch what changes.`;
+    return `Test one small change at a time in ${unit.softwareTool ?? 'your Computing project'} and explain what changed.`;
   }
-  if (lower.includes('variable') || lower.includes('score') || lower.includes('formula')) {
-    return `Give every value a clear name so your program or spreadsheet updates automatically whenever the number changes.`;
+  if (lower.includes('variable') || lower.includes('formula') || lower.includes('spreadsheet') || lower.includes('cell') || lower.includes('sum')) {
+    return `Give every value or cell a clear purpose in ${unitTag} so your program or spreadsheet recalculates automatically.`;
   }
-  if (lower.includes('network') || lower.includes('packet') || lower.includes('router') || lower.includes('server')) {
-    return `Trace how digital information travels step by step between devices and always check links stay safe.`;
+  if (lower.includes('database') || lower.includes('record') || lower.includes('field') || lower.includes('filter') || lower.includes('branching') || lower.includes('attribute')) {
+    return `In ${unitTag}, use clear attributes, fields, and filters to organise data and answer real-world questions accurately.`;
   }
-  return `Look for "${word.term}" while working in ${unit.softwareTool ?? unit.title} and try explaining it in your own words.`;
+  if (lower.includes('sensor') || lower.includes('logger') || lower.includes('micro:bit') || lower.includes('crumble') || lower.includes('accelerometer') || lower.includes('compass')) {
+    return `Trace how inputs from sensors or switches are processed by the controllable device to trigger clear outputs in ${unitTag}.`;
+  }
+  if (lower.includes('network') || lower.includes('packet') || lower.includes('router') || lower.includes('server') || lower.includes('dns') || lower.includes('protocol') || lower.includes('html') || lower.includes('hyperlink')) {
+    return `Trace how digital information travels step by step across connected networks and check copyright, ownership, and safety rules.`;
+  }
+  if (lower.includes('vector') || lower.includes('layer') || lower.includes('3d') || lower.includes('workplane') || lower.includes('frame') || lower.includes('audio') || lower.includes('video') || lower.includes('crop') || lower.includes('clone')) {
+    return `Plan your composition, layers, and layout carefully in ${unit.softwareTool ?? unitTag} so your media suits its audience and purpose.`;
+  }
+  return `Look for "${word.term}" while working in ${unit.softwareTool ?? unitTag} and try explaining it in your own words.`;
 }
 
 export function InteractiveVocabularyExplorer({
@@ -1114,13 +1129,18 @@ function ExplorerAllCardsGrid({
                       <span className="font-mono text-xs font-bold text-ink-secondary">
                         #{String(idx + 1).padStart(2, '0')}
                       </span>
-                      <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <div
+                        role="presentation"
+                        className="flex items-center gap-1 shrink-0"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <SpeechButton text={`${item.term}. ${item.definition}`} label={`Hear ${item.term}`} />
                         <button
                           type="button"
                           onClick={() => onToggleMastered(item.term)}
                           title={isDone ? 'Mastered' : 'Mark as mastered'}
-                          className={`rounded-lg p-1.5 transition-colors ${
+                          aria-label={isDone ? `Unmark ${item.term} as mastered` : `Mark ${item.term} as mastered`}
+                          className={`inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 transition-colors ${
                             isDone
                               ? 'bg-strand-programming text-white'
                               : 'bg-white/85 dark:bg-slate-800/85 text-ink-secondary hover:bg-strand-data/20 hover:text-strand-data-deep'

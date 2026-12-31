@@ -14,6 +14,7 @@ import { useLiveQuizArenaStream } from '../../hooks/useLiveClassroomStream';
 import { apiClient } from '../../services/apiClient';
 import { useAfLDatabase } from '../../services/dataService';
 import type { LiveQuizArenaQuestion, LiveQuizArenaState, YearGroup } from '../../types/afl';
+import { shuffleQuestionOptions } from '../../utils/answerShuffle';
 import { PrismSelect } from '../shared/PrismSelect';
 
 interface LiveQuizArenaPanelProps {
@@ -33,8 +34,8 @@ const FALLBACK_KS2_QUESTIONS: LiveQuizArenaQuestion[] = [
   {
     id: 'fb-1',
     prompt: 'What is a precise step-by-step set of instructions for a computer called?',
-    options: ['An algorithm', 'A monitor', 'A keyboard', 'A folder'],
-    correctIndex: 0,
+    options: ['A monitor screen', 'A desktop folder', 'An algorithm', 'A USB keyboard'],
+    correctIndex: 2,
     explanation: 'An algorithm is a clear sequence of steps used to solve a problem.',
   },
   {
@@ -47,18 +48,18 @@ const FALLBACK_KS2_QUESTIONS: LiveQuizArenaQuestion[] = [
   {
     id: 'fb-3',
     prompt: 'Which coding block helps you repeat an action 4 times without copying code?',
-    options: ['A loop (repeat block)', 'A colour block', 'A comment', 'A sprite name'],
-    correctIndex: 0,
+    options: ['A stage colour block', 'A hidden code note', 'A sprite costume tag', 'A repeat loop'],
+    correctIndex: 3,
     explanation: 'Repetition (loops) makes programs shorter, cleaner, and easier to edit.',
   },
   {
     id: 'fb-4',
     prompt: 'What should you do if you see something online that makes you feel worried or unsafe?',
     options: [
-      'Share your password',
-      'Tell a trusted adult or teacher straight away',
-      'Reply to the stranger',
-      'Keep it a secret',
+      'Share your account password online',
+      'Tell a trusted adult right away',
+      'Reply privately to the stranger',
+      'Hide the message and stay quiet',
     ],
     correctIndex: 1,
     explanation: 'Always tell a trusted adult or teacher immediately if anything online worries you.',
@@ -127,6 +128,22 @@ export function LiveQuizArenaPanel({
           ? `${selectedYear} KS2 Computing Live Quiz`
           : unitsInYear.find((u) => u.id === selectedUnitId)?.title || `${selectedYear} Live Quiz`;
 
+      const shuffledLaunchQuestions =
+        action === 'start'
+          ? (() => {
+              let lastCorrectIdx: number | undefined;
+              return questionBank.map((q) => {
+                const shuf = shuffleQuestionOptions(q.options, q.correctIndex, lastCorrectIdx);
+                lastCorrectIdx = shuf.correctIndex;
+                return {
+                  ...q,
+                  options: shuf.options,
+                  correctIndex: shuf.correctIndex,
+                };
+              });
+            })()
+          : undefined;
+
       const res = await apiClient.controlLiveQuizArena({
         action,
         ...(action === 'start'
@@ -134,7 +151,7 @@ export function LiveQuizArenaPanel({
               title: unitTitle,
               targetScope: targetScope || 'ALL',
               hostName: db.settings.teacherProfile?.displayName || 'Teacher',
-              questions: questionBank,
+              questions: shuffledLaunchQuestions,
             }
           : {}),
       });
@@ -404,7 +421,14 @@ export function LiveQuizArenaPanel({
                 </h4>
               </div>
               {arena.leaderboard.length === 0 ? (
-                <p className="text-center text-sm text-blue-100">No responses recorded yet.</p>
+                <div className="rounded-xl border border-dashed border-white/25 bg-white/5 px-5 py-6 text-center space-y-1.5">
+                  <p className="font-display text-sm font-extrabold text-white">
+                    No responses recorded yet
+                  </p>
+                  <p className="text-xs text-blue-100/90">
+                    Launch a live question round so pupils can submit answers from their desks and populate the podium.
+                  </p>
+                </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                   {arena.leaderboard.slice(0, 6).map((entry, idx) => (

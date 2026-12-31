@@ -24,8 +24,19 @@ const wordWallItemSchema = z
     return term && definition ? { term, definition } : null;
   });
 
+const normaliseDigits = (raw: string): string =>
+  raw
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/\s+/g, '')
+    .trim();
+
 export const VerifyPinRequestSchema = z.object({
-  pin: boundedString(12).refine((s) => s.length > 0, { message: 'PIN is required.' }),
+  pin: z
+    .unknown()
+    .optional()
+    .transform((v) => (typeof v === 'string' ? normaliseDigits(v).slice(0, 12) : ''))
+    .refine((s) => s.length > 0, { message: 'PIN is required.' }),
   role: z
     .unknown()
     .optional()

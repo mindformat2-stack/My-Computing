@@ -281,7 +281,7 @@ export function buildRagAdaptivePack(params: {
         ]),
         firstRescue
           ? `Troubleshooting Check: If "${firstRescue.problem}", try this: ${firstRescue.fix}`
-          : `Tap "Ask Owlbert" for a gentle hint without rushing — ${SCHOOL_INFO.teacherName} has also been notified.`,
+          : `Tap "Ask Study Coach" for a gentle hint without rushing — ${SCHOOL_INFO.teacherName} has also been notified.`,
       ],
       recommendedAction: 'simulator',
       createdAt: new Date().toISOString(),

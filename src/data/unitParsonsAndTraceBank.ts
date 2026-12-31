@@ -1,4 +1,5 @@
 import type { Unit, YearGroup } from '../types/afl';
+import { shuffleQuestionOptionsDeterministic } from '../utils/answerShuffle';
 
 /**
  * 24 Unit-Aligned Parsons Block Ordering Puzzles + 24 PRIMM Predict/Trace Challenges
@@ -866,5 +867,16 @@ export const PRIMM_TRACE_BY_UNIT: Record<string, PrimmTraceChallenge> = {
 };
 
 export function getPrimmTraceForUnit(unitId: string): PrimmTraceChallenge | null {
-  return PRIMM_TRACE_BY_UNIT[unitId] ?? null;
+  const raw = PRIMM_TRACE_BY_UNIT[unitId];
+  if (!raw) return null;
+  const shuffled = shuffleQuestionOptionsDeterministic(
+    raw.options,
+    raw.correctIndex,
+    `primm-trace:${unitId}`
+  );
+  return {
+    ...raw,
+    options: shuffled.options,
+    correctIndex: shuffled.correctIndex,
+  };
 }

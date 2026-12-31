@@ -793,7 +793,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                               ? 'Class Teacher'
                               : staff.role.toUpperCase()}
                       </span>
-                      {staff.quickPin && (
+                      {(staff.quickPin || staff.hasQuickPin) && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs font-bold text-ink-primary">
                           <KeyRound className="h-3 w-3" />
                           PIN Set

@@ -69,6 +69,8 @@ export function ProfileAvatar({
         <img
           src={resolvedSrc}
           alt={`${name} profile picture`}
+          loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailedSrc(resolvedSrc)}
           className="h-full w-full object-cover"

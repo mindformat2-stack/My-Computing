@@ -265,4 +265,105 @@ describe('Express Backend API Integration & Security Gates', () => {
     );
     assert.equal(reviewResp.status, 200);
   });
+
+  it('verifies default and Arabic-numeral Teacher/Admin PINs, uses session cookies, and closes all sessions on logout or re-login', async () => {
+    const adminPin = (process.env.TEACHER_PIN || '2361').trim();
+    const arabicPin = adminPin.replace(/[0-9]/g, (d) =>
+      String.fromCharCode(0x0660 + Number(d))
+    );
+
+    // 1. Default PIN (and Arabic-Indic digit input) succeeds and clears pupil/parent cookies
+    const pinResp = await fetch(`${baseUrl}/api/auth/verify-pin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: arabicPin, role: 'admin' }),
+    });
+    assert.equal(pinResp.status, 200);
+    const getSetCookie = (pinResp.headers as unknown as { getSetCookie?: () => string[] }).getSetCookie;
+    const staffSetCookies =
+      typeof getSetCookie === 'function'
+        ? getSetCookie.call(pinResp.headers)
+        : [pinResp.headers.get('set-cookie') || ''];
+    const issuedStaffCookie = staffSetCookies.find((c) => c.startsWith('mycomputing_staff_session=')) || '';
+    assert.ok(issuedStaffCookie.length > 0, 'Expected staff session cookie');
+    assert.ok(!issuedStaffCookie.includes('Max-Age=28800'), 'Staff cookie must be session-scoped so closing the app closes it');
+    assert.ok(
+      staffSetCookies.some((c) => c.startsWith('mycomputing_pupil_session=') && c.includes('Max-Age=0')),
+      'Teacher login must expire any prior pupil session cookie'
+    );
+
+    const staffCookiePair = issuedStaffCookie.split(';')[0];
+
+    // 2. Seed a real pupil, sign in as pupil -> staff session cookie is expired
+    const tempCode = 'SESS901';
+    const rosterResp = await fetch(`${baseUrl}/api/staff/roster`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: staffCookiePair },
+      body: JSON.stringify({
+        students: [
+          {
+            code: tempCode,
+            firstName: 'Salma',
+            lastName: 'Hassan',
+            displayName: 'Salma Hassan',
+            className: '4B',
+            yearGroup: 'Year 4',
+            active: true,
+          },
+        ],
+      }),
+    });
+    assert.equal(rosterResp.status, 200);
+
+    const devId = 'logout_close_test_dev_01';
+    const pupilResp = await fetch(`${baseUrl}/api/pupil/verify-code`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: staffCookiePair },
+      body: JSON.stringify({ code: tempCode, deviceId: devId }),
+    });
+    assert.equal(pupilResp.status, 200);
+    const pupilData = (await pupilResp.json()) as { ok: boolean; sessionToken?: string };
+    assert.ok(pupilData.sessionToken);
+    const pupilSetCookies =
+      typeof getSetCookie === 'function'
+        ? getSetCookie.call(pupilResp.headers)
+        : [pupilResp.headers.get('set-cookie') || ''];
+    assert.ok(
+      pupilSetCookies.some((c) => c.startsWith('mycomputing_staff_session=') && c.includes('Max-Age=0')),
+      'Pupil login must expire any prior staff session cookie'
+    );
+    const pupilCookiePair =
+      (pupilSetCookies.find((c) => c.startsWith('mycomputing_pupil_session=')) || '').split(';')[0];
+
+    // 3. Logout closes both cookies and server pupil session token
+    const logoutResp = await fetch(`${baseUrl}/api/auth/logout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: pupilCookiePair },
+      body: JSON.stringify({ deviceId: devId }),
+    });
+    assert.equal(logoutResp.status, 200);
+    const logoutCookies =
+      typeof getSetCookie === 'function'
+        ? getSetCookie.call(logoutResp.headers)
+        : [logoutResp.headers.get('set-cookie') || ''];
+    assert.ok(
+      logoutCookies.some((c) => c.startsWith('mycomputing_staff_session=') && c.includes('Max-Age=0')) &&
+        logoutCookies.some((c) => c.startsWith('mycomputing_pupil_session=') && c.includes('Max-Age=0')) &&
+        logoutCookies.some((c) => c.startsWith('mycomputing_parent_session=') && c.includes('Max-Age=0')),
+      'Logout must clear all three role session cookies'
+    );
+
+    const hbAfterLogout = await fetch(`${baseUrl}/api/pupil/session/heartbeat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code: tempCode,
+        deviceId: devId,
+        sessionToken: pupilData.sessionToken,
+      }),
+    });
+    assert.equal(hbAfterLogout.status, 200);
+    const hbData = (await hbAfterLogout.json()) as { valid?: boolean };
+    assert.equal(hbData.valid, false, 'Pupil session token must be invalid after logout/app close');
+  });
 });

@@ -6,6 +6,7 @@ import {
   doc,
   FieldPath,
   getDoc,
+  getDocs,
   limit,
   onSnapshot,
   orderBy,
@@ -45,6 +46,13 @@ import {
   type ServerDirectMessageRecord,
   type ServerPupilProgressRecord,
 } from './apiClient';
+import {
+  awardPupilStarXp as computeStarAwardXp,
+  sendPupilNudge as computePupilNudge,
+  type AwardPupilStarXpResult,
+  type SendPupilNudgeResult,
+  type SpotlightLockState,
+} from '../utils/liveClassroomControls';
 import type {
   AfLDatabase,
   BirdRarity,
@@ -202,6 +210,21 @@ import {
 // v3 upgrades seamlessly to the 483-pupil NIS West Bay roster, 96 Term 2/3 Teach Computing lessons & 2026–2027 calendar
 const STORAGE_KEY = 'computecheck_ks2_db_v3';
 
+export interface GovernanceAuditLogEntry {
+  id: string;
+  actorUid: string;
+  actorName: string;
+  actorRole: string;
+  action: string;
+  category: string;
+  timestamp: string;
+  clientTimestamp?: string;
+  targetId?: string;
+  detail?: string;
+  beforeSummary?: string;
+  afterSummary?: string;
+}
+
 export const DEFAULT_TEACHER_CONTROLS: Omit<TeacherPlatformControls, 'classOverrides'> = {
   allowGames: true,
   requireLessonBeforeGames: true,
@@ -245,7 +268,7 @@ import {
   stripUndefined,
   toFirestoreId,
 } from './storage/firestoreHelpers';
-import { LocalPersistenceAdapter } from './storage/localPersistence';
+import { LocalPersistenceAdapter, redactSecretsForLocalCache } from './storage/localPersistence';
 
 const SHARED_WORKSPACE_UID_KEY = 'mc_school_workspace_uid_v1';
 const DELETED_TOMBSTONES_KEY = 'mc_deleted_tombstones_v1';
@@ -332,10 +355,19 @@ class AfLDataService {
           void this.flushDirtyOfflineChanges().then(() => {
             this.persistence.clearOfflineQueue();
           });
+          void this.flushOfflineAuditQueue();
         } else {
           this.persistence.clearOfflineQueue();
         }
       });
+
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && this.isCloudActive()) {
+            void this.flushOfflineAuditQueue();
+          }
+        });
+      }
 
       onAuthStateChanged(auth, (user) => {
         this.currentUser = user;
@@ -602,6 +634,7 @@ class AfLDataService {
     if (isPrimaryWorkspaceOwner) {
       void this.ensureSchoolWorkspaceDoc(uid);
     }
+    void this.flushOfflineAuditQueue();
 
     const resolveStaffScopeFromDoc = (
       staffDoc?: { role?: string; assignedClasses?: string[] } | null
@@ -2407,7 +2440,7 @@ class AfLDataService {
   // ===================== FULL JSON BACKUP EXPORT & RESTORE =====================
 
   public exportFullBackupJson(): string {
-    const db = this.load();
+    const db = redactSecretsForLocalCache(this.load());
     return JSON.stringify(
       {
         schemaVersion: 3,
@@ -2513,11 +2546,121 @@ class AfLDataService {
     if (params.detail) payload.detail = params.detail.slice(0, 600);
     if (params.beforeSummary) payload.beforeSummary = params.beforeSummary.slice(0, 240);
     if (params.afterSummary) payload.afterSummary = params.afterSummary.slice(0, 240);
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      this.enqueueOfflineAuditEvent({ uid, eventId, payload });
+      return;
+    }
     void setDoc(doc(firestoreDb, 'schools', uid, 'governanceAuditLogs', eventId), payload).catch(
       () => {
-        // Non-blocking audit best-effort write offline
+        this.enqueueOfflineAuditEvent({ uid, eventId, payload });
       }
     );
+  }
+
+  public async fetchGovernanceAuditLogs(maxEntries = 100): Promise<GovernanceAuditLogEntry[]> {
+    const uid = this.schoolUid();
+    if (!this.isCloudActive() || !uid || !auth.currentUser) {
+      return [];
+    }
+    const safeLimit = Math.min(200, Math.max(1, Math.floor(maxEntries)));
+    const q = query(
+      collection(firestoreDb, 'schools', uid, 'governanceAuditLogs'),
+      orderBy('timestamp', 'desc'),
+      limit(safeLimit)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((docSnap) => {
+      const data = docSnap.data() as Record<string, unknown>;
+      const rawTs = data.timestamp as { toDate?: () => Date } | undefined;
+      const isoFromServer =
+        rawTs && typeof rawTs.toDate === 'function' ? rawTs.toDate().toISOString() : '';
+      return {
+        id: typeof data.id === 'string' && data.id ? data.id : docSnap.id,
+        actorUid: typeof data.actorUid === 'string' ? data.actorUid : '',
+        actorName: typeof data.actorName === 'string' ? data.actorName : 'Admin',
+        actorRole: typeof data.actorRole === 'string' ? data.actorRole : 'teacher',
+        action: typeof data.action === 'string' ? data.action : 'Governance update',
+        category: typeof data.category === 'string' ? data.category : 'governance',
+        timestamp:
+          isoFromServer ||
+          (typeof data.clientTimestamp === 'string' ? data.clientTimestamp : ''),
+        clientTimestamp:
+          typeof data.clientTimestamp === 'string' ? data.clientTimestamp : undefined,
+        targetId: typeof data.targetId === 'string' ? data.targetId : undefined,
+        detail: typeof data.detail === 'string' ? data.detail : undefined,
+        beforeSummary: typeof data.beforeSummary === 'string' ? data.beforeSummary : undefined,
+        afterSummary: typeof data.afterSummary === 'string' ? data.afterSummary : undefined,
+      };
+    });
+  }
+
+  private static readonly OFFLINE_AUDIT_QUEUE_KEY = 'mycomputing_offline_audit_queue_v1';
+  private static readonly OFFLINE_AUDIT_QUEUE_MAX = 100;
+
+  private readOfflineAuditQueue(): Array<{
+    uid: string;
+    eventId: string;
+    payload: Record<string, unknown>;
+  }> {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = window.localStorage.getItem(AfLDataService.OFFLINE_AUDIT_QUEUE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private writeOfflineAuditQueue(
+    items: Array<{ uid: string; eventId: string; payload: Record<string, unknown> }>
+  ): void {
+    if (typeof window === 'undefined') return;
+    try {
+      if (items.length === 0) {
+        window.localStorage.removeItem(AfLDataService.OFFLINE_AUDIT_QUEUE_KEY);
+      } else {
+        window.localStorage.setItem(
+          AfLDataService.OFFLINE_AUDIT_QUEUE_KEY,
+          JSON.stringify(items.slice(-AfLDataService.OFFLINE_AUDIT_QUEUE_MAX))
+        );
+      }
+    } catch {
+      // Ignore storage quota failures
+    }
+  }
+
+  private enqueueOfflineAuditEvent(entry: {
+    uid: string;
+    eventId: string;
+    payload: Record<string, unknown>;
+  }): void {
+    // Strip FieldValue sentinel before JSON serialisation
+    const serialisable: Record<string, unknown> = { ...entry.payload };
+    delete serialisable.timestamp;
+    const queue = this.readOfflineAuditQueue();
+    if (queue.some((item) => item.eventId === entry.eventId)) return;
+    queue.push({ uid: entry.uid, eventId: entry.eventId, payload: serialisable });
+    this.writeOfflineAuditQueue(queue);
+  }
+
+  private async flushOfflineAuditQueue(): Promise<void> {
+    if (!this.isCloudActive() || !auth.currentUser) return;
+    const queue = this.readOfflineAuditQueue();
+    if (queue.length === 0) return;
+    const remaining: typeof queue = [];
+    for (const item of queue) {
+      try {
+        await setDoc(doc(firestoreDb, 'schools', item.uid, 'governanceAuditLogs', item.eventId), {
+          ...item.payload,
+          timestamp: serverTimestamp(),
+        });
+      } catch {
+        remaining.push(item);
+      }
+    }
+    this.writeOfflineAuditQueue(remaining);
   }
 
   public updateTeacherPin(newPin: string, actorName = 'Admin'): void {
@@ -2568,9 +2711,11 @@ class AfLDataService {
       ...(s.quickPin ? { quickPin: s.quickPin } : {}),
       ...(s.isPrimarySuperAdmin ? { isPrimarySuperAdmin: true } : {}),
     }));
+    const rawAdminPin = (db.settings.teacherPin || '').trim();
+    const adminPin = /^[0-9]{4,8}$/.test(rawAdminPin) ? rawAdminPin : undefined;
     void apiClient
       .syncServerPins({
-        adminPin: db.settings.teacherPin,
+        ...(adminPin ? { adminPin } : {}),
         coverPin: db.settings.schedule.coverPin,
         sltPin: db.settings.schedule.sltPin,
         primarySchoolUid: this.schoolUid() || undefined,
@@ -2605,7 +2750,16 @@ class AfLDataService {
 
   public authenticateTeacher(pin: string): boolean {
     const db = this.load();
-    return pin.trim() === db.settings.teacherPin;
+    const cleaned = pin
+      .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+      .replace(/\s+/g, '')
+      .trim();
+    const stored = (db.settings.teacherPin || '').trim();
+    if (!stored || stored === 'server-managed') {
+      return cleaned === '2361';
+    }
+    return cleaned === stored;
   }
 
   // ===================== WEEKLY CALENDAR, REORDERING & RESOURCE LINKS =====================
@@ -2787,6 +2941,110 @@ class AfLDataService {
         })
         .catch(() => null);
     }
+  }
+
+  public sendLivePupilNudge(
+    studentCode: string,
+    message: string,
+    cooldownMap: Readonly<Record<string, number>> = {}
+  ): SendPupilNudgeResult {
+    const nowMs = Date.now();
+    const result = computePupilNudge(cooldownMap, studentCode, message, nowMs);
+    if (!result.sent || !result.notification) return result;
+    const db = this.load();
+    this.updateScheduleSettings({
+      livePupilNudges: {
+        ...(db.settings.schedule.livePupilNudges ?? {}),
+        [studentCode]: result.notification,
+      },
+    });
+    return result;
+  }
+
+  public awardLivePupilStarXp(
+    studentCode: string,
+    reason = 'Brilliant Computing effort!',
+    lastAwardedAtByStudent: Readonly<Record<string, number>> = {}
+  ): AwardPupilStarXpResult {
+    const nowMs = Date.now();
+    const prevGam = this.getPupilGamification(studentCode);
+    const currentXp = prevGam.activityXpBonus ?? 0;
+    const result = computeStarAwardXp(
+      {
+        xpByStudent: { [studentCode]: currentXp },
+        lastAwardedAtByStudent: { ...lastAwardedAtByStudent },
+      },
+      studentCode,
+      reason,
+      nowMs
+    );
+    if (!result.awarded || !result.notification) return result;
+
+    this.savePupilGamification(studentCode, {
+      ...prevGam,
+      activityXpBonus: result.newTotalXp,
+      recentRewards: [
+        {
+          id: result.notification.id,
+          label: `Teacher Star Award (+${result.notification.xpDelta} XP) — ${result.notification.reason}`,
+          coins: 0,
+          gems: 0,
+          xp: result.notification.xpDelta,
+          createdAt: new Date(nowMs).toISOString(),
+        },
+        ...(prevGam.recentRewards ?? []),
+      ].slice(0, 16),
+    });
+
+    const latestDb = this.load();
+    this.updateScheduleSettings({
+      liveStarAwards: {
+        ...(latestDb.settings.schedule.liveStarAwards ?? {}),
+        [studentCode]: result.notification,
+      },
+    });
+    return result;
+  }
+
+  public clearAllPupilSilentHandsForStudent(studentCode: string): void {
+    const db = this.load();
+    const now = new Date().toISOString();
+    const touched: Assessment[] = [];
+    const nextAssessments = db.assessments.map((a) => {
+      if (a.studentCode === studentCode && a.needsHelp) {
+        const next = { ...a, needsHelp: false, updatedAt: now };
+        touched.push(next);
+        return next;
+      }
+      return a;
+    });
+    if (touched.length === 0) return;
+    this.saveLocalOnly({ ...db, assessments: nextAssessments });
+    touched.forEach((a) => {
+      const { updatedAt: _u, ...rest } = a;
+      void this.upsertDoc('assessments', a.id, rest, { needsHelp: false });
+    });
+  }
+
+  public setLiveSpotlightLock(lock: SpotlightLockState): void {
+    const db = this.load();
+    this.updateScheduleSettings({
+      liveSpotlightLocks: {
+        ...(db.settings.schedule.liveSpotlightLocks ?? {}),
+        [lock.className]: lock,
+      },
+    });
+  }
+
+  public clearLiveSpotlightLock(className: string): void {
+    const db = this.load();
+    const existing = db.settings.schedule.liveSpotlightLocks;
+    if (!existing || !(className in existing)) return;
+    const next = { ...existing };
+    delete next[className];
+    this.updateScheduleSettings({
+      liveSpotlightLocks: next,
+    });
   }
 
   public updateVirtualClassroom(
@@ -4198,18 +4456,43 @@ class AfLDataService {
     return updated;
   }
 
-  public toggleSilentHand(studentCode: string, objectiveId: string, needsHelp: boolean): void {
+  public toggleSilentHand(
+    studentCode: string,
+    objectiveId: string,
+    needsHelp: boolean,
+    context?: { className: string; unitId: string; lessonId: string }
+  ): void {
     const db = this.load();
     const id = `${studentCode}_${objectiveId}`;
     const now = new Date().toISOString();
     let updatedDoc: Assessment | null = null;
-    const nextAssessments = db.assessments.map((a) => {
+    let found = false;
+    let nextAssessments = db.assessments.map((a) => {
       if (a.id === id) {
+        found = true;
         updatedDoc = { ...a, needsHelp, updatedAt: now };
         return updatedDoc;
       }
       return a;
     });
+    if (!found && needsHelp && context) {
+      updatedDoc = {
+        id,
+        studentCode,
+        className: context.className,
+        unitId: context.unitId,
+        lessonId: context.lessonId,
+        objectiveId,
+        initialRating: 'red',
+        currentRating: 'red',
+        verifiedGreen: false,
+        needsHelp: true,
+        absent: false,
+        reflection: '',
+        updatedAt: now,
+      };
+      nextAssessments = [...nextAssessments, updatedDoc];
+    }
     this.saveLocalOnly({ ...db, assessments: nextAssessments });
     if (updatedDoc) {
       const a = updatedDoc as Assessment;
@@ -6301,7 +6584,7 @@ class AfLDataService {
   }
 
   // ===========================================================================
-  // MAGICAL EGG, PROCEDURAL BIRDS, MAGIC MARKET & CLASSROOM TRADE BOOTH
+  // LEGACY REWARD CACHE & CLASSROOM REWARD BOOTH (DISABLED IN UI)
   // (Auto-synced via schools/{uid}.schedule in Firestore + localStorage fallback)
   // ===========================================================================
   public getPupilGamification(studentCode: string): PupilGamificationState {
@@ -7227,10 +7510,10 @@ class AfLDataService {
     const receiverBird = receiverState.hatchedBirds.find((b) => b.id === offeredBirdId);
 
     if (!senderBird) {
-      return { ok: false, error: 'That bird is no longer available in this stall.' };
+      return { ok: false, error: 'That reward item is no longer available in this stall.' };
     }
     if (!receiverBird) {
-      return { ok: false, error: 'Pick one of your own birds to swap.' };
+      return { ok: false, error: 'Pick one of your own reward items to swap.' };
     }
 
     const nextSenderBirds = [
@@ -7615,19 +7898,30 @@ class AfLDataService {
     }
   }
 
-  public clearPlatformActivityLog(): void {
+  public clearPlatformActivityLog(actorName?: string): void {
     const db = this.load();
+    const resolvedActor =
+      (actorName && actorName.trim()) ||
+      db.settings.teacherProfile?.displayName ||
+      'Teacher';
+    const priorCount = (db.settings.schedule.platformActivityLog ?? []).length;
     const resetEntry: PlatformActivityLogEntry = {
       id: `log_${Date.now()}_reset`,
       timestamp: new Date().toISOString(),
       actorRole: 'teacher',
-      actorName: db.settings.teacherProfile?.displayName || 'Teacher',
+      actorName: resolvedActor,
       category: 'teacher',
       action: 'Cleared platform activity log',
     };
     this.persistSchedule({
       ...db.settings.schedule,
       platformActivityLog: [resetEntry],
+    });
+    this.recordGovernanceAuditEvent({
+      action: 'Cleared platform activity log',
+      category: 'security',
+      actorName: resolvedActor,
+      detail: `Cleared ${priorCount} rolling classroom activity log entries.`,
     });
   }
 
@@ -7745,7 +8039,7 @@ class AfLDataService {
       }
     }
 
-    // Consume the pupil's Golden Spark once they hatch their rare bird
+    // Consume the pupil's bonus spark once they claim their special reward
     if (nextSparks[unitKey]?.[studentCode]) {
       const classSparks = { ...nextSparks[unitKey] };
       delete classSparks[studentCode];
@@ -9130,7 +9424,7 @@ class AfLDataService {
     const { createdAt: staffCreatedAt, quickPin, ...rest } = staff;
     return {
       ...rest,
-      hasQuickPin: Boolean(quickPin && quickPin.trim()),
+      hasQuickPin: Boolean(staff.hasQuickPin || (quickPin && quickPin.trim())),
       recordCreatedAt: staffCreatedAt,
     };
   }
@@ -9390,6 +9684,9 @@ class AfLDataService {
     const uid = this.schoolUid();
     if (this.isCloudActive() && uid) {
       void deleteDoc(doc(firestoreDb, 'schools', uid, 'staffMembers', target.uid || target.id)).catch(() => {});
+      if (target.uid && target.uid !== target.id) {
+        void deleteDoc(doc(firestoreDb, 'schools', uid, 'staffMembers', target.id)).catch(() => {});
+      }
       void deleteDoc(doc(firestoreDb, 'schools', uid, 'teacherTimetables', target.id)).catch(() => {});
       if (target.uid) {
         void deleteDoc(doc(firestoreDb, 'schools', uid, 'teacherTimetables', target.uid)).catch(() => {});
@@ -9556,7 +9853,11 @@ class AfLDataService {
     void this.upsertDoc('teacherTimetables', timetable.teacherId, cleanPayload, cleanPayload);
   }
 
-  public saveTeacherTimetable(timetable: TeacherTimetable, actorName = 'Teacher'): void {
+  public saveTeacherTimetable(
+    timetable: TeacherTimetable,
+    actorName = 'Teacher',
+    auditDetail?: string
+  ): void {
     const db = this.load();
     const saved: TeacherTimetable = {
       ...timetable,
@@ -9573,11 +9874,13 @@ class AfLDataService {
     });
     this.syncSingleTeacherTimetable(saved);
     this.recordGovernanceAuditEvent({
-      action: 'Updated teacher timetable & duties',
+      action: auditDetail
+        ? `Updated break/gate duty rota (${auditDetail})`
+        : 'Updated teacher timetable & duties',
       category: 'timetable',
       actorName,
       targetId: timetable.teacherId,
-      detail: `Slots: ${timetable.slots?.length ?? 0}`,
+      detail: auditDetail || `Slots: ${timetable.slots?.length ?? 0}`,
     });
   }
 

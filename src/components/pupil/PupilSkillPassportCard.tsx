@@ -108,7 +108,7 @@ export function PupilSkillPassportCard({ student }: PupilSkillPassportCardProps)
       <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-canvas px-4 py-2.5 text-xs text-slate-700">
         <span className="inline-flex items-center gap-1.5 font-semibold">
           <ShieldCheck className="h-4 w-4 text-strand-programming" />
-          E-Safety License: <strong>{passport.esafetyLicensed ? 'Active' : 'Not signed yet'}</strong>
+          E-Safety Licence: <strong>{passport.esafetyLicensed ? 'Active' : 'Not signed yet'}</strong>
         </span>
         <span className="inline-flex items-center gap-1.5 font-semibold font-mono tabular-nums">
           <CheckCircle2 className="h-4 w-4 text-strand-systems" />

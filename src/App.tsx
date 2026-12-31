@@ -4,31 +4,32 @@
  */
 
 import { MotionConfig } from 'motion/react';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { LoginScreen } from './components/auth/LoginScreen';
 import PupilHintDrawer from './components/PupilHintDrawer';
 import TeacherSuperAgentDrawer from './components/TeacherSuperAgentDrawer';
+import { BitBotBottomWalker } from './components/shared/BitBotBottomWalker';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { HouseStyleLoader } from './components/shared/HouseStyleLoader';
 import { StageReveal } from './components/shared/MotionPrimitives';
 import { ScreenReaderAnnouncer } from './components/shared/ScreenReaderAnnouncer';
-import { SereneAuroraBackground } from './components/shared/SereneAuroraBackground';
+import { UnitAmbientBackground } from './components/shared/UnitAmbientBackground';
 import { useAppRouter } from './hooks/useAppRouter';
 import { usePlatformSoundEffects } from './hooks/usePlatformSoundEffects';
 import { useScrollToTop } from './hooks/useScrollToTop';
 import { dataService, useAfLSelector } from './services/dataService';
 import { useActivePupil } from './services/domain';
 import { initOfflineSyncQueueAutoFlush } from './services/storage/offlineSyncQueue';
+import { PupilPortal } from './components/pupil/PupilPortal';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 import { installErrorWatchdog } from './utils/superAgentClient';
 
-const loadPupilPortal = () =>
-  import('./components/pupil/PupilPortal').then((m) => ({ default: m.PupilPortal }));
+const loadPupilPortal = () => Promise.resolve({ default: PupilPortal });
 
-const PupilPortal = lazy(loadPupilPortal);
-const ParentPortalView = lazy(() =>
+const ParentPortalView = lazyWithRetry(() =>
   import('./components/parent/ParentPortalView').then((m) => ({ default: m.ParentPortalView }))
 );
-const TeacherCommandCentre = lazy(() =>
+const TeacherCommandCentre = lazyWithRetry(() =>
   import('./components/teacher/TeacherCommandCentre').then((m) => ({
     default: m.TeacherCommandCentre,
   }))
@@ -211,12 +212,26 @@ export default function App() {
           className="relative z-0 min-h-screen isolate"
         >
           <ScreenReaderAnnouncer />
-          <SereneAuroraBackground
+          <UnitAmbientBackground
+            stageKey={stageKey}
             reducedMotion={preferReducedMotion}
             highContrast={preferHighContrast}
-            hideGrid={effectiveDesignTheme === 'modern'}
           />
-          <StageReveal stageKey={stageKey}>{renderView()}</StageReveal>
+          <BitBotBottomWalker
+            enabled={route.kind === 'pupil' && Boolean(activePupil)}
+            loginSessionKey={route.kind === 'pupil' && activePupil ? activePupil.code : undefined}
+            studentName={
+              activePupil?.profile?.preferredName?.trim() ||
+              activePupil?.firstName?.trim() ||
+              activePupil?.displayName?.trim().split(/\s+/)[0] ||
+              undefined
+            }
+            reducedMotion={preferReducedMotion}
+            highContrast={preferHighContrast}
+          />
+          <div className="relative z-10">
+            <StageReveal stageKey={stageKey}>{renderView()}</StageReveal>
+          </div>
         </div>
       </ErrorBoundary>
     </MotionConfig>

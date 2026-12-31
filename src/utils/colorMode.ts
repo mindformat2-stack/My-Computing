@@ -38,6 +38,7 @@ export function applyColorModeToDocument(pref: ColorModePreference): EffectiveCo
     const root = document.documentElement;
     root.dataset.colorMode = effective;
     root.dataset.colorModePref = pref;
+    root.classList.toggle('dark', effective === 'dark');
     root.style.colorScheme = effective;
   }
   return effective;

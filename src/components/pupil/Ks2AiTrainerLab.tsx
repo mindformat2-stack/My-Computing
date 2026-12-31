@@ -186,7 +186,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
                 key={m.id}
                 type="button"
                 onClick={() => handleSelectMission(m.id)}
-                className={`min-h-[40px] inline-flex items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-extrabold transition ${
+                className={`min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-extrabold transition ${
                   active
                     ? 'border-indigo-600 bg-indigo-600 text-white'
                     : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
@@ -215,7 +215,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
               <button
                 type="button"
                 onClick={handleTriggerBiasExperiment}
-                className="min-h-[36px] inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-extrabold text-amber-900 hover:bg-amber-100"
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-extrabold text-amber-900 hover:bg-amber-100"
               >
                 <FlaskConical className="h-3.5 w-3.5" />
                 Run Bias Experiment
@@ -223,7 +223,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
               <button
                 type="button"
                 onClick={handleResetMission}
-                className="min-h-[36px] inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                className="min-h-[44px] inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
                 title="Reset balanced starter data"
               >
                 <RotateCcw className="h-3.5 w-3.5" />

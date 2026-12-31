@@ -92,12 +92,41 @@ export function getStoredDeviceLock(): DeviceLockRecord | null {
 }
 
 export function getStoredPupilSessionToken(): string | null {
-  return safeReadStorage(SESSION_TOKEN_KEY);
+  if (typeof window === 'undefined') return null;
+  try {
+    const token = window.sessionStorage.getItem(SESSION_TOKEN_KEY);
+    if (token) return token;
+  } catch {
+    // Ignore storage errors
+  }
+  safeRemoveStorage(SESSION_TOKEN_KEY);
+  return null;
 }
 
 export function setStoredPupilSessionToken(token: string | null): void {
-  if (!token) safeRemoveStorage(SESSION_TOKEN_KEY);
-  else safeWriteStorage(SESSION_TOKEN_KEY, token);
+  if (typeof window !== 'undefined') {
+    try {
+      if (!token) window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+      else window.sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+    } catch {
+      // Ignore storage quota/privacy mode errors
+    }
+  }
+  // Never persist live pupil session tokens in localStorage across app close
+  safeRemoveStorage(SESSION_TOKEN_KEY);
+}
+
+export function closeActivePupilSessionOnTab(code?: string): void {
+  setStoredPupilSessionToken(null);
+  const existing = getStoredDeviceLock();
+  if (!existing) return;
+  if (code && existing.code !== code.trim().toUpperCase()) return;
+  const next: DeviceLockRecord = {
+    ...existing,
+    activeTabId: existing.activeTabId === TAB_ID ? null : existing.activeTabId,
+    lastActiveAt: 0,
+  };
+  safeWriteStorage(DEVICE_LOCK_KEY, JSON.stringify(next));
 }
 
 function broadcastSessionEvent(payload: Record<string, unknown>): void {

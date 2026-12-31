@@ -1,11 +1,12 @@
-import { Check, Clock } from 'lucide-react';
+import { Check, Clock, LogOut } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback } from 'react';
 import { useInactivityTimer } from '../../hooks/useInactivityTimer';
 import type { RagRating } from '../../types/afl';
 import { stopSpeech } from '../../utils/aflHelpers';
+import { magicSoundFx } from '../../utils/magicSoundFx';
 
-const INACTIVITY_LIMIT_SECONDS = 10 * 60;
+const INACTIVITY_LIMIT_SECONDS = 15 * 60;
 
 export function AutoLockCountdown({ onExpire }: { onExpire: () => void }) {
   const handleExpire = useCallback(() => {
@@ -21,13 +22,96 @@ export function AutoLockCountdown({ onExpire }: { onExpire: () => void }) {
   return (
     <div
       className={`flex items-center gap-1 sm:gap-1.5 font-mono text-xs tabular-nums ${
-        isUrgent ? 'font-bold text-strand-media-deep' : 'text-ink-secondary'
+        isUrgent ? 'font-bold text-strand-media-deep dark:text-rose-300' : 'text-ink-secondary'
       }`}
-      title="Auto-locks after 10 minutes of inactivity"
+      title="Shared lab PC auto-signs out after 15 minutes of inactivity"
     >
       <Clock className="h-3.5 w-3.5 shrink-0" />
-      <span className="hidden sm:inline">Auto-lock</span>
+      <span className="hidden sm:inline">Lab Auto-Signout</span>
       <span>{formatted}</span>
+    </div>
+  );
+}
+
+export function SharedLabSafetyBanner({
+  onExpire,
+  onSignOutNow,
+}: {
+  onExpire: () => void;
+  onSignOutNow: () => void;
+}) {
+  const handleExpire = useCallback(() => {
+    stopSpeech();
+    onExpire();
+  }, [onExpire]);
+
+  const { secondsLeft, formatted, isUrgent, resetTimer } = useInactivityTimer({
+    durationSeconds: INACTIVITY_LIMIT_SECONDS,
+    onExpire: handleExpire,
+  });
+
+  if (!isUrgent) {
+    return (
+      <div className="surface-elevated mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs text-ink-secondary no-print">
+        <div className="flex items-center gap-2 font-semibold">
+          <Clock className="h-4 w-4 text-strand-systems shrink-0" />
+          <span>
+            Shared Lab Safety: Auto-signout in{' '}
+            <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono font-extrabold text-ink-primary tabular-nums">
+              {formatted}
+            </span>
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            magicSoundFx.playButtonClick();
+            onSignOutNow();
+          }}
+          className="tactile-btn-secondary px-3.5 text-xs font-extrabold whitespace-nowrap"
+        >
+          <LogOut className="h-3.5 w-3.5 shrink-0" />
+          <span>Sign Out</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      role="alert"
+      aria-live="assertive"
+      className="surface-elevated mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-amber-500 bg-amber-50 dark:bg-amber-950/75 px-4 py-3 text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-100 no-print"
+    >
+      <div className="flex items-center gap-2">
+        <Clock className="h-4 w-4 text-amber-700 dark:text-amber-300 shrink-0" />
+        <span>
+          Still working? This lab computer signs out automatically in{' '}
+          <span className="font-mono font-black tabular-nums">{secondsLeft}s</span> ({formatted}).
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            magicSoundFx.playSpellMatch();
+            resetTimer();
+          }}
+          className="tactile-btn-emerald px-4 text-xs sm:text-sm whitespace-nowrap"
+        >
+          I&apos;m Still Here
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            magicSoundFx.playButtonClick();
+            onSignOutNow();
+          }}
+          className="tactile-btn-secondary px-4 text-xs sm:text-sm whitespace-nowrap"
+        >
+          Sign Out Now
+        </button>
+      </div>
     </div>
   );
 }
@@ -61,43 +145,46 @@ export function RagChoiceButton({
       symbol: '?',
       title: 'I need help',
       badgeLabel: 'Red · Ask Teacher',
-      idle: 'border-strand-media/65 bg-strand-media-tint text-ink-primary hover:border-strand-media hover:bg-[#FFE3DC]',
+      idle: 'border-strand-media/55 border-b-strand-media bg-strand-media-tint text-ink-primary hover:border-strand-media hover:bg-rose-100 dark:hover:bg-rose-950/60',
       active:
-        'border-strand-media-deep bg-strand-media text-white ring-2 ring-strand-media/35 ring-offset-2 ring-offset-white shadow-sm',
-      circleIdle: 'bg-strand-media text-white',
-      circleActive: 'bg-white/20 text-white',
+        'border-strand-media-deep border-b-rose-950 bg-strand-media text-white ring-4 ring-strand-media/35 ring-offset-2 ring-offset-white dark:ring-offset-slate-900 shadow-lg',
+      circleIdle: 'bg-strand-media text-white shadow-xs',
+      circleActive: 'bg-white/25 text-white',
       haloBorder: 'border-strand-media/80',
       sparklePrimary: '#E04E32',
       sparkleSecondary: '#D98A16',
       sheen: 'from-transparent via-white/35 to-transparent',
+      subActive: 'text-white/90',
     },
     amber: {
       symbol: '~',
       title: "I'm getting there",
       badgeLabel: 'Amber · Practising',
-      idle: 'border-strand-data/65 bg-strand-data-tint text-ink-primary hover:border-strand-data hover:bg-[#FCECC8]',
+      idle: 'border-strand-data/55 border-b-strand-data bg-strand-data-tint text-ink-primary hover:border-strand-data hover:bg-amber-100 dark:hover:bg-amber-950/60',
       active:
-        'border-strand-data-deep bg-strand-data text-slate-950 ring-2 ring-strand-data/35 ring-offset-2 ring-offset-white shadow-sm',
-      circleIdle: 'bg-strand-data text-slate-950',
+        'border-strand-data-deep border-b-amber-800 bg-strand-data text-slate-950 ring-4 ring-strand-data/40 ring-offset-2 ring-offset-white dark:ring-offset-slate-900 shadow-lg',
+      circleIdle: 'bg-strand-data text-slate-950 shadow-xs',
       circleActive: 'bg-slate-950/15 text-slate-950',
       haloBorder: 'border-strand-data/90',
       sparklePrimary: '#D98A16',
       sparkleSecondary: '#FEF3C7',
       sheen: 'from-transparent via-white/45 to-transparent',
+      subActive: 'text-slate-900',
     },
     green: {
       symbol: '✓',
       title: "I've got it!",
       badgeLabel: 'Green · Mastered',
-      idle: 'border-strand-programming/65 bg-strand-programming-tint text-ink-primary hover:border-strand-programming hover:bg-strand-programming-tint',
+      idle: 'border-strand-programming/55 border-b-strand-programming bg-strand-programming-tint text-ink-primary hover:border-strand-programming hover:bg-emerald-100 dark:hover:bg-emerald-950/60',
       active:
-        'border-strand-programming-deep bg-strand-programming text-white ring-2 ring-strand-programming/35 ring-offset-2 ring-offset-white shadow-sm',
-      circleIdle: 'bg-strand-programming text-white',
-      circleActive: 'bg-white/20 text-white',
+        'border-strand-programming-deep border-b-emerald-950 bg-strand-programming text-white ring-4 ring-strand-programming/35 ring-offset-2 ring-offset-white dark:ring-offset-slate-900 shadow-lg',
+      circleIdle: 'bg-strand-programming text-white shadow-xs',
+      circleActive: 'bg-white/25 text-white',
       haloBorder: 'border-strand-programming/90',
       sparklePrimary: '#D98A16',
       sparkleSecondary: '#0F8B6D',
       sheen: 'from-transparent via-amber-100/45 to-transparent',
+      subActive: 'text-white/90',
     },
   }[rating];
 
@@ -106,12 +193,17 @@ export function RagChoiceButton({
   return (
     <motion.button
       type="button"
-      onClick={onClick}
+      data-custom-sfx="true"
+      onClick={() => {
+        if (rating === 'green') magicSoundFx.playSpellMatch();
+        else magicSoundFx.playTap();
+        onClick();
+      }}
       aria-pressed={selected}
       whileTap={{ scale: 0.975 }}
       animate={isCelebrating ? { scale: [1, 1.045, 0.992, 1] } : { scale: 1 }}
       transition={{ duration: 0.46, ease: [0.22, 1, 0.36, 1] }}
-      className={`rag-tactile relative flex min-h-[54px] items-center gap-3.5 rounded-xl border-2 px-4 py-3 text-left text-sm font-bold ${
+      className={`rag-tactile relative flex min-h-[64px] items-center gap-3.5 rounded-2xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-4 py-3 text-left text-sm sm:text-base font-extrabold transition-all duration-150 ${
         selected ? config.active : config.idle
       } ${selected && verified ? 'verified-gold-ring' : ''}`}
     >
@@ -209,8 +301,8 @@ export function RagChoiceButton({
       <div className="relative z-0 min-w-0 flex-1">
         <div className="truncate leading-tight">{config.title}</div>
         <div
-          className={`text-xs font-medium ${
-            selected ? 'text-white/90' : 'text-ink-secondary'
+          className={`text-xs font-semibold ${
+            selected ? config.subActive : 'text-ink-secondary'
           }`}
         >
           {config.badgeLabel}

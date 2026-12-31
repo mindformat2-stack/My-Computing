@@ -256,8 +256,7 @@ export function buildBeginnerLesson(bp: LessonBlueprint): Lesson {
     if (
       isUpperKs2 &&
       idx === 2 &&
-      !bp.objectives.some(hasHigherOrderVerb) &&
-      !hasHigherOrderVerb(bp.learningObjective)
+      !bp.objectives.some(hasHigherOrderVerb)
     ) {
       return {
         id: `${bp.id}-o${idx + 1}`,

@@ -741,8 +741,8 @@ export const KS2_TOOL_GUIDES: ComputingToolGuide[] = [
       },
     ],
     quickStartSteps: [
-      { title: 'Build with base shapes', detail: 'Break a complex object (like an owl, rocket, or penguin) into simple circles and triangles.' },
-      { title: 'Duplicate matching parts', detail: 'Style one eye or wing first, then press Ctrl + D to duplicate it identically.' },
+      { title: 'Build with base shapes', detail: 'Break a complex object (like a robot, rocket, or lighthouse) into simple circles and triangles.' },
+      { title: 'Duplicate matching parts', detail: 'Style one wheel or fin first, then press Ctrl + D to duplicate it identically.' },
       { title: 'Fix layer order & align', detail: 'Use Right-click → Order and watch the red centre lines snap parts symmetrically.' },
       { title: 'Group the finished object', detail: 'Drag around all parts and press Ctrl + Alt + G so nothing falls apart when moved!' },
     ],

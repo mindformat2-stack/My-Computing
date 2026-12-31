@@ -228,6 +228,8 @@ export function LessonVisualConceptBoard({
           <img
             src={poster.src}
             alt={poster.alt}
+            loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
             className="absolute inset-0 h-full w-full object-cover"
@@ -240,10 +242,10 @@ export function LessonVisualConceptBoard({
         <div className="relative z-10 w-full p-4 sm:p-5 text-white flex flex-wrap items-end justify-between gap-3">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold text-amber-300">
-              {unit.yearGroup} · {strand} · Zero-Install Simulator &amp; Visual Lab
+              {unit.yearGroup} · {strand} · Interactive Practice Lab
             </p>
             <h3 className="mt-0.5 font-display text-lg sm:text-xl font-extrabold tracking-tight text-white">
-              Interactive Visual Explorer: {lesson.title}
+              Interactive Lab: {lesson.title}
             </h3>
             {!compact && (
               <p className="mt-1 text-xs sm:text-sm text-slate-100 leading-relaxed">
@@ -251,15 +253,17 @@ export function LessonVisualConceptBoard({
               </p>
             )}
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowVisualAid((v) => !v)}
-              className="rounded-xl border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-extrabold text-white backdrop-blur-xs hover:bg-white/25 transition-colors"
-            >
-              {showVisualAid ? 'Hide Real-World Visual Aid' : 'Open Real-World Visual Aid'}
-            </button>
-          </div>
+          {!student && (
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowVisualAid((v) => !v)}
+                className="min-h-[44px] rounded-xl border border-white/30 bg-white/15 px-3.5 py-2 text-xs font-extrabold text-white backdrop-blur-xs hover:bg-white/25 transition-colors whitespace-nowrap"
+              >
+                {showVisualAid ? 'Hide 3D Lab' : 'Open 3D Lab'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -281,15 +285,14 @@ export function LessonVisualConceptBoard({
           </span>
         </div>
 
-        {/* Collapsible Tap-to-Inspect Hardware & Concept Visual Aid */}
-        {showVisualAid && (
+        {/* Teacher-Only Collapsible Interactive Real-World Simulator (Pupils receive it when pushed live by Teacher) */}
+        {!student && showVisualAid && (
           <InteractiveVisualAidsDeck
             initialAidId={suggestedVisualAid}
             unit={unit}
             lesson={lesson}
-            restrictYearGroup={student?.yearGroup}
             compact={compact}
-            teacherMode={!student}
+            teacherMode
           />
         )}
 
@@ -1238,7 +1241,7 @@ function InteractiveDataLab({
         {hasWings !== null && (
           <p className="text-xs font-semibold text-slate-800 pt-1">
             {hasWings
-              ? 'YES Group → Falcon · Butterfly · Bee (split cleanly into 3 objects!)'
+              ? 'YES Group → Dragonfly · Butterfly · Bee (split cleanly into 3 objects!)'
               : 'NO Group → Oryx · Camel · Dolphin (ready for the next Yes/No question!)'}
           </p>
         )}

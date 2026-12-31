@@ -36,6 +36,7 @@ import {
   isQuizQuestion,
   isSequenceQuestion,
 } from '../../utils/aflHelpers';
+import { shuffleQuestionOptions } from '../../utils/answerShuffle';
 import { announceToScreenReader } from '../shared/ScreenReaderAnnouncer';
 import { SpeechButton } from '../shared/SpeechButton';
 import { ComputingSprint } from './ComputingSprint';
@@ -79,18 +80,11 @@ function shuffleDeranged(steps: string[]): string[] {
  */
 function shuffleOptionsWithAnswer(
   options: string[],
-  correctIndex: number
+  correctIndex: number,
+  avoidCorrectIndex?: number
 ): { options: string[]; correctIndex: number } {
-  if (options.length <= 1) {
-    return { options: [...options], correctIndex: 0 };
-  }
-  const indexed = options.map((text, origIdx) => ({ text, isCorrect: origIdx === correctIndex }));
-  const shuffled = shuffleArray(indexed);
-  const nextCorrect = shuffled.findIndex((item) => item.isCorrect);
-  return {
-    options: shuffled.map((item) => item.text),
-    correctIndex: nextCorrect >= 0 ? nextCorrect : 0,
-  };
+  const shuf = shuffleQuestionOptions(options, correctIndex, avoidCorrectIndex);
+  return { options: shuf.options, correctIndex: shuf.correctIndex };
 }
 
 export function MiniGameEngine({
@@ -290,10 +284,10 @@ export function MiniGameEngine({
             {liveAnnouncement}
           </div>
           {isPlaying && consecutiveMisses >= 2 && (lesson.quickTip || lesson.homePack?.workedExample) && (
-            <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs text-amber-950">
+            <div className="mb-4 rounded-xl border border-amber-300 dark:border-amber-600/80 bg-amber-50/90 dark:bg-amber-950/55 px-4 py-3 text-xs text-amber-950 dark:text-amber-100">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-bold">
-                  <Lightbulb className="h-4 w-4 text-amber-700 shrink-0" />
+                  <Lightbulb className="h-4 w-4 text-amber-700 dark:text-amber-300 shrink-0" />
                   Tricky question? Open the Quick Tip &amp; Worked Example!
                 </span>
                 <button
@@ -304,14 +298,14 @@ export function MiniGameEngine({
                       inlineScaffoldOpen ? 'Quick tip hidden.' : `Quick tip: ${lesson.quickTip}`
                     );
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-extrabold text-amber-900 hover:bg-amber-100 transition-colors"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-amber-400 dark:border-amber-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-extrabold text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/70 transition-colors"
                 >
                   <HelpCircle className="h-3.5 w-3.5" />
                   {inlineScaffoldOpen ? 'Hide Quick Tip' : 'Show Quick Tip / Worked Example'}
                 </button>
               </div>
               {inlineScaffoldOpen && (
-                <div className="mt-2.5 space-y-1.5 border-t border-amber-200 pt-2.5 text-xs leading-relaxed text-amber-950">
+                <div className="mt-2.5 space-y-1.5 border-t border-amber-200 dark:border-amber-700/60 pt-2.5 text-xs leading-relaxed text-amber-950 dark:text-amber-100">
                   {lesson.quickTip && (
                     <p>
                       <strong>Quick Tip:</strong> {lesson.quickTip}
@@ -459,12 +453,12 @@ export function MiniGameEngine({
                 <div
                   className={`rounded-xl border p-5 ${
                     feedback.tone === 'emerald'
-                      ? 'border-emerald-300 bg-emerald-50/80'
+                      ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/80 dark:bg-emerald-950/55'
                       : feedback.tone === 'amber'
-                        ? 'border-amber-300 bg-amber-50/80'
+                        ? 'border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/55'
                         : feedback.tone === 'indigo'
-                          ? 'border-blue-200 bg-strand-systems-tint/70'
-                          : 'border-red-300 bg-strand-media-tint/80'
+                          ? 'border-blue-200 dark:border-blue-700 bg-strand-systems-tint/70 dark:bg-blue-950/55'
+                          : 'border-red-300 dark:border-rose-700 bg-strand-media-tint/80 dark:bg-rose-950/55'
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
@@ -473,19 +467,19 @@ export function MiniGameEngine({
                         <Award
                           className={`h-5 w-5 shrink-0 ${
                             feedback.tone === 'emerald'
-                              ? 'text-emerald-700'
+                              ? 'text-emerald-700 dark:text-emerald-400'
                               : feedback.tone === 'amber'
-                                ? 'text-amber-800'
+                                ? 'text-amber-800 dark:text-amber-300'
                                 : feedback.tone === 'indigo'
-                                  ? 'text-strand-systems-deep'
-                                  : 'text-strand-media-deep'
+                                  ? 'text-strand-systems-deep dark:text-blue-300'
+                                  : 'text-strand-media-deep dark:text-rose-300'
                           }`}
                         />
-                        <h4 className="font-display text-base font-bold text-slate-900">
+                        <h4 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
                           {feedback.headline}
                         </h4>
                       </div>
-                      <p className="text-sm leading-relaxed text-slate-700">{feedback.body}</p>
+                      <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-200">{feedback.body}</p>
                     </div>
 
                     <button
@@ -678,14 +672,14 @@ function ProgressiveHint({ hint }: { hint?: string }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 transition-colors"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-amber-300 dark:border-amber-600/80 bg-amber-50 dark:bg-amber-950/60 px-3 py-1.5 text-xs font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/70 transition-colors"
         >
           <HelpCircle className="h-3.5 w-3.5" />
           Need a Hint?
         </button>
       ) : (
-        <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-950">
-          <Lightbulb className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 dark:border-amber-600/80 bg-amber-50/90 dark:bg-amber-950/60 px-3.5 py-2.5 text-xs text-amber-950 dark:text-amber-100">
+          <Lightbulb className="h-4 w-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
           <span>
             <strong>Hint:</strong> {hint}
           </span>
@@ -709,13 +703,15 @@ function LightningQuizRunner({
   onQuestionCorrect?: () => void;
   onQuestionMissed?: (q: QuizQuestion) => void;
 }) {
-  // Shuffle each question's answer options once on mount so the correct choice varies across A–D
-  const [shuffledQuestions] = useState<QuizQuestion[]>(() =>
-    questions.map((q) => {
-      const mixed = shuffleOptionsWithAnswer(q.options, q.correctIndex);
+  // Shuffle each question's answer options with anti-streak distribution so correct choices vary across A–D
+  const [shuffledQuestions] = useState<QuizQuestion[]>(() => {
+    let lastCorrect: number | undefined;
+    return questions.map((q) => {
+      const mixed = shuffleOptionsWithAnswer(q.options, q.correctIndex, lastCorrect);
+      lastCorrect = mixed.correctIndex;
       return { ...q, options: mixed.options, correctIndex: mixed.correctIndex };
-    })
-  );
+    });
+  });
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [autoAdvancePending, setAutoAdvancePending] = useState(false);
@@ -745,7 +741,19 @@ function LightningQuizRunner({
   }, [autoAdvancePending, index, total, answers, shuffledQuestions, onComplete]);
 
   if (total === 0) {
-    return <p className="text-sm text-slate-500">No quiz questions have been added to this lesson yet.</p>;
+    return (
+      <div className="surface-elevated rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center space-y-2">
+        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-strand-systems-tint dark:bg-blue-950/60 text-strand-systems dark:text-blue-300">
+          <Sparkles className="h-5 w-5" />
+        </div>
+        <p className="font-display text-sm font-extrabold text-ink-primary">
+          Quiz Questions Coming Soon
+        </p>
+        <p className="text-xs sm:text-sm text-ink-secondary">
+          No quiz questions have been added to this lesson yet. Try exploring the worked example or another practice mode!
+        </p>
+      </div>
+    );
   }
 
   const current = shuffledQuestions[index];
@@ -855,14 +863,14 @@ function LightningQuizRunner({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {current.options.map((option, optIdx) => {
           let cls =
-            'border-slate-400 bg-slate-50 text-slate-900 hover:border-strand-systems hover:bg-blue-50/70 hover:shadow-sm';
+            'border-slate-400 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 hover:border-strand-systems dark:hover:border-blue-400 hover:bg-blue-50/70 dark:hover:bg-blue-950/60 hover:shadow-sm';
           if (answered) {
             if (optIdx === current.correctIndex) {
-              cls = 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-500/25';
+              cls = 'border-emerald-600 dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/75 text-emerald-950 dark:text-emerald-100 ring-2 ring-emerald-500/25';
             } else if (optIdx === selected) {
-              cls = 'border-red-500 bg-strand-media-tint text-strand-media-deep ring-2 ring-red-400/20';
+              cls = 'border-red-500 dark:border-rose-500 bg-strand-media-tint dark:bg-rose-950/75 text-strand-media-deep dark:text-rose-100 ring-2 ring-red-400/20';
             } else {
-              cls = 'border-slate-300 bg-slate-100/60 text-slate-400';
+              cls = 'border-slate-300 dark:border-slate-700 bg-slate-100/60 dark:bg-slate-800/60 text-slate-400 dark:text-slate-400';
             }
           }
 
@@ -979,7 +987,19 @@ function MatchUpRunner({
   const [attempts, setAttempts] = useState(0);
 
   if (pairs.length === 0) {
-    return <p className="text-sm text-slate-500">No matching pairs have been added to this lesson yet.</p>;
+    return (
+      <div className="surface-elevated rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center space-y-2">
+        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-strand-programming-tint dark:bg-emerald-950/60 text-strand-programming dark:text-emerald-300">
+          <Sparkles className="h-5 w-5" />
+        </div>
+        <p className="font-display text-sm font-extrabold text-ink-primary">
+          No Matching Pairs Yet
+        </p>
+        <p className="text-xs sm:text-sm text-ink-secondary">
+          No matching pairs have been added to this lesson yet. Switch to Quick Check Quiz or Vocabulary Flashcards to practise!
+        </p>
+      </div>
+    );
   }
 
   const handleRightClick = (rightPairId: string) => {
@@ -1146,17 +1166,19 @@ function SpotTheBugRunner({
   onBugSolved?: () => void;
   onBugMissed?: (missed: BugQuestion) => void;
 }) {
-  // Shuffle reason options once on mount so the correct explanation is not always Option A
-  const [shuffledBugs] = useState<BugQuestion[]>(() =>
-    questions.map((q) => {
-      const mixed = shuffleOptionsWithAnswer(q.reasonOptions, q.correctReasonIndex);
+  // Shuffle reason options with anti-streak distribution so the correct explanation is never predictably Option A
+  const [shuffledBugs] = useState<BugQuestion[]>(() => {
+    let lastCorrect: number | undefined;
+    return questions.map((q) => {
+      const mixed = shuffleOptionsWithAnswer(q.reasonOptions, q.correctReasonIndex, lastCorrect);
+      lastCorrect = mixed.correctIndex;
       return {
         ...q,
         reasonOptions: mixed.options,
         correctReasonIndex: mixed.correctIndex,
       };
-    })
-  );
+    });
+  });
   const [index, setIndex] = useState(0);
   const [draftLine, setDraftLine] = useState<number | null>(null);
   const [draftReason, setDraftReason] = useState<number | null>(null);
@@ -1186,7 +1208,19 @@ function SpotTheBugRunner({
   }, [autoAdvancePending, index, total, submissions, onComplete]);
 
   if (total === 0) {
-    return <p className="text-sm text-slate-500">No debugging challenges have been added to this lesson yet.</p>;
+    return (
+      <div className="surface-elevated rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center space-y-2">
+        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-strand-data-tint dark:bg-amber-950/60 text-strand-data-deep dark:text-amber-300">
+          <Sparkles className="h-5 w-5" />
+        </div>
+        <p className="font-display text-sm font-extrabold text-ink-primary">
+          All Bugs Cleared
+        </p>
+        <p className="text-xs sm:text-sm text-ink-secondary">
+          No debugging challenges have been added to this lesson yet. Try the interactive lab or quiz challenge!
+        </p>
+      </div>
+    );
   }
 
   const current = shuffledBugs[index];
@@ -1309,20 +1343,20 @@ function SpotTheBugRunner({
       </div>
 
       <div className="space-y-2.5">
-        <div className="text-xs font-semibold text-slate-600">
+        <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
           Step 2 — Explain why this line causes the bug
         </div>
         {current.reasonOptions.map((reason, rIdx) => {
           const isPicked = selectedReason === rIdx;
           const isCorrect = rIdx === current.correctReasonIndex;
 
-          let cls = 'border-slate-400 bg-slate-50 text-slate-900 hover:border-strand-systems hover:bg-blue-50/70';
+          let cls = 'border-slate-400 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 hover:border-strand-systems dark:hover:border-blue-400 hover:bg-blue-50/70 dark:hover:bg-blue-950/60';
           if (submitted) {
-            if (isCorrect) cls = 'border-emerald-600 bg-emerald-50 text-emerald-950';
-            else if (isPicked) cls = 'border-red-500 bg-strand-media-tint text-strand-media-deep';
-            else cls = 'border-slate-300 bg-slate-100/60 text-slate-400';
+            if (isCorrect) cls = 'border-emerald-600 dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/75 text-emerald-950 dark:text-emerald-100';
+            else if (isPicked) cls = 'border-red-500 dark:border-rose-500 bg-strand-media-tint dark:bg-rose-950/75 text-strand-media-deep dark:text-rose-100';
+            else cls = 'border-slate-300 dark:border-slate-700 bg-slate-100/60 dark:bg-slate-800/60 text-slate-400 dark:text-slate-400';
           } else if (isPicked) {
-            cls = 'border-strand-systems bg-blue-100 text-blue-950 ring-2 ring-strand-systems/20';
+            cls = 'border-strand-systems dark:border-blue-500 bg-blue-100 dark:bg-blue-950/80 text-blue-950 dark:text-blue-100 ring-2 ring-strand-systems/20';
           }
 
           return (
@@ -1422,7 +1456,19 @@ function SequenceBuilderRunner({
   const [earnedRatio, setEarnedRatio] = useState(0);
 
   if (questions.length === 0) {
-    return <p className="text-sm text-slate-500">No sequence puzzles have been added to this lesson yet.</p>;
+    return (
+      <div className="surface-elevated rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center space-y-2">
+        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-strand-systems-tint dark:bg-blue-950/60 text-strand-systems dark:text-blue-300">
+          <Sparkles className="h-5 w-5" />
+        </div>
+        <p className="font-display text-sm font-extrabold text-ink-primary">
+          No Sequence Puzzles Yet
+        </p>
+        <p className="text-xs sm:text-sm text-ink-secondary">
+          No sequence puzzles have been added to this lesson yet. Try the quiz or practical lab activity!
+        </p>
+      </div>
+    );
   }
 
   const current = questions[index];

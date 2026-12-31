@@ -30,15 +30,15 @@ const PIXEL_PRESETS: Record<string, number[][]> = {
     [0, 0, 0, 1, 1, 0, 0, 0],
     [0, 0, 0, 0, 0, 0, 0, 0],
   ],
-  Falcon: [
-    [0, 0, 1, 1, 1, 0, 0, 0],
-    [0, 1, 1, 0, 1, 1, 0, 0],
-    [1, 1, 1, 1, 1, 1, 1, 0],
-    [0, 1, 1, 1, 1, 0, 1, 1],
+  Rocket: [
+    [0, 0, 0, 1, 1, 0, 0, 0],
     [0, 0, 1, 1, 1, 1, 0, 0],
-    [0, 1, 1, 0, 1, 1, 0, 0],
-    [1, 0, 0, 0, 0, 0, 1, 0],
-    [0, 0, 1, 0, 1, 0, 0, 0],
+    [0, 0, 1, 0, 0, 1, 0, 0],
+    [0, 1, 1, 1, 1, 1, 1, 0],
+    [0, 1, 1, 1, 1, 1, 1, 0],
+    [1, 1, 0, 1, 1, 0, 1, 1],
+    [1, 0, 0, 1, 1, 0, 0, 1],
+    [0, 0, 1, 0, 0, 1, 0, 0],
   ],
   Smiley: [
     [0, 0, 1, 1, 1, 1, 0, 0],
@@ -562,9 +562,9 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
           </div>
           <p className="text-xs font-semibold text-slate-700">
             Invent a <strong>pretend practice passphrase</strong> (never type a real password!) like{' '}
-            <code className="rounded bg-slate-100 px-1 font-mono">Falcon#Doha2027!</code>:
+            <code className="rounded bg-slate-100 px-1 font-mono">Oryx#Doha2027!</code>:
           </p>
-          <input aria-label="Try: Desert!Falcon88"
+          <input aria-label="Try: Desert!Oryx88"
             type="text"
             value={testPassphrase}
             onChange={(e) => {
@@ -577,7 +577,7 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
                 /[^A-Za-z0-9]/.test(val);
               if (ok) setLock2Solved(true);
             }}
-            placeholder="Try: Desert!Falcon88"
+            placeholder="Try: Desert!Oryx88"
             className="studio-input w-full py-2 px-3 font-mono text-xs"
           />
           <div className="grid grid-cols-2 gap-1.5 text-xs font-bold">

@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { OnlineExamQuestion, TermId, YearGroup } from '../../types/afl';
 import { isQuizQuestion } from '../../utils/aflHelpers';
+import { shuffleQuestionOptions } from '../../utils/answerShuffle';
 import { computeBaselineToEndOfUnitDeltas } from '../../utils/schoolIntelligenceEngine';
 import { PrismSelect } from '../shared/PrismSelect';
 
@@ -54,14 +55,19 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
     const unitLessons = db.lessons.filter((l) => l.unitId === unit.id);
     const pool: OnlineExamQuestion[] = [];
 
+    let lastCorrectIdx: number | undefined;
     for (const lesson of unitLessons) {
       for (const q of lesson.gameData ?? []) {
         if (isQuizQuestion(q) && q.options.length >= 2) {
+          const sliced = q.options.slice(0, 4);
+          const safeCorrect = q.correctIndex < sliced.length ? q.correctIndex : 0;
+          const shuf = shuffleQuestionOptions(sliced, safeCorrect, lastCorrectIdx);
+          lastCorrectIdx = shuf.correctIndex;
           pool.push({
             id: `oq_${lesson.id}_${q.id}`,
             prompt: q.prompt,
-            options: q.options.slice(0, 4),
-            correctIndex: q.correctIndex,
+            options: shuf.options,
+            correctIndex: shuf.correctIndex,
             explanation: q.explanation,
           });
         }

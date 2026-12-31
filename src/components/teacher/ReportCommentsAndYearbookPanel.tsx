@@ -171,7 +171,7 @@ export function ReportCommentsAndYearbookPanel() {
             Bulk Termly Report Comments, Yearbooks &amp; Family Suite
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
-            Export British Curriculum comments to SIMS CSV, print bulk Annual Computing Yearbooks or Bilingual English/Arabic Family QR Invite Letters, and prepare 1-page Parents’ Evening talking sheets.
+            Export English National Curriculum KS2 Computing comments (M / WD / P / C / D + Effort 1–5) to SIMS CSV, print bulk Annual Computing Yearbooks or Bilingual English/Arabic Family QR Invite Letters, and prepare 1-page Parents’ Evening talking sheets.
           </p>
         </div>
 

@@ -94,21 +94,21 @@ export function HomeModePanel({
     return (
       <section
         aria-label="Home Practice Mode Status"
-        className="mb-3 rounded-2xl border border-strand-programming/30 bg-gradient-to-r from-canvas via-canvas to-strand-programming-tint px-3.5 py-2.5 shadow-2xs no-print"
+        className="mb-3 rounded-2xl border border-strand-programming/30 dark:border-emerald-700/60 bg-gradient-to-r from-canvas via-canvas to-strand-programming-tint dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/55 px-3.5 py-2.5 shadow-2xs no-print"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 min-w-0 text-xs">
             <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-strand-programming text-white">
               <Home className="h-3.5 w-3.5" />
             </span>
-            <span className="font-display font-extrabold text-ink-primary">
+            <span className="font-display font-extrabold text-ink-primary dark:text-slate-100">
               Home Mode
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-xs font-extrabold text-emerald-900">
-              <ShieldCheck className="h-3 w-3 text-emerald-700" />
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/70 px-2 py-0.5 text-xs font-extrabold text-emerald-900 dark:text-emerald-200">
+              <ShieldCheck className="h-3 w-3 text-emerald-700 dark:text-emerald-400" />
               E-Safety Confirmed
             </span>
-            <span className="hidden sm:inline text-xs font-semibold text-strand-programming-deep">
+            <span className="hidden sm:inline text-xs font-semibold text-strand-programming-deep dark:text-emerald-300">
               Self-paced · No lesson timers
             </span>
           </div>
@@ -118,21 +118,21 @@ export function HomeModePanel({
               <button
                 type="button"
                 onClick={() => setShowParentTip((v) => !v)}
-                className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 text-xs font-bold text-strand-systems-deep hover:bg-blue-50"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-blue-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs font-bold text-strand-systems-deep dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-700"
               >
-                <CheckCircle2 className="h-3 w-3 text-strand-systems" />
+                <CheckCircle2 className="h-3 w-3 text-strand-systems dark:text-blue-400" />
                 <span>{showParentTip ? 'Hide Parent Tip' : 'Parent Tip'}</span>
               </button>
             )}
-            <span className="hidden md:inline rounded-lg border border-strand-programming/20 bg-white/90 px-2 py-0.5 font-mono text-xs font-bold text-strand-programming-deep">
+            <span className="hidden md:inline rounded-lg border border-strand-programming/20 dark:border-emerald-700/60 bg-white/90 dark:bg-slate-800/90 px-2 py-0.5 font-mono text-xs font-bold text-strand-programming-deep dark:text-emerald-300">
               School: {schoolWindowLabel}
             </span>
           </div>
         </div>
 
         {settings.showParentTipCard && showParentTip && (
-          <div className="mt-2.5 rounded-xl border border-blue-200 bg-white/90 px-3.5 py-2.5 text-xs text-slate-700">
-            <strong className="text-ink-primary">Parent &amp; Carer Tip:</strong> Ask your child to explain ONE Computing keyword from today’s Word Wall in their own words. Classroom timers are paused at home so your child can learn calmly.
+          <div className="mt-2.5 rounded-xl border border-blue-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/95 px-3.5 py-2.5 text-xs text-slate-700 dark:text-slate-200">
+            <strong className="text-ink-primary dark:text-slate-100">Parent &amp; Carer Tip:</strong> Ask your child to explain ONE Computing keyword from today’s Word Wall in their own words. Classroom timers are paused at home so your child can learn calmly.
           </div>
         )}
       </section>
@@ -201,8 +201,8 @@ export function HomeModePanel({
               key={idx}
               className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-xs font-bold cursor-pointer transition-colors ${
                 checks[idx]
-                  ? 'border-emerald-400 bg-emerald-50 text-emerald-950'
-                  : 'border-amber-200 bg-white text-slate-800 hover:border-amber-400'
+                  ? 'border-emerald-400 dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/65 text-emerald-950 dark:text-emerald-100'
+                  : 'border-amber-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:border-amber-400 dark:hover:border-amber-500'
               }`}
             >
               <input
@@ -219,21 +219,21 @@ export function HomeModePanel({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <span className="text-xs font-semibold text-amber-900">
-            All home practice activities &amp; e-safety confirmations are saved for your teacher.
+          <span className="text-xs font-semibold text-amber-900 dark:text-amber-200">
+            All home practice activities &amp; Online Safety checks are saved for your teacher.
           </span>
           <button
             type="button"
             disabled={!allChecked}
             onClick={onConfirmESafetyPledge}
-            className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition-colors ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition-colors ${
               allChecked
                 ? 'bg-strand-programming text-white hover:bg-strand-programming-deep shadow-xs'
-                : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed'
             }`}
           >
             <ShieldCheck className="h-4 w-4" />
-            Confirm E-Safety Pledge &amp; Start
+            Confirm Safety Check &amp; Start
           </button>
         </div>
       </div>

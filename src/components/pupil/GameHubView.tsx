@@ -394,7 +394,7 @@ export function GameHubView({
                     <button
                       type="button"
                       onClick={() => onGoToLessonStep(s.id)}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-2 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-2 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
                     >
                       <span>{s.cta}</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -466,16 +466,16 @@ export function GameHubView({
   return (
     <div className="space-y-5">
       {weeklyQuest && (
-        <section className="rounded-2xl border-2 border-strand-data bg-gradient-to-r from-strand-data-tint via-white to-strand-programming-tint p-4 flex flex-wrap items-center justify-between gap-3">
+        <section className="rounded-2xl border-2 border-strand-data dark:border-amber-500/80 bg-gradient-to-r from-strand-data-tint via-white to-strand-programming-tint dark:from-amber-950/50 dark:via-slate-900 dark:to-emerald-950/50 p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1 max-w-2xl">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-strand-data px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-slate-950">
               <Trophy className="h-3 w-3" />
               Weekly Challenge · +{weeklyQuest.houseBonusPoints} House Points
             </div>
-            <h3 className="font-display text-base font-extrabold text-ink-primary">
+            <h3 className="font-display text-base font-extrabold text-ink-primary dark:text-slate-100">
               {weeklyQuest.title}
             </h3>
-            <p className="text-xs font-medium text-slate-700">
+            <p className="text-xs font-medium text-slate-700 dark:text-slate-200">
               Reach <strong>{weeklyQuest.targetScore}</strong> in <strong>{weeklyQuest.gameLabel}</strong> · Best: <strong>{questGameScore}</strong>
             </p>
           </div>
@@ -495,7 +495,7 @@ export function GameHubView({
                       : 'Daily House Points cap reached — come back tomorrow!'
                   );
                 }}
-                className="aaa-bevel-btn aaa-btn-gold px-4 py-2 text-xs"
+                className="aaa-bevel-btn aaa-btn-gold min-h-[44px] px-4 py-2 text-xs"
               >
                 <Trophy className="h-3.5 w-3.5" />
                 Claim +{weeklyQuest.houseBonusPoints} House Points
@@ -507,14 +507,14 @@ export function GameHubView({
                   const matched = games.find((g) => g.id === weeklyQuest.gameId);
                   openGame(matched ? matched.id : 'bugbuster');
                 }}
-                className="studio-btn-primary text-xs px-4 py-2"
+                className="studio-btn-primary min-h-[44px] text-xs px-4 py-2"
               >
                 <Play className="h-3.5 w-3.5" />
                 Play Challenge
               </button>
             )}
             {questToast && (
-              <span className="rounded-lg bg-emerald-50 border border-emerald-300 px-2.5 py-1 text-xs font-extrabold text-emerald-900">
+              <span className="rounded-lg bg-emerald-50 dark:bg-emerald-950/75 border border-emerald-300 dark:border-emerald-700 px-2.5 py-1 text-xs font-extrabold text-emerald-900 dark:text-emerald-200">
                 {questToast}
               </span>
             )}

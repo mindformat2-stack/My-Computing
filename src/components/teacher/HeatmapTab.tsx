@@ -21,7 +21,7 @@ import {
   UserX,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { SAMPLE_STUDENT_CODES } from '../../data/seedData';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase } from '../../services/dataService';
@@ -47,12 +47,21 @@ import {
 } from './ProjectorClassroomTools';
 import { ProjectorLessonResourcesPanel } from './ProjectorLessonResourcesPanel';
 import { ProjectorSpotlightSection } from './ProjectorSpotlightSection';
-import {
-  LiveLabCockpitPanel,
-  MarkingGalleryAndGroupsPanel,
-} from './LiveLabCockpitAndMarking';
-import { SpeedMarkingWorkbench } from './SpeedMarkingWorkbench';
 import { PrismSelect } from '../shared/PrismSelect';
+import { formatClassDisplayName, formatClassOptionLabel } from '../../utils/classHouseNames';
+import type { LessonStageFilter } from './LiveLessonControlStrip';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { HouseStyleLoader } from '../shared/HouseStyleLoader';
+
+const SpeedMarkingWorkbench = lazyWithRetry(() =>
+  import('./SpeedMarkingWorkbench').then((m) => ({ default: m.SpeedMarkingWorkbench }))
+);
+const LiveLabCockpitPanel = lazyWithRetry(() =>
+  import('./LiveLabCockpitAndMarking').then((m) => ({ default: m.LiveLabCockpitPanel }))
+);
+const MarkingGalleryAndGroupsPanel = lazyWithRetry(() =>
+  import('./LiveLabCockpitAndMarking').then((m) => ({ default: m.MarkingGalleryAndGroupsPanel }))
+);
 
 const YEAR_GROUPS: Array<'All Years' | YearGroup> = [
   'All Years',
@@ -73,6 +82,10 @@ interface HeatmapTabProps {
   assignedClasses?: string[];
   onOpenTimetable?: () => void;
   jumpToClass?: { className: string; nonce: number } | null;
+  syncedClass?: string;
+  onSelectClass?: (className: string, isFollowingTimetable: boolean) => void;
+  stepFilter?: LessonStageFilter | null;
+  onStepFilterChange?: (filter: LessonStageFilter | null) => void;
 }
 
 export function HeatmapTab({
@@ -85,6 +98,10 @@ export function HeatmapTab({
   assignedClasses = [],
   onOpenTimetable,
   jumpToClass = null,
+  syncedClass,
+  onSelectClass,
+  stepFilter = null,
+  onStepFilterChange,
 }: HeatmapTabProps) {
   const fallbackTimer = useClassroomTimer(5);
   const activeTimer = sharedTimer ?? fallbackTimer;
@@ -188,8 +205,24 @@ export function HeatmapTab({
     if (!match) return;
     setSelectedYear((prev) => (prev === 'All Years' ? prev : match.yearGroup));
     setSelectedClass(match.className);
-    setIsFollowingTimetable(match.className === timetableState.timetableSuggestedClass);
+    const following = match.className === timetableState.timetableSuggestedClass;
+    setIsFollowingTimetable(following);
+    onSelectClass?.(match.className, following);
   }, [jumpToClass?.nonce]);
+
+  // Keep HeatmapTab synchronised with external LiveLessonControlStrip / TeacherTodayDashboard selections
+  useEffect(() => {
+    if (!syncedClass) return;
+    const match = allRosterClasses.find((c) => c.className === syncedClass);
+    if (!match) return;
+    if (selectedYear !== 'All Years' && selectedYear !== match.yearGroup) {
+      setSelectedYear(match.yearGroup);
+    }
+    if (selectedClass !== match.className) {
+      setSelectedClass(match.className);
+    }
+    setIsFollowingTimetable(match.className === timetableState.timetableSuggestedClass);
+  }, [syncedClass, allRosterClasses, timetableState.timetableSuggestedClass]);
 
   // Auto-follow the live timetable class unless the teacher manually switches class/year
   useEffect(() => {
@@ -264,7 +297,25 @@ export function HeatmapTab({
   );
 
   const displayedPupils = useMemo(() => {
-    if (!sortByPriority || !activeLesson) return classPupils;
+    let list = classPupils;
+    if (stepFilter && activeLesson) {
+      const gamMap = db.settings.schedule.pupilGamification ?? {};
+      list = list.filter((st) => {
+        const lessonSteps = gamMap[st.code]?.lessonStepsCompleted?.[activeLesson.id];
+        const rawStep = lessonSteps?.currentJourneyStep ?? 1;
+        const completed = Boolean(lessonSteps?.journeyCompletedAt);
+        const hasObjectives = db.assessments.some(
+          (a) => a.studentCode === st.code && a.lessonId === activeLesson.id && !a.absent
+        );
+        let stage: LessonStageFilter;
+        if (completed || rawStep >= 4 || hasObjectives) stage = 'check';
+        else if (rawStep === 3 || lessonSteps?.proofOfMakingBuilt) stage = 'build';
+        else if (rawStep === 2 || lessonSteps?.slidesViewed) stage = 'explore';
+        else stage = 'mission';
+        return stage === stepFilter;
+      });
+    }
+    if (!sortByPriority || !activeLesson) return list;
     const priorityRank = (studentCode: string): number => {
       const recs = db.assessments.filter(
         (a) => a.studentCode === studentCode && a.lessonId === activeLesson.id
@@ -276,11 +327,11 @@ export function HeatmapTab({
       if (recs.some((a) => a.currentRating === 'green')) return 3;
       return 4;
     };
-    return [...classPupils].sort((a, b) => {
+    return [...list].sort((a, b) => {
       const diff = priorityRank(a.code) - priorityRank(b.code);
       return diff !== 0 ? diff : a.displayName.localeCompare(b.displayName);
     });
-  }, [classPupils, sortByPriority, activeLesson, db.assessments]);
+  }, [classPupils, sortByPriority, activeLesson, db.assessments, stepFilter, db.settings.schedule.pupilGamification]);
 
   const presentPupils = useMemo(() => {
     if (!activeLesson) return classPupils;
@@ -476,8 +527,20 @@ export function HeatmapTab({
               aria-label="Year Group"
               value={selectedYear}
               onChange={(e) => {
+                const nextYear = e.target.value as 'All Years' | YearGroup;
                 setIsFollowingTimetable(false);
-                setSelectedYear(e.target.value as 'All Years' | YearGroup);
+                setSelectedYear(nextYear);
+                const nextClass =
+                  allRosterClasses.find(
+                    (c) => nextYear === 'All Years' || c.yearGroup === nextYear
+                  )?.className ?? '';
+                if (nextClass) {
+                  setSelectedClass(nextClass);
+                  onSelectClass?.(
+                    nextClass,
+                    nextClass === timetableState.timetableSuggestedClass
+                  );
+                }
               }}
               className="studio-input min-h-[42px] w-full lg:min-w-[148px] px-4 py-2 text-xs font-bold"
             >
@@ -494,14 +557,16 @@ export function HeatmapTab({
               value={selectedClass}
               onChange={(e) => {
                 const nextClass = e.target.value;
+                const following = nextClass === timetableState.timetableSuggestedClass;
                 setSelectedClass(nextClass);
-                setIsFollowingTimetable(nextClass === timetableState.timetableSuggestedClass);
+                setIsFollowingTimetable(following);
+                onSelectClass?.(nextClass, following);
               }}
               className="studio-input min-h-[42px] w-full lg:min-w-[168px] px-4 py-2 text-xs font-bold"
             >
               {availableClasses.map((c) => (
                 <option key={c.className} value={c.className}>
-                  {c.className} ({c.yearGroup})
+                  {formatClassOptionLabel(c.className, c.yearGroup)}
                 </option>
               ))}
             </PrismSelect>
@@ -720,6 +785,7 @@ export function HeatmapTab({
                     }
                     setSelectedClass(suggested);
                     setIsFollowingTimetable(true);
+                    onSelectClass?.(suggested, true);
                   }}
                   className="inline-flex min-h-[42px] w-full md:w-auto items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white shadow-2xs hover:bg-emerald-700 active:scale-95 transition-all whitespace-nowrap"
                 >
@@ -1147,41 +1213,75 @@ export function HeatmapTab({
             })()}
 
           {teacherViewMode === 'speed-mark' && (
-            <SpeedMarkingWorkbench
-              selectedClass={selectedClass}
-              activeUnit={activeUnit}
-              activeLesson={activeLesson}
-              classPupils={displayedPupils}
-              onOpenStudentProfile={onOpenStudentProfile}
-            />
+            <Suspense fallback={<div className="p-8 text-center"><HouseStyleLoader variant="section" title="Loading Speed-Marking Workbench..." /></div>}>
+              <SpeedMarkingWorkbench
+                selectedClass={selectedClass}
+                activeUnit={activeUnit}
+                activeLesson={activeLesson}
+                classPupils={displayedPupils}
+                onOpenStudentProfile={onOpenStudentProfile}
+              />
+            </Suspense>
           )}
 
           {teacherViewMode === 'cockpit' && (
-            <LiveLabCockpitPanel
-              selectedClass={selectedClass}
-              activeUnit={activeUnit}
-              activeLesson={activeLesson}
-              classPupils={displayedPupils}
-              silentHandsCount={silentHands.length}
-              timer={activeTimer}
-              onQuickSendAid={(pupil) => handleQuickSendStarterAid(pupil.code, pupil.className)}
-            />
+            <Suspense fallback={<div className="p-8 text-center"><HouseStyleLoader variant="section" title="Loading Live Lab Cockpit..." /></div>}>
+              <LiveLabCockpitPanel
+                selectedClass={selectedClass}
+                activeUnit={activeUnit}
+                activeLesson={activeLesson}
+                classPupils={displayedPupils}
+                silentHandsCount={silentHands.length}
+                timer={activeTimer}
+                onQuickSendAid={(pupil) => handleQuickSendStarterAid(pupil.code, pupil.className)}
+              />
+            </Suspense>
           )}
 
           {teacherViewMode === 'marking' && (
-            <MarkingGalleryAndGroupsPanel
-              selectedClass={selectedClass}
-              activeUnit={activeUnit}
-              activeLesson={activeLesson}
-            />
+            <Suspense fallback={<div className="p-8 text-center"><HouseStyleLoader variant="section" title="Loading Marking Gallery..." /></div>}>
+              <MarkingGalleryAndGroupsPanel
+                selectedClass={selectedClass}
+                activeUnit={activeUnit}
+                activeLesson={activeLesson}
+              />
+            </Suspense>
           )}
 
           {teacherViewMode === 'grid' && (
-            <div className="studio-card overflow-hidden">
+            <div className="space-y-2.5">
+              {stepFilter && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-strand-systems/30 bg-strand-systems-tint/70 dark:bg-slate-800 px-4 py-2.5 text-xs font-bold text-strand-systems-deep dark:text-blue-200">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md bg-strand-systems px-2 py-0.5 font-mono text-xs font-extrabold text-white">
+                      Stage Filter
+                    </span>
+                    <span>
+                      Filtered to pupils currently at Step{' '}
+                      {stepFilter === 'mission'
+                        ? '1 · Mission'
+                        : stepFilter === 'explore'
+                          ? '2 · Explore'
+                          : stepFilter === 'build'
+                            ? '3 · Build'
+                            : '4 · Check/AfL'}{' '}
+                      ({displayedPupils.length} pupil{displayedPupils.length === 1 ? '' : 's'})
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onStepFilterChange?.(null)}
+                    className="inline-flex min-h-[32px] items-center rounded-xl border border-strand-systems/40 bg-white dark:bg-slate-900 px-3 py-1 text-xs font-extrabold text-strand-systems-deep dark:text-blue-200 hover:bg-strand-systems hover:text-white transition-colors"
+                  >
+                    Show All Pupils ({classPupils.length})
+                  </button>
+                </div>
+              )}
+              <div className="studio-card overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5">
             <div>
               <h2 className="font-display text-sm font-bold text-slate-900">
-                Live AfL Grid — {selectedClass} · L{activeLesson.lessonNumber}: {activeLesson.title}
+                Live AfL Grid — {formatClassDisplayName(selectedClass)} · L{activeLesson.lessonNumber}: {activeLesson.title}
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-500">
@@ -1679,6 +1779,7 @@ export function HeatmapTab({
             </table>
           </div>
         </div>
+      </div>
           )}
         </div>
       )}

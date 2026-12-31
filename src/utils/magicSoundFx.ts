@@ -839,6 +839,93 @@ class MagicSoundEngine {
     });
     this.vibrate([18, 28, 24, 28, 32]);
   }
+
+  /** Theme-matched tactile audio cues for the 3D Simulator Signal Flow switcher */
+  public playSignalFlowSfx(
+    style:
+      | 'auto'
+      | 'satellite'
+      | 'pneumatic'
+      | 'binary'
+      | 'underground'
+      | 'pcb'
+      | 'wireless'
+      | 'arc'
+  ): void {
+    switch (style) {
+      case 'satellite':
+        // High crisp orbital ping & gentle echo response
+        this.playGlassBell(NOTE.E6, 0.18, 0, 0.048, { overtoneRatio: 2.0, overtoneGain: 0.22 });
+        this.playGlassBell(NOTE.A6, 0.22, 0.09, 0.042, { overtoneRatio: 1.5, overtoneGain: 0.14 });
+        this.vibrate(10);
+        break;
+      case 'pneumatic':
+        // Smooth air-tube courier whoosh + soft arrival pop
+        this.playAirPulse(0.18, 0, 1300, 1.4, 0.045);
+        this.playGlassBell(NOTE.A5, 0.14, 0.12, 0.042);
+        this.vibrate(12);
+        break;
+      case 'binary':
+        // Crisp 0 / 1 / 0 / 1 crystalline digital blips
+        this.playGlassBell(NOTE.D5, 0.07, 0, 0.042);
+        this.playGlassBell(NOTE.A5, 0.07, 0.055, 0.044);
+        this.playGlassBell(NOTE.D5, 0.07, 0.11, 0.04);
+        this.playGlassBell(NOTE.D6, 0.1, 0.165, 0.048);
+        this.vibrate(8);
+        break;
+      case 'underground':
+        // Warm deep fibre-optic sub pulse rising smoothly
+        this.playSoftSub(146.83, 220, 0.24, 0, 0.075);
+        this.playHoloSwell(NOTE.D4, NOTE.Fs4, 0.22, 0.02, 0.036, {
+          filterStart: 420,
+          filterEnd: 1150,
+          q: 1.8,
+        });
+        this.vibrate(14);
+        break;
+      case 'pcb':
+        // Precision motherboard trace click-chime
+        this.playAirPulse(0.025, 0, 3200, 2.2, 0.022);
+        this.playGlassBell(NOTE.Fs5, 0.12, 0.015, 0.048, { overtoneRatio: 3.0, overtoneGain: 0.1 });
+        this.playGlassBell(NOTE.Cs6, 0.15, 0.06, 0.042);
+        this.vibrate(8);
+        break;
+      case 'wireless':
+        // Harmonic concentric sonar ripple
+        this.playHoloSwell(NOTE.A4, NOTE.E5, 0.22, 0, 0.038, {
+          filterStart: 900,
+          filterEnd: 2400,
+          q: 2.2,
+        });
+        this.playGlassBell(NOTE.B5, 0.2, 0.05, 0.038);
+        this.playGlassBell(NOTE.E6, 0.24, 0.11, 0.032);
+        this.vibrate(10);
+        break;
+      case 'arc':
+        // Bright energetic plasma-arc shimmer chord
+        this.playHoloSwell(NOTE.Fs4, NOTE.D5, 0.18, 0, 0.044, {
+          filterStart: 1000,
+          filterEnd: 3400,
+          q: 1.6,
+        });
+        this.playGlassBell(NOTE.A5, 0.16, 0.04, 0.048, { overtoneRatio: 2.5, overtoneGain: 0.15 });
+        this.vibrate(12);
+        break;
+      case 'auto':
+      default:
+        this.playHintShimmer();
+        break;
+    }
+  }
+
+  /** Joyful rising sparkle chime when a roaming companion celebrates with a pupil */
+  public playCompanionCheer(): void {
+    this.playAirPulse(0.04, 0, 2800, 1.6, 0.018);
+    [NOTE.D5, NOTE.Fs5, NOTE.A5, NOTE.D6].forEach((n, idx) => {
+      this.playGlassBell(n, 0.24, idx * 0.055, 0.056, { overtoneRatio: 2.0, overtoneGain: 0.18 });
+    });
+    this.vibrate([12, 18, 16]);
+  }
 }
 
 export const magicSoundFx = new MagicSoundEngine();

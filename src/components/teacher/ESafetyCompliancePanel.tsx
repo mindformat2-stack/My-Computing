@@ -57,10 +57,10 @@ export function ESafetyCompliancePanel() {
           </p>
           <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-strand-programming" />
-            KS2 E-Safety Pledge &amp; Computing Lab License Tracker
+            KS2 E-Safety Pledge &amp; Computing Lab Licence Tracker
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
-            Track which pupils have passed the annual 5-question KS2 E-Safety check and signed their digital Computing Lab License.
+            Track which pupils have passed the annual 5-question KS2 E-Safety check and signed their digital Computing Lab Licence.
           </p>
         </div>
 
@@ -99,7 +99,7 @@ export function ESafetyCompliancePanel() {
       {unlicensed.length === 0 ? (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-extrabold text-emerald-900 flex items-center gap-2">
           <Award className="h-4 w-4 text-strand-programming" />
-          100% of pupils in this view have earned their {ACADEMIC_YEAR} Computing Lab License!
+          100% of pupils in this view have earned their {ACADEMIC_YEAR} Computing Lab Licence!
         </div>
       ) : (
         <div className="rounded-xl border border-slate-200 bg-canvas p-3.5 space-y-2">

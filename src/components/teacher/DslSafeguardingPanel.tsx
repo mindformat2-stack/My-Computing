@@ -8,7 +8,7 @@ import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
  * Private Designated Safeguarding Lead (DSL) Alert Drawer / Audit Panel.
  * Surfaces all Tier 2 pastoral disclosures, Tier 1 unkind language redirects,
  * and PII redactions (email/phone/Qatar QID) across pupil messages, reflections,
- * Owlbert AI prompts, and submissions, with 1-click printable timestamped audit export.
+ * Study Coach AI prompts, and submissions, with 1-click printable timestamped audit export.
  */
 export function DslSafeguardingPanel() {
   const alerts = useAfLSelector((db) => db.settings.schedule.safeguardingAlerts ?? []);

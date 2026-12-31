@@ -760,9 +760,16 @@ export function TeacherNotificationsModal({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
           {tab === 'alerts' ? (
             teacherNotifications.length === 0 ? (
-              <div className="py-10 text-center space-y-1.5">
-                <Bell className="mx-auto h-6 w-6 text-slate-300" />
-                <p className="text-sm font-bold text-slate-700">No notifications yet</p>
+              <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-canvas/70 dark:bg-slate-800/50 px-5 py-8 text-center space-y-2">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-strand-systems-tint dark:bg-blue-950/60 text-strand-systems dark:text-blue-300">
+                  <Bell className="h-6 w-6" />
+                </div>
+                <p className="font-display text-sm font-extrabold text-ink-primary">
+                  All caught up — no notifications yet
+                </p>
+                <p className="text-xs text-ink-secondary">
+                  Silent Hand raises, pupil messages, and safeguarding alerts will appear here in real time.
+                </p>
               </div>
             ) : (
               <div className="space-y-2.5">

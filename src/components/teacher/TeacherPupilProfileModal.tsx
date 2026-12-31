@@ -2068,7 +2068,14 @@ export function TeacherPupilProfileModal({
                     Recent Commendations &amp; Behaviour Log
                   </div>
                   {studentBehaviourHistory.length === 0 ? (
-                    <p className="text-slate-500">No behaviour entries logged yet.</p>
+                    <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-canvas/70 dark:bg-slate-800/50 px-4 py-4 text-center space-y-1">
+                      <p className="text-xs font-extrabold text-ink-primary">
+                        No behaviour entries logged yet
+                      </p>
+                      <p className="text-xs text-ink-secondary">
+                        Commendations and lab reminders recorded for this pupil will appear here chronologically.
+                      </p>
+                    </div>
                   ) : (
                     <div className="space-y-2 max-h-[190px] overflow-y-auto">
                       {studentBehaviourHistory.slice(0, 6).map((b) => {
@@ -2105,7 +2112,14 @@ export function TeacherPupilProfileModal({
                     </span>
                   </div>
                   {unlockedBadges.length === 0 ? (
-                    <p className="text-slate-500">No badges earned yet.</p>
+                    <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-canvas/70 dark:bg-slate-800/50 px-4 py-4 text-center space-y-1">
+                      <p className="text-xs font-extrabold text-ink-primary">
+                        No badges earned yet
+                      </p>
+                      <p className="text-xs text-ink-secondary">
+                        Badges unlock automatically as this pupil completes lesson checks, quizzes, and Exceeding challenges.
+                      </p>
+                    </div>
                   ) : (
                     <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-slate-700">
                       {unlockedBadges.map((badge, i) => (
