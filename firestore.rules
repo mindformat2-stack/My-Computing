@@ -1047,7 +1047,7 @@ service cloud.firestore {
         && data.ownerUid == schoolId
         && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 160
         && data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 120
-        && data.teacherPin is string && (data.teacherPin == 'server-managed' || data.teacherPin.matches('^[0-9]{4,8}$'))
+        && data.teacherPin is string && data.teacherPin == 'server-managed'
         && (!('schedule' in data) || isValidSchedule(data.schedule))
         && (!('teacherProfile' in data) || isValidTeacherProfile(data.teacherProfile))
         && data.createdAt is timestamp
@@ -2297,37 +2297,48 @@ service cloud.firestore {
         allow delete: if isSchoolAdmin(schoolId) && isValidStudentCode(studentCode);
       }
 
-      // 20b. Staged Per-Pupil SEND/EAL Provision Passports (PDPPL / KCSIE dual-write ready)
+      // 20b. Per-Pupil SEND/EAL Provision Passports (KCSIE need-to-know class scoping)
       match /sendPassports/{studentCode} {
-        allow get: if isValidStudentCode(studentCode) && isActiveTeacherOrAdmin(schoolId);
+        allow get: if isValidStudentCode(studentCode) && (
+          isSchoolAdmin(schoolId)
+          || canAccessStudentByCode(schoolId, studentCode)
+        );
         allow list: if isSchoolAdmin(schoolId) && isSafeListLimit();
         allow create: if isValidStudentCode(studentCode)
-          && isActiveTeacherOrAdmin(schoolId)
-          && incoming().size() <= 12
+          && (
+            canAccessStudentByCode(schoolId, studentCode)
+            || ('className' in incoming() && canAccessClass(schoolId, incoming().className))
+          )
+          && incoming().size() <= 13
           && incoming().keys().hasAll(['studentCode', 'category', 'strategies', 'ownerUid', 'updatedAt'])
           && incoming().keys().hasOnly([
-            'studentCode', 'category', 'strategies', 'preferredPcRow',
+            'studentCode', 'className', 'category', 'strategies', 'preferredPcRow',
             'readingOverlay', 'keyAdjustmentNote', 'reviewedAt', 'updatedBy',
             'ownerUid', 'createdAt', 'updatedAt'
           ])
           && incoming().studentCode == studentCode
           && incoming().ownerUid == schoolId
+          && (!('className' in incoming()) || (incoming().className is string && incoming().className.size() <= 40))
           && incoming().category is string && incoming().category.size() >= 1 && incoming().category.size() <= 60
           && incoming().strategies is list && incoming().strategies.size() <= 20
           && (!('keyAdjustmentNote' in incoming()) || (incoming().keyAdjustmentNote is string && incoming().keyAdjustmentNote.size() <= 800))
           && (!('createdAt' in incoming()) || incoming().createdAt is timestamp)
           && incoming().updatedAt == request.time;
         allow update: if isValidStudentCode(studentCode)
-          && isActiveTeacherOrAdmin(schoolId)
+          && (
+            canAccessStudentByCode(schoolId, studentCode)
+            || ('className' in existing() && canAccessClass(schoolId, existing().className))
+          )
           && incoming().ownerUid == existing().ownerUid
           && incoming().studentCode == existing().studentCode
           && isCreatedAtImmutable()
-          && incoming().size() <= 12
+          && incoming().size() <= 13
           && incoming().keys().hasOnly([
-            'studentCode', 'category', 'strategies', 'preferredPcRow',
+            'studentCode', 'className', 'category', 'strategies', 'preferredPcRow',
             'readingOverlay', 'keyAdjustmentNote', 'reviewedAt', 'updatedBy',
             'ownerUid', 'createdAt', 'updatedAt'
           ])
+          && (!('className' in incoming()) || (incoming().className is string && incoming().className.size() <= 40))
           && incoming().category is string && incoming().category.size() >= 1 && incoming().category.size() <= 60
           && incoming().strategies is list && incoming().strategies.size() <= 20
           && (!('keyAdjustmentNote' in incoming()) || (incoming().keyAdjustmentNote is string && incoming().keyAdjustmentNote.size() <= 800))

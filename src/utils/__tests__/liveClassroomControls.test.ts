@@ -555,5 +555,45 @@ describe('6. Role-Scoped Global Quick-Search (Pupil Portal)', () => {
     const y6Hits = searchPupilPortalItems(index, 'Year 6');
     assert.equal(y6Hits.length, 0);
   });
-});
 
+  it('Wave 1-6 gap closure: MascotSpotlightStage, 15m wellness cooldown, RGB lab, server-only PINs, PDPPL consent, KCSIE SEND rules, and 15m auto-lock', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const read = (p: string) => fs.readFileSync(path.resolve(process.cwd(), p), 'utf8');
+
+    const { canClaimWellnessXp, WELLNESS_XP_COOLDOWN_MS } = await import('../physicalSafety');
+    assert.equal(WELLNESS_XP_COOLDOWN_MS, 15 * 60 * 1000);
+    const now = Date.parse('2027-01-01T12:00:00.000Z');
+    assert.equal(canClaimWellnessXp(null, now).eligible, true);
+    assert.equal(canClaimWellnessXp('2027-01-01T11:50:00.000Z', now).eligible, false);
+    assert.equal(canClaimWellnessXp('2027-01-01T11:44:00.000Z', now).eligible, true);
+
+    const mascotSrc = read('src/components/shared/MascotSpotlightStage.tsx');
+    assert.match(mascotSrc, /rounded-full/);
+    assert.match(mascotSrc, /resolveMascotPresetId/);
+
+    const mediaSimsSrc = read('src/components/shared/Ks2MediaAndCodingSimulators.tsx');
+    assert.match(mediaSimsSrc, /export function InteractiveBitmapRgbZoomerLab/);
+    assert.match(mediaSimsSrc, /Eyedropper/);
+    const boardSrc = read('src/components/shared/LessonVisualConceptBoard.tsx');
+    assert.match(boardSrc, /<InteractiveBitmapRgbZoomerLab \/>/);
+
+    const loginSrc = read('src/components/auth/LoginScreen.tsx');
+    assert.doesNotMatch(loginSrc, /'2468'|'7890'|'2361'/);
+    assert.match(loginSrc, /familyConsentChecked/);
+    assert.match(loginSrc, /saveGuardianPdpplConsentToStorage/);
+
+    const settingsSrc = read('src/components/teacher/TeacherSettingsModal.tsx');
+    assert.doesNotMatch(settingsSrc, /'2468'|'7890'/);
+    assert.match(settingsSrc, /server-managed/);
+
+    const tccSrc = read('src/components/teacher/TeacherCommandCentre.tsx');
+    const logsSrc = read('src/components/teacher/TeacherControlsAndLogsTab.tsx');
+    assert.match(logsSrc, /teacherAutoLockMinutes \?\? 15/);
+    assert.match(tccSrc, /db\.settings\.schedule\.teacherAutoLockMinutes === 10[\s\S]{0,60}: 15/);
+
+    const rules = read('firestore.rules');
+    assert.match(rules, /data\.teacherPin is string && data\.teacherPin == 'server-managed'/);
+    assert.match(rules, /match \/sendPassports\/\{studentCode\}[\s\S]{0,260}canAccessStudentByCode/);
+  });
+});

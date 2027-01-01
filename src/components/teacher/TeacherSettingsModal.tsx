@@ -41,9 +41,9 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
   const liveTeacherName = sanitiseTeacherProfile(db.settings.teacherProfile).displayName;
 
   const autoLockMinutes: 5 | 10 | 15 =
-    schedule.teacherAutoLockMinutes === 5 || schedule.teacherAutoLockMinutes === 15
+    schedule.teacherAutoLockMinutes === 5 || schedule.teacherAutoLockMinutes === 10
       ? schedule.teacherAutoLockMinutes
-      : 10;
+      : 15;
 
   const [activeSection, setActiveSection] = useState<SettingsSectionId>('account');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
@@ -53,13 +53,6 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
   const [showCurrentPin, setShowCurrentPin] = useState(false);
   const [showNewPin, setShowNewPin] = useState(false);
   const [pinSavedMsg, setPinSavedMsg] = useState<{ ok: boolean; text: string } | null>(null);
-
-  const [coverPinDraft, setCoverPinDraft] = useState(schedule.coverPin || '2468');
-  const [sltPinDraft, setSltPinDraft] = useState(schedule.sltPin || '7890');
-  const [showCoverPin, setShowCoverPin] = useState(false);
-  const [showSltPin, setShowSltPin] = useState(false);
-  const [rbacPinSaved, setRbacPinSaved] = useState(false);
-  const [rbacPinError, setRbacPinError] = useState<string | null>(null);
 
   const [confirmRollover, setConfirmRollover] = useState(false);
   const [rolloverConfirmText, setRolloverConfirmText] = useState('');
@@ -82,13 +75,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
     setNewPinDraft('');
     setShowCurrentPin(false);
     setShowNewPin(false);
-    setShowCoverPin(false);
-    setShowSltPin(false);
     setPinSavedMsg(null);
-    setCoverPinDraft(schedule.coverPin ?? '2468');
-    setSltPinDraft(schedule.sltPin ?? '7890');
-    setRbacPinSaved(false);
-    setRbacPinError(null);
     setConfirmRollover(false);
     setRolloverConfirmText('');
     setRolloverMsg(null);
@@ -97,7 +84,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
     setConfirmReset(false);
     setResetConfirmText('');
     setResetDoneMsg(null);
-  }, [open, schedule.coverPin, schedule.sltPin]);
+  }, [open]);
 
   const handleCopyCode = (code: string) => {
     void navigator.clipboard?.writeText(code).catch(() => null);
@@ -424,118 +411,21 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
             </div>
           </form>
 
-          {/* RBAC Staff Role PINs (Cover Teacher & SLT Observer) with Show/Hide Toggles */}
+          {/* RBAC Staff Role PINs — strictly server-managed */}
           <div className="border-t border-slate-200 dark:border-slate-700 pt-5 space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
               <ShieldCheck className="h-4 w-4 text-strand-programming" />
-              <span>Staff Role Access PINs (Cover Teacher &amp; SLT Observer)</span>
+              <span>Staff Role Access PINs (Server-Managed)</span>
             </div>
             <p className="text-xs leading-relaxed text-ink-secondary">
-              Cover Teachers get live teaching, Virtual Classroom, Heatmap &amp; Seating only. SLT
-              Observers get read-only Reports, Analytics &amp; Coverage Matrix.
+              Cover Teacher, SLT Observer, and Admin PINs are verified exclusively on the server and
+              are never stored in plaintext or pre-filled in browser settings. Cover Teachers access
+              live teaching, Virtual Classroom, Heatmap &amp; Seating only; SLT Observers get
+              read-only Reports, Analytics &amp; Coverage Matrix.
             </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="settings-cover-pin"
-                  className="block text-xs font-bold text-ink-secondary mb-1"
-                >
-                  Cover Teacher PIN (4–6 digits)
-                </label>
-                <div className="relative">
-                  <input
-                    id="settings-cover-pin"
-                    type={showCoverPin ? 'text' : 'password'}
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={coverPinDraft}
-                    onChange={(e) => {
-                      setCoverPinDraft(e.target.value.replace(/\D/g, ''));
-                      setRbacPinSaved(false);
-                    }}
-                    className="studio-input w-full pr-10 font-mono text-sm font-bold tracking-[0.2em]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowCoverPin((prev) => !prev)}
-                    aria-label={showCoverPin ? 'Hide Cover PIN' : 'Show Cover PIN'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-ink-primary"
-                  >
-                    {showCoverPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-              <div>
-                <label
-                  htmlFor="settings-slt-pin"
-                  className="block text-xs font-bold text-ink-secondary mb-1"
-                >
-                  SLT Observer PIN (4–6 digits)
-                </label>
-                <div className="relative">
-                  <input
-                    id="settings-slt-pin"
-                    type={showSltPin ? 'text' : 'password'}
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={sltPinDraft}
-                    onChange={(e) => {
-                      setSltPinDraft(e.target.value.replace(/\D/g, ''));
-                      setRbacPinSaved(false);
-                    }}
-                    className="studio-input w-full pr-10 font-mono text-sm font-bold tracking-[0.2em]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowSltPin((prev) => !prev)}
-                    aria-label={showSltPin ? 'Hide SLT PIN' : 'Show SLT PIN'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-ink-primary"
-                  >
-                    {showSltPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setRbacPinError(null);
-                  setRbacPinSaved(false);
-                  if (coverPinDraft.length < 4 || sltPinDraft.length < 4) {
-                    setRbacPinError('Both Cover Teacher and SLT Observer PINs must be 4–6 digits.');
-                    return;
-                  }
-                  const effectiveAdminPin =
-                    teacherPin && teacherPin !== 'server-managed' ? teacherPin : null;
-                  if (
-                    coverPinDraft === sltPinDraft ||
-                    (effectiveAdminPin &&
-                      (coverPinDraft === effectiveAdminPin || sltPinDraft === effectiveAdminPin))
-                  ) {
-                    setRbacPinError('Admin, Cover, and SLT PINs must all be different.');
-                    return;
-                  }
-                  dataService.updateScheduleSettings({
-                    coverPin: coverPinDraft,
-                    sltPin: sltPinDraft,
-                  });
-                  setRbacPinSaved(true);
-                }}
-                className="studio-btn-secondary text-xs px-3.5 py-1.5"
-              >
-                Save Role PINs
-              </button>
-              {rbacPinSaved && (
-                <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                  Role PINs updated!
-                </span>
-              )}
-              {rbacPinError && (
-                <span className="text-xs font-bold text-strand-media-deep" role="alert">
-                  {rbacPinError}
-                </span>
-              )}
+            <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-2 text-xs font-bold text-emerald-900 dark:text-emerald-200">
+              <ShieldCheck className="h-4 w-4 shrink-0" />
+              <span>PIN Policy: server-managed ({teacherPin === 'server-managed' ? 'active' : 'enforced on sign-in'})</span>
             </div>
           </div>
         </div>

@@ -609,9 +609,9 @@ export function TeacherCommandCentre({
   const classroomTimer = useClassroomTimer(5);
   const autoLockMinutes: 5 | 10 | 15 =
     db.settings.schedule.teacherAutoLockMinutes === 5 ||
-    db.settings.schedule.teacherAutoLockMinutes === 15
+    db.settings.schedule.teacherAutoLockMinutes === 10
       ? db.settings.schedule.teacherAutoLockMinutes
-      : 10;
+      : 15;
 
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
@@ -729,7 +729,6 @@ export function TeacherCommandCentre({
   const unreadStudentMessagesCount = useUnreadTeacherInboxCount();
   const unreadTeacherNotifsCount = useUnreadTeacherNoticesCount();
 
-  const allowBirdTrading = dataService.getEffectiveControlsForClass().allowBirdTrading;
   const activeForcedLessonsCount =
     Object.keys(db.settings.schedule.forcedLessonsByClass ?? {}).length +
     Object.keys(db.settings.schedule.forcedLessonsByYear ?? {}).length;

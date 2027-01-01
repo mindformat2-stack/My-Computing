@@ -631,7 +631,6 @@ export function BugBusterDefenseGame({
         dataService.recordGamifiedCorrectAnswer(student.code, {
           bonusCoins: coinsThisTick,
           bonusGems: killedThisTick >= 2 ? 1 : 0,
-          crackEgg: false,
         });
       }
 
@@ -761,7 +760,6 @@ export function BugBusterDefenseGame({
       dataService.recordGamifiedCorrectAnswer(student.code, {
         bonusCoins: 15,
         bonusGems: 1,
-        crackEgg: true,
         questionId: activeQ.id,
         difficulty: activeQ.difficulty,
       });

@@ -19,6 +19,12 @@ import {
   setStoredPupilSessionToken,
 } from '../../utils/pupilSessionGuard';
 import {
+  createGuardianPdpplConsentRecord,
+  hasValidGuardianPdpplConsent,
+  readGuardianPdpplConsentFromStorage,
+  saveGuardianPdpplConsentToStorage,
+} from '../../utils/pdpplConsent';
+import {
   resolveStudentFromFamilyCode,
   verifyParentPortalAccess,
 } from '../../utils/schoolIntelligenceEngine';
@@ -67,6 +73,7 @@ export function LoginScreen({
   const [showPrivacyNotice, setShowPrivacyNotice] = useState(false);
   const [loginLang, setLoginLang] = useState<'en' | 'ar'>('en');
   const [familyError, setFamilyError] = useState<string | null>(null);
+  const [familyConsentChecked, setFamilyConsentChecked] = useState(false);
   const [verifyingPupil, setVerifyingPupil] = useState(false);
   const [verifyingFamily, setVerifyingFamily] = useState(false);
   const [staffAuthTab, setStaffAuthTab] = useState<'email' | 'pin'>('email');
@@ -171,6 +178,30 @@ export function LoginScreen({
       );
       return;
     }
+    const existingConsent =
+      typeof window !== 'undefined'
+        ? readGuardianPdpplConsentFromStorage(window.localStorage, matched.code)
+        : null;
+    if (!hasValidGuardianPdpplConsent(existingConsent)) {
+      if (!familyConsentChecked) {
+        setFamilyError(
+          loginLang === 'ar'
+            ? 'يرجى تأكيد الموافقة على إشعار خصوصية بيانات الطلبة (قانون حماية البيانات القطري) قبل الدخول للمرة الأولى.'
+            : 'Please tick the Qatar PDPPL Privacy & Data Consent box to continue on first sign-in.'
+        );
+        return;
+      }
+      if (typeof window !== 'undefined') {
+        saveGuardianPdpplConsentToStorage(
+          window.localStorage,
+          createGuardianPdpplConsentRecord({
+            studentCode: matched.code,
+            familyCode: cleaned,
+            lang: loginLang,
+          })
+        );
+      }
+    }
     setFamilyError(null);
     setShowFamilyModal(false);
     onParentLogin?.(matched);
@@ -187,26 +218,18 @@ export function LoginScreen({
       setUnlockPinStatus('Enter Teacher or Cover PIN.');
       return;
     }
-    const snap = dataService.getSnapshot();
-    const localAdminPin =
-      snap.settings.teacherPin && snap.settings.teacherPin !== 'server-managed'
-        ? snap.settings.teacherPin
-        : '2361';
-    const validLocal =
-      trimmed === localAdminPin ||
-      trimmed === (snap.settings.schedule.coverPin || '2468') ||
-      trimmed === (snap.settings.schedule.sltPin || '7890') ||
-      (snap.settings.schedule.staffAccounts ?? []).some(
-        (s) => s.active && s.quickPin && s.quickPin.trim() === trimmed
-      );
     const deviceId = getOrCreateDeviceId();
     const serverRes = await apiClient
       .unlockPupilDevice({ deviceId, code: deviceBlockInfo?.attemptedCode, pin: trimmed })
       .catch(() => null);
 
-    // Only allow offline local PIN fallback if server was genuinely unreachable (serverRes === null).
-    // Never bypass explicit server 401/429 rejections or lockouts.
-    const unlocked = serverRes ? serverRes.ok : validLocal;
+    if (!serverRes) {
+      setUnlockPinStatus(
+        'Unable to reach the verification server. Please check your connection and try again.'
+      );
+      return;
+    }
+    const unlocked = Boolean(serverRes.ok);
 
     if (unlocked) {
       clearDeviceLockByTeacher();
@@ -494,20 +517,6 @@ export function LoginScreen({
     }
 
     const snap = dataService.getSnapshot();
-    const staffByQuickPin = (snap.settings.schedule.staffAccounts ?? []).find(
-      (s) => s.active && s.quickPin && s.quickPin.trim() === trimmedPin
-    );
-
-    const localAdminPin =
-      snap.settings.teacherPin && snap.settings.teacherPin !== 'server-managed'
-        ? snap.settings.teacherPin
-        : '2361';
-    const expectedPin =
-      selectedRole === 'admin' || selectedRole === 'super_admin'
-        ? localAdminPin
-        : selectedRole === 'cover'
-          ? snap.settings.schedule.coverPin || '2468'
-          : snap.settings.schedule.sltPin || '7890';
 
     setVerifyingPin(true);
     let serverReached = false;
@@ -549,31 +558,15 @@ export function LoginScreen({
       setPinError(result.error || 'Incorrect Teacher PIN. Please try again.');
       return;
     } catch {
-      // Genuine network failure / offline mode — allow local cache fallback below
       serverReached = false;
     } finally {
       setVerifyingPin(false);
     }
 
-    if (serverReached) return;
-
-    if (staffByQuickPin) {
-      setPinError(null);
-      setPinInput('');
-      setShowPin(false);
-      setShowTeacherModal(false);
-      onTeacherLogin(staffByQuickPin.role, staffByQuickPin);
-      return;
-    }
-
-    if (trimmedPin === expectedPin) {
-      setPinError(null);
-      setPinInput('');
-      setShowPin(false);
-      setShowTeacherModal(false);
-      onTeacherLogin(selectedRole === 'admin' ? 'super_admin' : selectedRole);
-    } else {
-      setPinError('Incorrect Teacher PIN. Please try again.');
+    if (!serverReached) {
+      setPinError(
+        'Unable to reach the verification server. Please check your connection and try again.'
+      );
     }
   };
 
@@ -1882,6 +1875,22 @@ export function LoginScreen({
               className="mt-1.5 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-canvas dark:bg-slate-900 px-4 py-2.5 text-center text-sm font-semibold text-ink-primary focus:border-strand-programming focus:bg-white dark:focus:bg-slate-900 focus:outline-none"
             />
           </div>
+          <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas/70 dark:bg-slate-900/70 p-3 text-xs text-ink-secondary cursor-pointer">
+            <input
+              type="checkbox"
+              checked={familyConsentChecked}
+              onChange={(e) => {
+                setFamilyConsentChecked(e.target.checked);
+                if (familyError) setFamilyError(null);
+              }}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-700"
+            />
+            <span className="leading-relaxed">
+              {loginLang === 'ar'
+                ? 'أقرّ باطلاعي وموافقتي على إشعار خصوصية بيانات الطلبة وفق قانون حماية البيانات الشخصية القطري (رقم 13 لسنة 2016) للدخول الأول.'
+                : 'I acknowledge the Qatar PDPPL (Law No. 13 of 2016) Child Data Privacy Notice for first-time Family Portal access.'}
+            </span>
+          </label>
           {familyError && (
             <div
               role="alert"

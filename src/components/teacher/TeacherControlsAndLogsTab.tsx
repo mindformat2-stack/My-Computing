@@ -795,7 +795,7 @@ export function TeacherControlsAndLogsTab({
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
                   <PrismSelect
-                    value={db.settings.schedule.teacherAutoLockMinutes ?? 10}
+                    value={db.settings.schedule.teacherAutoLockMinutes ?? 15}
                     onChange={(e) => {
                       const mins = Number(e.target.value) as 5 | 10 | 15;
                       dataService.updateScheduleSettings({ teacherAutoLockMinutes: mins });

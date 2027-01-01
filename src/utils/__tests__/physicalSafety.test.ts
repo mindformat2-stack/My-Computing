@@ -92,7 +92,7 @@ test('all 4 display modes, mute guard, reduced motion, SSE sync, and A4 poster a
   assert.match(server, /stretch-break/);
 
   const pupil = readSrc('src/components/pupil/PupilPortal.tsx');
-  assert.match(pupil, /<WellnessBreakCard/);
+  assert.match(pupil, /<(?:ErgonomicsWellnessModal|WellnessBreakCard)/);
   assert.match(pupil, /onStartWellnessBreak=/);
   assert.match(pupil, /activePushedFocusSignal\?\.mode === 'stretch-break'/);
 

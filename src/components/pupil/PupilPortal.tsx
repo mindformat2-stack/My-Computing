@@ -103,7 +103,7 @@ import { ProfileAvatar } from '../shared/ProfileAvatar';
 import { HouseStyleIcon, SchoolBrandMark } from '../shared/SchoolBrandMark';
 import { SpeechButton } from '../shared/SpeechButton';
 import { TopicPlaceholderScene } from '../shared/TopicPlaceholderScene';
-import { WellnessBreakCard } from '../shared/WellnessBreakCard';
+import { ErgonomicsWellnessModal } from './ErgonomicsWellnessModal';
 import {
   PHYSICAL_SAFETY_TIPS,
   WELLNESS_BONUS_XP,
@@ -1304,17 +1304,23 @@ export function PupilPortal({
   }, []);
 
   const handleCompleteWellnessBreak = useCallback(
-    (_tip: PhysicalSafetyTip) => {
+    (_tip: PhysicalSafetyTip, xpEligible = true) => {
       recordWellnessBreakComplete(liveStudent.code);
-      dataService.recordGamifiedCorrectAnswer(liveStudent.code, {
-        bonusCoins: WELLNESS_BONUS_XP,
-        crackEgg: false,
-        label: 'Healthy Coder Bonus',
-      });
-      dispatchCompanionCheer({
-        kind: 'xp',
-        message: `Healthy Coder Bonus! +${WELLNESS_BONUS_XP} XP for taking a screen break!`,
-      });
+      if (xpEligible) {
+        dataService.recordGamifiedCorrectAnswer(liveStudent.code, {
+          bonusCoins: WELLNESS_BONUS_XP,
+          label: 'Healthy Coder Bonus',
+        });
+        dispatchCompanionCheer({
+          kind: 'xp',
+          message: `Healthy Coder Bonus! +${WELLNESS_BONUS_XP} XP for taking a screen break!`,
+        });
+      } else {
+        dispatchCompanionCheer({
+          kind: 'green',
+          message: 'Brilliant posture & eye break! Keep those healthy habits going.',
+        });
+      }
       if (activeLesson?.id) {
         recordPupilAutoSaveEvent({
           studentCode: liveStudent.code,
@@ -4942,9 +4948,10 @@ export function PupilPortal({
         }}
       />
 
-      <WellnessBreakCard
+      <ErgonomicsWellnessModal
         open={wellnessOpen}
         tip={activeWellnessTip}
+        studentCode={liveStudent.code}
         teacherTriggered={wellnessTeacherTriggered}
         reducedMotion={Boolean(accessibilityPrefs.reducedMotion)}
         onComplete={handleCompleteWellnessBreak}

@@ -33,6 +33,21 @@ export const WELLNESS_SESSION_INTERVAL_MS = 20 * 60 * 1000; // 20 minutes
 export const WELLNESS_SNOOZE_MS = 2 * 60 * 1000; // 2 minutes
 export const WELLNESS_BREAK_SECONDS = 20;
 export const WELLNESS_BONUS_XP = 5;
+export const WELLNESS_XP_COOLDOWN_MS = 15 * 60 * 1000; // 15 minutes
+
+export function canClaimWellnessXp(
+  lastCompletedAtIso?: string | null,
+  nowMs = Date.now()
+): { eligible: boolean; remainingMs: number } {
+  if (!lastCompletedAtIso) return { eligible: true, remainingMs: 0 };
+  const lastMs = Date.parse(lastCompletedAtIso);
+  if (!Number.isFinite(lastMs)) return { eligible: true, remainingMs: 0 };
+  const elapsed = nowMs - lastMs;
+  if (elapsed >= WELLNESS_XP_COOLDOWN_MS) {
+    return { eligible: true, remainingMs: 0 };
+  }
+  return { eligible: false, remainingMs: Math.max(0, WELLNESS_XP_COOLDOWN_MS - elapsed) };
+}
 
 export const SAFETY_MASCOT_NAMES: Record<SafetyMascotId, string> = {
   bitbot: 'BitBot',

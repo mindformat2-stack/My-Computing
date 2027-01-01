@@ -191,7 +191,6 @@ export function MiniGameEngine({
         activityKey: cleanScore >= 80 ? `minigame_mastery_${lesson.id}` : `minigame_pass_${lesson.id}`,
         bonusCoins: cleanScore >= 80 ? 25 : 15,
         bonusGems: cleanScore >= 90 ? 2 : 0,
-        crackEgg: true,
       });
       magicSoundFx.playVictoryFanfare();
       dispatchCompanionCheer({
@@ -275,7 +274,6 @@ export function MiniGameEngine({
           activityKey: `boss_${lesson.id}`,
           bonusCoins: 20,
           bonusGems: 3,
-          crackEgg: true,
         });
       }
     }

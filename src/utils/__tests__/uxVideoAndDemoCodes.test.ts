@@ -375,7 +375,8 @@ describe('Mobile Heatmap Cards, S301-S601 Demo Auth, Continuous Video Audio & In
 
     assert.ok(settingsSrc.includes('aria-label="Settings sections"'));
     assert.ok(settingsSrc.includes("id: 'demo-codes'"));
-    assert.ok(settingsSrc.includes('showCoverPin') && settingsSrc.includes('showSltPin'));
+    assert.ok(settingsSrc.includes('Server-Managed') && settingsSrc.includes('server-managed'));
+    assert.ok(!settingsSrc.includes("'2468'") && !settingsSrc.includes("'7890'"));
     assert.ok(settingsSrc.includes('sanitiseTeacherProfile'));
     assert.ok(
       settingsSrc.includes('aria-pressed={autoLockMinutes === mins}'),

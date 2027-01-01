@@ -1176,3 +1176,357 @@ export function InteractiveVariablesGameLab() {
     </div>
   );
 }
+
+/* ============================================================================
+ * 10. RGB BITMAP & PIXEL ZOOMER LAB (8×8 / 16×16, HEX, BINARY, EYEDROPPER)
+ * ============================================================================ */
+function rgbToHex(r: number, g: number, b: number): string {
+  const toH = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  return `#${toH(r)}${toH(g)}${toH(b)}`.toUpperCase();
+}
+
+function hexToRgb(hex: string): { r: number; g: number; b: number } {
+  const clean = hex.replace('#', '');
+  const full = clean.length === 6 ? clean : '1E3A8A';
+  return {
+    r: parseInt(full.slice(0, 2), 16) || 0,
+    g: parseInt(full.slice(2, 4), 16) || 0,
+    b: parseInt(full.slice(4, 6), 16) || 0,
+  };
+}
+
+function to8BitBinary(val: number): string {
+  return Math.max(0, Math.min(255, Math.round(val))).toString(2).padStart(8, '0');
+}
+
+function buildStarterGrid(size: 8 | 16, pattern: 'crest' | 'heart' | 'blank'): string[] {
+  const cells = new Array<string>(size * size).fill('#0F172A');
+  if (pattern === 'blank') return cells;
+  const setPx = (x: number, y: number, colour: string) => {
+    if (x >= 0 && x < size && y >= 0 && y < size) {
+      cells[y * size + x] = colour;
+    }
+  };
+  if (pattern === 'crest') {
+    for (let y = 1; y < size - 1; y++) {
+      for (let x = 1; x < size - 1; x++) {
+        const edge = x === 1 || x === size - 2 || y === 1 || y === size - 2;
+        if (edge) {
+          setPx(x, y, '#F59E0B');
+        } else if (x < size / 2 && y < size / 2) {
+          setPx(x, y, '#1E3A8A');
+        } else if (x >= size / 2 && y < size / 2) {
+          setPx(x, y, '#E04E32');
+        } else if (x < size / 2 && y >= size / 2) {
+          setPx(x, y, '#0F8B6D');
+        } else {
+          setPx(x, y, '#2554D4');
+        }
+      }
+    }
+    return cells;
+  }
+  // Heart pattern scaled nicely for 8x8 or 16x16
+  const heart8 = [
+    '01100110',
+    '11111111',
+    '11111111',
+    '11111111',
+    '01111110',
+    '00111100',
+    '00011000',
+    '00000000',
+  ];
+  const scale = size === 16 ? 2 : 1;
+  for (let ry = 0; ry < 8; ry++) {
+    for (let rx = 0; rx < 8; rx++) {
+      if (heart8[ry][rx] === '1') {
+        for (let dy = 0; dy < scale; dy++) {
+          for (let dx = 0; dx < scale; dx++) {
+            setPx(rx * scale + dx, ry * scale + dy, '#E04E32');
+          }
+        }
+      }
+    }
+  }
+  return cells;
+}
+
+export function InteractiveBitmapRgbZoomerLab() {
+  const [gridSize, setGridSize] = useState<8 | 16>(8);
+  const [pixels, setPixels] = useState<string[]>(() => buildStarterGrid(8, 'crest'));
+  const [red, setRed] = useState(245);
+  const [green, setGreen] = useState(158);
+  const [blue, setBlue] = useState(11);
+  const [tool, setTool] = useState<'paint' | 'eyedropper'>('paint');
+  const [zoomCompare, setZoomCompare] = useState(true);
+  const [activeCoord, setActiveCoord] = useState<{ x: number; y: number }>({ x: 1, y: 1 });
+
+  const selectedHex = rgbToHex(red, green, blue);
+
+  const handleResize = (nextSize: 8 | 16) => {
+    setGridSize(nextSize);
+    setPixels(buildStarterGrid(nextSize, 'crest'));
+    setActiveCoord({ x: 1, y: 1 });
+    magicSoundFx.playToggle(true);
+  };
+
+  const handlePixelClick = (idx: number) => {
+    const x = idx % gridSize;
+    const y = Math.floor(idx / gridSize);
+    setActiveCoord({ x, y });
+    if (tool === 'eyedropper') {
+      const picked = hexToRgb(pixels[idx] || '#0F172A');
+      setRed(picked.r);
+      setGreen(picked.g);
+      setBlue(picked.b);
+      magicSoundFx.playToggle(true);
+      return;
+    }
+    setPixels((prev) => {
+      const next = [...prev];
+      next[idx] = selectedHex;
+      return next;
+    });
+    magicSoundFx.playToggle(true);
+  };
+
+  const activePixelHex = pixels[activeCoord.y * gridSize + activeCoord.x] || selectedHex;
+  const activeRgb = hexToRgb(activePixelHex);
+
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-amber-400/40 bg-slate-950 p-4 text-white shadow-xl space-y-4">
+      <img
+        src="/assets/cinema-sims/sim_cinema_media_pixels_1798841884017.jpg"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
+      />
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+            Real-World Optical Lab · Bitmap &amp; RGB Zoomer
+          </p>
+          <p className="text-xs text-slate-200">
+            Mix Red, Green, and Blue light (0–255), paint pixels, sample with the eyedropper, and compare resolution zoom.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => handleResize(8)}
+            className={`min-h-[48px] rounded-xl border-b-4 px-3.5 text-xs font-extrabold transition active:translate-y-[1px] ${
+              gridSize === 8
+                ? 'border-amber-700 bg-amber-400 text-slate-950'
+                : 'border-slate-700 bg-slate-900/90 text-slate-100'
+            }`}
+          >
+            8×8 (64 px)
+          </button>
+          <button
+            type="button"
+            onClick={() => handleResize(16)}
+            className={`min-h-[48px] rounded-xl border-b-4 px-3.5 text-xs font-extrabold transition active:translate-y-[1px] ${
+              gridSize === 16
+                ? 'border-amber-700 bg-amber-400 text-slate-950'
+                : 'border-slate-700 bg-slate-900/90 text-slate-100'
+            }`}
+          >
+            16×16 (256 px)
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoomCompare((z) => !z)}
+            className={`min-h-[48px] rounded-xl border-b-4 px-3.5 text-xs font-extrabold transition active:translate-y-[1px] ${
+              zoomCompare
+                ? 'border-blue-950 bg-blue-700 text-white'
+                : 'border-slate-700 bg-slate-900/90 text-slate-100'
+            }`}
+          >
+            {zoomCompare ? 'Zoom Compare: On' : 'Zoom Compare: Off'}
+          </button>
+        </div>
+      </div>
+
+      <div className="relative z-10 grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+        {/* Zoomable Pixel Canvas */}
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/15 bg-slate-900/80 p-4 backdrop-blur-md">
+          <div
+            className="grid w-full max-w-[320px] aspect-square overflow-hidden rounded-xl border-2 border-amber-400/50 bg-slate-950 shadow-inner"
+            style={{
+              gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
+              gap: gridSize === 8 ? '2px' : '1px',
+            }}
+            role="grid"
+            aria-label={`${gridSize} by ${gridSize} interactive pixel grid`}
+          >
+            {pixels.map((hex, idx) => {
+              const isFocused = idx === activeCoord.y * gridSize + activeCoord.x;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => handlePixelClick(idx)}
+                  aria-label={`Pixel ${idx % gridSize + 1}, ${Math.floor(idx / gridSize) + 1} colour ${hex}`}
+                  className={`h-full w-full transition hover:brightness-110 ${
+                    isFocused ? 'ring-2 ring-inset ring-amber-300' : ''
+                  }`}
+                  style={{ backgroundColor: hex }}
+                />
+              );
+            })}
+          </div>
+          {zoomCompare && (
+            <div className="flex flex-wrap items-center justify-center gap-4 rounded-xl border border-white/10 bg-slate-950/80 px-4 py-2.5 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-slate-300">True Size (1×):</span>
+                <div
+                  className="grid h-8 w-8 overflow-hidden rounded border border-white/30"
+                  style={{ gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))` }}
+                >
+                  {pixels.map((hex, idx) => (
+                    <span key={idx} style={{ backgroundColor: hex }} />
+                  ))}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-slate-300">4× Zoom:</span>
+                <div
+                  className="grid h-14 w-14 overflow-hidden rounded border border-amber-400/50"
+                  style={{ gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))` }}
+                >
+                  {pixels.map((hex, idx) => (
+                    <span key={idx} style={{ backgroundColor: hex }} />
+                  ))}
+                </div>
+              </div>
+              <span className="font-mono text-amber-300">
+                {gridSize * gridSize} px · {gridSize * gridSize * 3} bytes RGB
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* RGB Controls, Hex/Binary & Tools */}
+        <div className="flex flex-col gap-3 rounded-2xl border border-white/15 bg-slate-900/85 p-4 backdrop-blur-md">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setTool('paint')}
+              className={`min-h-[48px] rounded-xl border-b-4 px-3 text-xs font-extrabold transition active:translate-y-[1px] ${
+                tool === 'paint'
+                  ? 'border-emerald-800 bg-emerald-600 text-white'
+                  : 'border-slate-700 bg-slate-800 text-slate-200'
+              }`}
+            >
+              Paint Brush
+            </button>
+            <button
+              type="button"
+              onClick={() => setTool('eyedropper')}
+              className={`min-h-[48px] rounded-xl border-b-4 px-3 text-xs font-extrabold transition active:translate-y-[1px] ${
+                tool === 'eyedropper'
+                  ? 'border-amber-700 bg-amber-400 text-slate-950'
+                  : 'border-slate-700 bg-slate-800 text-slate-200'
+              }`}
+            >
+              Eyedropper
+            </button>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-slate-950/80 p-3">
+            <span
+              className="h-11 w-11 shrink-0 rounded-xl border-2 border-white/40 shadow-inner"
+              style={{ backgroundColor: selectedHex }}
+              aria-label={`Selected colour ${selectedHex}`}
+            />
+            <div className="min-w-0 font-mono text-xs">
+              <p className="font-extrabold text-amber-300">{selectedHex}</p>
+              <p className="text-slate-300">
+                RGB({red}, {green}, {blue})
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 text-xs">
+            <label className="block">
+              <span className="flex justify-between font-bold text-red-300">
+                <span>Red (R)</span>
+                <span className="font-mono">{red} · {to8BitBinary(red)}</span>
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={255}
+                value={red}
+                onChange={(e) => setRed(Number(e.target.value))}
+                className="mt-1 w-full accent-red-500"
+              />
+            </label>
+            <label className="block">
+              <span className="flex justify-between font-bold text-emerald-300">
+                <span>Green (G)</span>
+                <span className="font-mono">{green} · {to8BitBinary(green)}</span>
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={255}
+                value={green}
+                onChange={(e) => setGreen(Number(e.target.value))}
+                className="mt-1 w-full accent-emerald-500"
+              />
+            </label>
+            <label className="block">
+              <span className="flex justify-between font-bold text-blue-300">
+                <span>Blue (B)</span>
+                <span className="font-mono">{blue} · {to8BitBinary(blue)}</span>
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={255}
+                value={blue}
+                onChange={(e) => setBlue(Number(e.target.value))}
+                className="mt-1 w-full accent-blue-500"
+              />
+            </label>
+          </div>
+
+          <div className="rounded-xl border border-white/10 bg-slate-950/80 p-2.5 font-mono text-xs text-slate-200">
+            <p className="font-bold text-amber-300">
+              Active Pixel ({activeCoord.x + 1}, {activeCoord.y + 1}): {activePixelHex}
+            </p>
+            <p className="mt-1 text-slate-300">
+              {to8BitBinary(activeRgb.r)} {to8BitBinary(activeRgb.g)} {to8BitBinary(activeRgb.b)}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => setPixels(buildStarterGrid(gridSize, 'crest'))}
+              className="min-h-[48px] rounded-xl border border-slate-600 bg-slate-800 px-2 text-xs font-bold text-white hover:bg-slate-700"
+            >
+              Crest
+            </button>
+            <button
+              type="button"
+              onClick={() => setPixels(buildStarterGrid(gridSize, 'heart'))}
+              className="min-h-[48px] rounded-xl border border-slate-600 bg-slate-800 px-2 text-xs font-bold text-white hover:bg-slate-700"
+            >
+              Heart
+            </button>
+            <button
+              type="button"
+              onClick={() => setPixels(buildStarterGrid(gridSize, 'blank'))}
+              className="min-h-[48px] rounded-xl border border-slate-600 bg-slate-800 px-2 text-xs font-bold text-white hover:bg-slate-700"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

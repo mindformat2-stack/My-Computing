@@ -137,18 +137,19 @@ export function SereneAuroraBackground({
         />
       </svg>
 
-      {/* Layer 3: Subtle Micro Drafting Grid Texture (Classic mode) */}
+      {/* Layer 3: Subtle Holographic Circuit-Grid Texture (reduced-motion safe) */}
       {!hideGrid && (
         <div
-          className="absolute inset-0 opacity-[0.42]"
+          className={`absolute inset-0 ${isDark ? 'opacity-[0.55]' : 'opacity-[0.42]'}`}
           style={{
-            backgroundImage:
-              'linear-gradient(to right, rgba(37,84,212,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(37,84,212,0.035) 1px, transparent 1px)',
+            backgroundImage: isDark
+              ? 'linear-gradient(to right, rgba(30,58,138,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(30,58,138,0.22) 1px, transparent 1px), radial-gradient(circle at 21px 21px, rgba(245,158,11,0.24) 1px, transparent 1.6px)'
+              : 'linear-gradient(to right, rgba(30,58,138,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(30,58,138,0.05) 1px, transparent 1px), radial-gradient(circle at 21px 21px, rgba(245,158,11,0.16) 1px, transparent 1.5px)',
             backgroundSize: '42px 42px',
             maskImage:
-              'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.25) 75%, transparent 100%)',
+              'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.26) 75%, transparent 100%)',
             WebkitMaskImage:
-              'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.25) 75%, transparent 100%)',
+              'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.26) 75%, transparent 100%)',
           }}
         />
       )}

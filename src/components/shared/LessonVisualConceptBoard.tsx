@@ -55,6 +55,7 @@ import {
   InteractiveDesktopPublishingLab,
   InteractiveEventsMazeLab,
   InteractiveLoopGameLab,
+  InteractiveBitmapRgbZoomerLab,
   InteractivePhotoEditorLab,
   InteractiveScratchMusicLab,
   InteractiveSelectionQuizLab,
@@ -1310,7 +1311,12 @@ function InteractiveMediaLab({
   }
 
   if (simulatorId === 'media-photo-editor') {
-    return <InteractivePhotoEditorLab />;
+    return (
+      <div className="space-y-5">
+        <InteractivePhotoEditorLab />
+        <InteractiveBitmapRgbZoomerLab />
+      </div>
+    );
   }
 
   if (simulatorId === 'media-vector-canvas') {

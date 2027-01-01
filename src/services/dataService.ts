@@ -241,7 +241,7 @@ export const DEFAULT_TEACHER_CONTROLS: Omit<TeacherPlatformControls, 'classOverr
   allowGames: true,
   requireLessonBeforeGames: true,
   allowMagicalEgg: true,
-  allowBirdTrading: true,
+  allowBirdTrading: false,
   allowMarketShop: true,
   allowStudentMessages: true,
   allowPrintingCertificates: true,
@@ -11308,6 +11308,29 @@ class AfLDataService {
       },
     });
     this.syncExtendedScheduleDoc('sendPassports', nextMap);
+    const uid = this.schoolUid();
+    if (this.isCloudActive() && uid) {
+      const targetStudent = nextStudents.find((s) => s.code === passport.studentCode);
+      const docPayload = {
+        studentCode: passport.studentCode,
+        ...(targetStudent?.className ? { className: targetStudent.className } : {}),
+        category: passport.category.slice(0, 60),
+        strategies: (passport.strategies ?? []).slice(0, 20),
+        ...(passport.preferredPcRow ? { preferredPcRow: passport.preferredPcRow } : {}),
+        ...(passport.readingOverlay ? { readingOverlay: passport.readingOverlay } : {}),
+        keyAdjustmentNote: passport.keyAdjustmentNote.trim().slice(0, 800),
+        reviewedAt: passport.reviewedAt || new Date().toISOString(),
+        updatedBy: passport.updatedBy || 'Computing Specialist',
+        ownerUid: uid,
+        updatedAt: serverTimestamp(),
+        ...(!existing ? { createdAt: serverTimestamp() } : {}),
+      };
+      void setDoc(
+        doc(firestoreDb, 'schools', uid, 'sendPassports', passport.studentCode),
+        docPayload,
+        { merge: true }
+      ).catch(() => {});
+    }
     this.recordGovernanceAuditEvent({
       action: existing ? 'Updated SEND / EAL provision passport' : 'Created SEND / EAL provision passport',
       category: 'send',
@@ -11327,6 +11350,10 @@ class AfLDataService {
     delete nextMap[studentCode];
     this.persistSchedule({ ...db.settings.schedule, sendPassports: nextMap });
     this.syncExtendedScheduleDoc('sendPassports', nextMap);
+    const uid = this.schoolUid();
+    if (this.isCloudActive() && uid) {
+      void deleteDoc(doc(firestoreDb, 'schools', uid, 'sendPassports', studentCode)).catch(() => {});
+    }
     this.recordGovernanceAuditEvent({
       action: 'Removed SEND / EAL provision passport',
       category: 'send',
