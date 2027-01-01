@@ -163,7 +163,7 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
         ? unlockedBadges
             .map(
               (b) => `
-          <div style="border:1.5px solid #cbd5e1;border-left:4px solid #2554D4;border-radius:10px;padding:8px 10px;background:#ffffff;">
+          <div style="border:1px solid #cbd5e1;border-top:3px solid #2554D4;border-radius:10px;padding:8px 10px;background:#ffffff;">
             <div style="font-weight:800;font-size:12px;color:#111827;">${escapePrintHtml(b.title)}</div>
             <div style="font-size:10.5px;color:#475467;margin-top:2px;">${escapePrintHtml(b.description)}</div>
           </div>`
@@ -286,7 +286,7 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
               <Trophy className="h-6 w-6" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-black uppercase tracking-wider text-strand-data-deep">
+              <div className="text-xs font-black text-strand-data-deep">
                 My Learning Portfolio
               </div>
               <h2 className="font-display text-lg sm:text-2xl font-black text-ink-primary leading-tight">
@@ -395,10 +395,10 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
             {certificates.map((cert) => (
               <div
                 key={cert.id}
-                className="flex flex-col justify-between gap-3 rounded-2xl border-2 border-amber-200 bg-[#FFFDF7] p-4"
+                className="flex flex-col justify-between gap-3 rounded-2xl border border-amber-200 bg-strand-data-tint dark:bg-amber-950/35 p-4"
               >
                 <div>
-                  <span className="inline-block rounded-lg bg-amber-100 px-2 py-0.5 text-xs font-black uppercase tracking-wider text-amber-900">
+                  <span className="inline-block rounded-lg bg-amber-100 px-2 py-0.5 text-xs font-black text-amber-900">
                     {cert.dateLabel}
                   </span>
                   <h4 className="mt-1.5 font-display text-sm sm:text-base font-black text-ink-primary">

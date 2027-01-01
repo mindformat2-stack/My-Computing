@@ -208,7 +208,7 @@ export function Ks2BebrasAndUnpluggedHub({ student }: Ks2BebrasAndUnpluggedHubPr
           {/* Right active challenge stage */}
           <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-blue-700">
+              <span className="text-xs font-extrabold text-blue-700">
                 {activePuzzle.pillar} · {activePuzzle.tier}
               </span>
               {isSolved(activePuzzle.id) && (
@@ -293,7 +293,7 @@ export function Ks2BebrasAndUnpluggedHub({ student }: Ks2BebrasAndUnpluggedHubPr
               className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
-                <span className="uppercase tracking-wider text-blue-700">{card.pillar}</span>
+                <span className="text-blue-700">{card.pillar}</span>
                 <span className="text-slate-500">
                   {card.yearGroup} · {card.duration}
                 </span>

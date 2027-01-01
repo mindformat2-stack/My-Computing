@@ -777,7 +777,7 @@ export function TeacherAdminHubTab() {
                 <HouseStyleIcon id="star-of-week" className="h-8 w-8" />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
+                <p className="text-xs font-bold text-strand-systems-deep dark:text-blue-300">
                   {weekMeta.weekLabel} · Automatic Activity &amp; Points Selection
                 </p>
                 <h2 className="font-display text-lg font-extrabold text-slate-950 dark:text-slate-100">
@@ -1082,7 +1082,7 @@ export function TeacherAdminHubTab() {
                   <div
                     className={`flex items-center justify-between px-3.5 py-2 ${item.meta.bannerBgCls} ${item.meta.bannerTextCls}`}
                   >
-                    <div className="flex items-center gap-1.5 font-display text-sm font-black uppercase tracking-wide">
+                    <div className="flex items-center gap-1.5 font-display text-sm font-black">
                       <Shield className="h-3.5 w-3.5" />
                       #{rankIdx + 1} {item.meta.name}
                     </div>
@@ -1314,7 +1314,7 @@ export function TeacherAdminHubTab() {
                         <td className="px-4 py-2.5 text-slate-600">
                           {hm ? (
                             <span
-                              className={`inline-flex items-center rounded-md border px-2 py-0.5 font-display text-xs font-black uppercase tracking-wide ${hm.badgeCls}`}
+                              className={`inline-flex items-center rounded-md border px-2 py-0.5 font-display text-xs font-black ${hm.badgeCls}`}
                             >
                               {hm.name}
                             </span>
@@ -1392,7 +1392,7 @@ export function TeacherAdminHubTab() {
 
             {(db.settings.schedule.termPointsArchives?.length ?? 0) > 0 && (
               <div className="border-t border-red-200/70 pt-3 space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                <p className="text-xs font-bold text-slate-600">
                   Archived Terms
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1486,7 +1486,7 @@ export function TeacherAdminHubTab() {
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-xl border border-blue-200 bg-strand-systems-tint/50 p-3.5">
-                  <div className="text-xs font-bold uppercase text-strand-systems-deep">
+                  <div className="text-xs font-bold text-strand-systems-deep">
                     Practical Term Mark
                   </div>
                   <div className="mt-1 font-mono text-xl font-extrabold text-slate-950">
@@ -1496,7 +1496,7 @@ export function TeacherAdminHubTab() {
                   </div>
                 </div>
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
-                  <div className="text-xs font-bold uppercase text-emerald-800">
+                  <div className="text-xs font-bold text-emerald-800">
                     Mastered Objectives
                   </div>
                   <div className="mt-1 font-mono text-xl font-extrabold text-slate-950">
@@ -1504,7 +1504,7 @@ export function TeacherAdminHubTab() {
                   </div>
                 </div>
                 <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5">
-                  <div className="text-xs font-bold uppercase text-amber-800">
+                  <div className="text-xs font-bold text-amber-800">
                     Classroom Points
                   </div>
                   <div className="mt-1 font-mono text-xl font-extrabold text-slate-950">
@@ -1512,7 +1512,7 @@ export function TeacherAdminHubTab() {
                   </div>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                  <div className="text-xs font-bold uppercase text-slate-600">
+                  <div className="text-xs font-bold text-slate-600">
                     Computing Rank
                   </div>
                   <div className="mt-1 text-sm font-extrabold text-slate-950 truncate">
@@ -1592,7 +1592,7 @@ export function TeacherAdminHubTab() {
                 key={s.code}
                 className="rounded-xl border-2 border-dashed border-slate-300 bg-white p-3.5 space-y-2"
               >
-                <div className="flex items-center justify-between text-xs font-bold uppercase text-strand-systems-deep">
+                <div className="flex items-center justify-between text-xs font-bold text-strand-systems-deep">
                   <span>{teacherProfile.schoolName.split(' ')[0]} Computing</span>
                   <span>Class {s.className}</span>
                 </div>

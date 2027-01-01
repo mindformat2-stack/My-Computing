@@ -91,7 +91,7 @@ export function AcademicRolloverWizardPanel({
     <section className="studio-card p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3.5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-strand-systems">
+          <div className="flex items-center gap-2 font-mono text-xs font-bold text-strand-systems">
             <CalendarClock className="h-4 w-4" />
             <span>Annual Cohort Promotion · Guided 4-Step Wizard</span>
           </div>
@@ -150,7 +150,7 @@ export function AcademicRolloverWizardPanel({
                 type="text"
                 value={fromAcademicYear}
                 onChange={(e) => setFromAcademicYear(e.target.value)}
-                className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 font-mono text-xs font-bold text-ink-primary"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 font-mono text-xs font-bold text-ink-primary"
               />
             </label>
             <label className="space-y-1 text-xs">
@@ -159,7 +159,7 @@ export function AcademicRolloverWizardPanel({
                 type="text"
                 value={toAcademicYear}
                 onChange={(e) => setToAcademicYear(e.target.value)}
-                className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 font-mono text-xs font-bold text-ink-primary"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 font-mono text-xs font-bold text-ink-primary"
               />
             </label>
           </div>
@@ -178,7 +178,7 @@ export function AcademicRolloverWizardPanel({
               <button
                 type="button"
                 onClick={handleDownloadPreRolloverBackup}
-                className="studio-btn-primary h-9 px-4 text-xs"
+                className="studio-btn-primary min-h-[44px] px-4 text-xs"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download {fromAcademicYear} Full Backup (.json)
@@ -197,7 +197,7 @@ export function AcademicRolloverWizardPanel({
               type="button"
               disabled={!backupDownloaded}
               onClick={() => setStep(2)}
-              className="studio-btn-primary h-9 px-4 text-xs disabled:opacity-45"
+              className="studio-btn-primary min-h-[44px] px-4 text-xs disabled:opacity-45"
             >
               Continue to Step 2: Dry-Run Preview
               <ArrowRight className="h-3.5 w-3.5" />
@@ -211,7 +211,7 @@ export function AcademicRolloverWizardPanel({
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
-              <div className="font-mono text-xs font-bold uppercase text-emerald-800">
+              <div className="font-mono text-xs font-bold text-emerald-800">
                 Pupils to Promote (Y3 → Y6)
               </div>
               <div className="mt-1 font-mono text-xl font-extrabold text-emerald-950 tabular-nums">
@@ -219,7 +219,7 @@ export function AcademicRolloverWizardPanel({
               </div>
             </div>
             <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
-              <div className="font-mono text-xs font-bold uppercase text-amber-800">
+              <div className="font-mono text-xs font-bold text-amber-800">
                 Year 6 Leavers to Archive
               </div>
               <div className="mt-1 font-mono text-xl font-extrabold text-amber-950 tabular-nums">
@@ -227,21 +227,21 @@ export function AcademicRolloverWizardPanel({
               </div>
             </div>
             <div className="rounded-xl border border-blue-200 bg-strand-systems-tint p-3">
-              <div className="font-mono text-xs font-bold uppercase text-strand-systems-deep">
+              <div className="font-mono text-xs font-bold text-strand-systems-deep">
                 New Year 3 Intake Slots
               </div>
               <input aria-label="New Year3Input"
                 type="text"
                 value={newYear3Input}
                 onChange={(e) => setNewYear3Input(e.target.value)}
-                className="mt-1 h-8 w-full rounded-lg border border-blue-200 bg-white px-2 font-mono text-xs font-bold text-ink-primary"
+                className="mt-1 min-h-[44px] w-full rounded-lg border border-blue-200 bg-white px-2 font-mono text-xs font-bold text-ink-primary"
               />
             </div>
           </div>
 
           <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full text-left text-xs">
-              <thead className="bg-canvas font-mono text-xs uppercase tracking-wider text-slate-600">
+              <thead className="bg-canvas font-mono text-xs text-slate-600">
                 <tr>
                   <th className="px-3 py-2">Current Class</th>
                   <th className="px-3 py-2">Current Year</th>
@@ -298,14 +298,14 @@ export function AcademicRolloverWizardPanel({
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="studio-btn-secondary h-9 px-3 text-xs"
+              className="studio-btn-secondary min-h-[44px] px-3 text-xs"
             >
               Back
             </button>
             <button
               type="button"
               onClick={() => setStep(3)}
-              className="studio-btn-primary h-9 px-4 text-xs"
+              className="studio-btn-primary min-h-[44px] px-4 text-xs"
             >
               Continue to Step 3: Annual Resets
               <ArrowRight className="h-3.5 w-3.5" />
@@ -366,14 +366,14 @@ export function AcademicRolloverWizardPanel({
             <button
               type="button"
               onClick={() => setStep(2)}
-              className="studio-btn-secondary h-9 px-3 text-xs"
+              className="studio-btn-secondary min-h-[44px] px-3 text-xs"
             >
               Back
             </button>
             <button
               type="button"
               onClick={() => setStep(4)}
-              className="studio-btn-primary h-9 px-4 text-xs"
+              className="studio-btn-primary min-h-[44px] px-4 text-xs"
             >
               Continue to Step 4: Final Confirmation
               <ArrowRight className="h-3.5 w-3.5" />
@@ -408,7 +408,7 @@ export function AcademicRolloverWizardPanel({
                 value={confirmYearText}
                 onChange={(e) => setConfirmYearText(e.target.value)}
                 placeholder={toAcademicYear}
-                className="h-9 w-full max-w-xs rounded-xl border border-red-300 bg-white px-3 font-mono text-xs font-bold text-ink-primary"
+                className="min-h-[44px] w-full max-w-xs rounded-xl border border-red-300 bg-white px-3 font-mono text-xs font-bold text-ink-primary"
               />
             </label>
           </div>
@@ -417,7 +417,7 @@ export function AcademicRolloverWizardPanel({
             <button
               type="button"
               onClick={() => setStep(3)}
-              className="studio-btn-secondary h-9 px-3 text-xs"
+              className="studio-btn-secondary min-h-[44px] px-3 text-xs"
             >
               Back
             </button>
@@ -425,7 +425,7 @@ export function AcademicRolloverWizardPanel({
               type="button"
               disabled={confirmYearText.trim() !== toAcademicYear.trim()}
               onClick={handleExecuteRollover}
-              className="studio-btn-danger h-9 px-4 text-xs disabled:opacity-45"
+              className="studio-btn-danger min-h-[44px] px-4 text-xs disabled:opacity-45"
             >
               Execute Academic Rollover to {toAcademicYear}
             </button>
@@ -436,7 +436,7 @@ export function AcademicRolloverWizardPanel({
       {/* Rollover Audit History */}
       {rolloverHistory.length > 0 && (
         <div className="border-t border-slate-200 pt-3.5 space-y-2">
-          <div className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-slate-600">
+          <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-slate-600">
             <History className="h-3.5 w-3.5" />
             <span>Completed Rollover Audit Trail ({rolloverHistory.length})</span>
           </div>

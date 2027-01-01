@@ -118,7 +118,7 @@ export function PupilOnlineExamRunner({
   return (
     <>
       <section className="rounded-2xl border-2 border-strand-systems/30 bg-strand-systems-tint/70 p-4 space-y-2.5">
-        <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+        <div className="flex items-center gap-2 text-xs font-extrabold text-strand-systems-deep">
           <ClipboardCheck className="h-4 w-4" />
           <span>Online Computing Check Assigned by Your Teacher</span>
         </div>

@@ -403,7 +403,7 @@ export function HomeLearningPackView({
                         </span>
                         <div className="min-w-0 space-y-1">
                           <span
-                            className={`inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider ${callout.badgeBg}`}
+                            className={`inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs font-extrabold ${callout.badgeBg}`}
                           >
                             {callout.badge} · Block {idx + 1}
                           </span>
@@ -577,16 +577,16 @@ export function HomeLearningPackView({
 
               {sequencedMode === 'practical-lab' ? (
                 <div
-                  className={`rounded-2xl border-2 p-4 space-y-1.5 transition-all ${
+                  className={`rounded-2xl border p-4 sm:p-5 space-y-1.5 transition-all ${
                     selectedTier === 'support'
-                      ? 'border-strand-systems bg-strand-systems/8 dark:bg-blue-950/35'
+                      ? 'border-strand-systems/40 bg-strand-systems/8 dark:bg-blue-950/35'
                       : selectedTier === 'stretch'
-                        ? 'border-strand-programming bg-strand-programming/10 dark:bg-emerald-950/35'
-                        : 'border-strand-data bg-strand-data/10 dark:bg-amber-950/35'
+                        ? 'border-strand-programming/40 bg-strand-programming/10 dark:bg-emerald-950/35'
+                        : 'border-strand-data/45 bg-strand-data/10 dark:bg-amber-950/35'
                   }`}
                 >
                   <p
-                    className={`font-mono text-xs font-extrabold uppercase tracking-wider ${
+                    className={`font-mono text-xs font-extrabold ${
                       selectedTier === 'support'
                         ? 'text-strand-systems dark:text-blue-300'
                         : selectedTier === 'stretch'
@@ -618,13 +618,13 @@ export function HomeLearningPackView({
               ) : (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3 items-stretch">
                 <div
-                  className={`h-full flex flex-col rounded-xl border-2 p-4 space-y-1.5 transition-all ${
+                  className={`h-full flex flex-col rounded-2xl border p-4 space-y-1.5 transition-all ${
                     selectedTier === 'support'
-                      ? 'border-strand-systems bg-strand-systems/8 shadow-xs'
-                      : 'border-strand-systems/40 bg-canvas'
+                      ? 'border-strand-systems/60 bg-strand-systems/8 shadow-xs'
+                      : 'border-strand-systems/25 bg-slate-50/70 dark:bg-slate-800/50'
                   }`}
                 >
-                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+                  <p className="font-mono text-xs font-extrabold text-strand-systems">
                     Support Pathway
                   </p>
                   <p className="text-xs sm:text-sm leading-relaxed text-ink-secondary">
@@ -636,13 +636,13 @@ export function HomeLearningPackView({
                 </div>
 
                 <div
-                  className={`h-full flex flex-col rounded-xl border-2 p-4 space-y-1.5 transition-all ${
+                  className={`h-full flex flex-col rounded-2xl border p-4 space-y-1.5 transition-all ${
                     selectedTier === 'core'
-                      ? 'border-strand-data bg-strand-data/10 shadow-xs'
-                      : 'border-strand-data/45 bg-canvas'
+                      ? 'border-strand-data/60 bg-strand-data/10 shadow-xs'
+                      : 'border-strand-data/30 bg-slate-50/70 dark:bg-slate-800/50'
                   }`}
                 >
-                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
+                  <p className="font-mono text-xs font-extrabold text-strand-data-deep">
                     Core Pathway
                   </p>
                   <p className="text-xs sm:text-sm leading-relaxed text-ink-secondary">
@@ -651,13 +651,13 @@ export function HomeLearningPackView({
                 </div>
 
                 <div
-                  className={`h-full flex flex-col rounded-xl border-2 p-4 space-y-1.5 transition-all ${
+                  className={`h-full flex flex-col rounded-2xl border p-4 space-y-1.5 transition-all ${
                     selectedTier === 'stretch'
-                      ? 'border-strand-programming bg-strand-programming/10 shadow-xs'
-                      : 'border-strand-programming/40 bg-canvas'
+                      ? 'border-strand-programming/60 bg-strand-programming/10 shadow-xs'
+                      : 'border-strand-programming/25 bg-slate-50/70 dark:bg-slate-800/50'
                   }`}
                 >
-                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming">
+                  <p className="font-mono text-xs font-extrabold text-strand-programming">
                     Stretch Pathway
                   </p>
                   <p className="text-xs sm:text-sm leading-relaxed text-ink-secondary">
@@ -765,13 +765,13 @@ export function HomeLearningPackView({
                   <p className="flex-1 min-w-[200px] text-sm sm:text-base leading-relaxed font-medium text-ink-primary">
                     {lesson.exceedingChallenge?.prompt ||
                       lesson.teachingAids?.assignableCards.find((c) => c.category === 'stretch-challenge')?.summary ||
-                      'Add an extra conditional branch, timer, or custom sound effect to elevate your programme, then test it cleanly with zero bugs!'}
+                      'Add an extra conditional branch, timer, or custom sound effect to improve your programme, then test it carefully to check for bugs!'}
                   </p>
                   <SpeechButton
                     text={`Exceeding Challenge: ${
                       lesson.exceedingChallenge?.prompt ||
                       lesson.teachingAids?.assignableCards.find((c) => c.category === 'stretch-challenge')?.summary ||
-                      'Add an extra conditional branch, timer, or custom sound effect to elevate your programme, then test it cleanly with zero bugs!'
+                      'Add an extra conditional branch, timer, or custom sound effect to improve your programme, then test it carefully to check for bugs!'
                     }${lesson.exceedingChallenge?.explanation ? `. Goal: ${lesson.exceedingChallenge.explanation}` : ''}`}
                     label="Read to Me"
                     size="sm"
@@ -799,7 +799,7 @@ export function HomeLearningPackView({
         return (
           <div className="space-y-3 no-print">
             <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-2xs">
-              <span className="px-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-500">
+              <span className="px-1.5 text-xs font-extrabold text-slate-500">
                 Need help?
               </span>
               <button
@@ -885,7 +885,7 @@ export function HomeLearningPackView({
                     {pack.quickRescue.map((item, idx) => (
                       <div
                         key={idx}
-                        className="h-full rounded-xl border-2 border-strand-data/55 bg-strand-data/8 p-4 text-sm space-y-1"
+                        className="h-full rounded-2xl border border-strand-data/35 bg-strand-data/8 dark:bg-amber-950/35 p-4 text-sm space-y-1"
                       >
                         <p className="font-bold text-ink-primary">“{item.problem}”</p>
                         <p className="text-ink-secondary leading-relaxed">{item.fix}</p>
@@ -925,7 +925,7 @@ export function HomeLearningPackView({
                         href={res.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex min-w-0 items-start justify-between gap-3 rounded-xl border-2 border-slate-300 bg-slate-50 p-4 hover:border-strand-systems hover:bg-strand-systems-tint/60 transition-colors"
+                        className="flex min-w-0 items-start justify-between gap-3 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/85 dark:bg-slate-800/55 p-4 hover:border-strand-systems/60 hover:bg-strand-systems-tint/60 transition-all"
                       >
                         <div className="flex items-start gap-3 min-w-0">
                           <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-strand-systems-tint text-strand-systems-deep">
@@ -968,7 +968,7 @@ export function HomeLearningPackView({
               {pack.quickRescue.map((item, idx) => (
                 <div
                   key={idx}
-                  className="h-full rounded-xl border-2 border-strand-data/55 bg-strand-data/8 p-4 text-sm space-y-1"
+                  className="h-full rounded-2xl border border-strand-data/35 bg-strand-data/8 dark:bg-amber-950/35 p-4 text-sm space-y-1"
                 >
                   <p className="font-bold text-ink-primary">“{item.problem}”</p>
                   <p className="text-ink-secondary leading-relaxed">{item.fix}</p>
@@ -1028,7 +1028,7 @@ export function HomeLearningPackView({
                         href={res.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex min-w-0 items-start justify-between gap-3 rounded-xl border-2 border-slate-300 bg-slate-50 p-4 hover:border-strand-systems hover:bg-strand-systems-tint/60 transition-colors"
+                        className="flex min-w-0 items-start justify-between gap-3 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/85 dark:bg-slate-800/55 p-4 hover:border-strand-systems/60 hover:bg-strand-systems-tint/60 transition-all"
                       >
                         <div className="flex items-start gap-3 min-w-0">
                           <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-strand-systems-tint text-strand-systems-deep">

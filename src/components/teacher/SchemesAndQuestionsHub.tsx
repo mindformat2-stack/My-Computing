@@ -271,7 +271,7 @@ export function SchemesAndQuestionsHub() {
           <HouseStyleIcon id="afl-grid" className="h-10 w-10 mt-0.5" />
           <div>
             <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
-            <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+            <p className="font-mono text-xs font-extrabold text-strand-systems">
               Schemes of Work · Inspection Evidence · Question Bank · Inclusion
             </p>
             <h2 className="font-display text-lg sm:text-xl font-extrabold text-ink-primary">

@@ -177,7 +177,7 @@ export function ExamGeneratorTab({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-systems-tint border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-systems-tint border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold text-strand-systems-deep">
               <FileUp className="h-3.5 w-3.5" />
               Whole-School Official Templates (.docx · .html · .pdf · .txt)
             </span>
@@ -311,7 +311,7 @@ export function ExamGeneratorTab({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold text-strand-systems-deep">
               <FileCheck2 className="h-3.5 w-3.5" />
               Practical Lab Rubrics &amp; Optional Formative Revision Papers
             </span>

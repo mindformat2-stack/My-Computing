@@ -49,7 +49,7 @@ export function SereneAuroraBackground({
       <div
         aria-hidden="true"
         className={`fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none no-print ${
-          isDark ? 'bg-[#060B18]' : 'bg-white'
+          isDark ? 'bg-arcade-stage' : 'bg-white'
         }`}
       />
     );

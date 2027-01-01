@@ -124,9 +124,10 @@ export const StudyCoachRequestSchema = z
   });
 
 const ALLOWED_VOICES = ['Kore', 'Puck', 'Zephyr', 'Charon', 'Fenrir'] as const;
+const ALLOWED_LANGUAGES = ['en-GB', 'en-US', 'ar-SA', 'ar-EG', 'ar-XA'] as const;
 
 export const TtsRequestSchema = z.object({
-  text: boundedString(750).refine((s) => s.length > 0, {
+  text: boundedString(1400).refine((s) => s.length > 0, {
     message: 'Text is required for voice narration.',
   }),
   voice: z
@@ -137,10 +138,22 @@ export const TtsRequestSchema = z.object({
         ? (v.trim() as (typeof ALLOWED_VOICES)[number])
         : 'Kore'
     ),
-  style: boundedString(120).transform(
+  language: z
+    .unknown()
+    .optional()
+    .transform((v): (typeof ALLOWED_LANGUAGES)[number] => {
+      if (typeof v !== 'string') return 'en-GB';
+      const trimmed = v.trim();
+      if (trimmed.toLowerCase().startsWith('ar')) return 'ar-SA';
+      if ((ALLOWED_LANGUAGES as readonly string[]).includes(trimmed)) {
+        return trimmed as (typeof ALLOWED_LANGUAGES)[number];
+      }
+      return 'en-GB';
+    }),
+  style: boundedString(180).transform(
     (s) =>
       s ||
-      'Warm, clear, encouraging primary school teacher speaking clearly for ages 7 to 11'
+      'Warm, natural, expressive British primary school teacher speaking conversationally with gentle pauses and friendly human intonation for ages 7 to 11'
   ),
 });
 

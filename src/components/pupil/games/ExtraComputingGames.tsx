@@ -551,7 +551,7 @@ export function AlgorithmMazeRunnerGame({
             })}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-xs font-bold uppercase text-blue-200">Live Drive:</span>
+            <span className="font-mono text-xs font-bold text-blue-200">Live Drive:</span>
             {(
               [
                 { label: '↺ Left', cmd: 'LEFT' as const },
@@ -1171,7 +1171,7 @@ export function PhishOrSafeGame({
       <CelebrationBurst triggerKey={confettiKey} />
 
       {/* Compact Cyber Command Top HUD */}
-      <section className="rounded-2xl border border-rose-400/35 bg-slate-950/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2">
+      <section className="rounded-2xl border border-red-400/35 bg-slate-950/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -1181,7 +1181,7 @@ export function PhishOrSafeGame({
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Hub</span>
           </button>
-          <span className="pointer-events-none select-none rounded-lg border border-rose-400/40 bg-rose-500/15 px-2.5 py-1 font-mono text-xs font-extrabold text-rose-200 shrink-0">
+          <span className="pointer-events-none select-none rounded-lg border border-red-400/40 bg-red-500/15 px-2.5 py-1 font-mono text-xs font-extrabold text-red-200 shrink-0">
             {waveBadgeText(card.wave)}
           </span>
           <span className="hidden lg:inline pointer-events-none select-none font-mono text-xs font-bold text-slate-300">
@@ -1201,7 +1201,7 @@ export function PhishOrSafeGame({
                     <Heart
                       key={i}
                       className={`h-3.5 w-3.5 ${
-                        i < shields ? 'fill-rose-500 text-rose-400' : 'text-slate-600'
+                        i < shields ? 'fill-red-500 text-red-400' : 'text-slate-600'
                       }`}
                     />
                   ))}
@@ -1299,7 +1299,7 @@ export function PhishOrSafeGame({
               showHowToPlay ? (
                 <HelpCircle className="h-7 w-7 text-blue-300" />
               ) : (
-                <ShieldCheck className="h-7 w-7 text-rose-300" />
+                <ShieldCheck className="h-7 w-7 text-red-300" />
               )
             }
             howToPlay={PHISH_HOW_TO_PLAY}
@@ -1442,7 +1442,7 @@ export function PhishOrSafeGame({
                       <ShieldAlert className="h-5 w-5" />
                     </div>
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <p className="text-xs font-bold uppercase tracking-wider text-blue-300">
+                      <p className="text-xs font-bold text-blue-300">
                         From
                       </p>
                       <p className="font-mono text-sm sm:text-base font-extrabold text-white leading-snug break-words">
@@ -1935,7 +1935,7 @@ export function BinaryBlitzGame({
                       coreFlash
                         ? 'text-amber-300'
                         : isOvercharged
-                          ? 'text-rose-400'
+                          ? 'text-red-400'
                           : 'text-emerald-300'
                     }`}
                   >
@@ -1994,7 +1994,7 @@ export function BinaryBlitzGame({
                   {activeWeights.length > 0 ? activeWeights.join(' + ') : '0'} = {currentVal}₁₀
                 </span>
                 <span className="text-slate-400">·</span>
-                <span className={isOvercharged ? 'text-rose-300' : 'text-slate-200'}>
+                <span className={isOvercharged ? 'text-red-300' : 'text-slate-200'}>
                   {isOvercharged
                     ? `Overcharged by ${currentVal - target} — press 0 to clear or switch a bit OFF!`
                     : `Keys 1–${bitCount} toggle bits · Key 0 clears all`}

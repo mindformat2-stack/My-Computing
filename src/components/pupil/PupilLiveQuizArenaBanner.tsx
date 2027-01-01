@@ -14,7 +14,7 @@ const BTN_STYLES = [
   'border-strand-systems bg-strand-systems-tint text-strand-systems-deep hover:bg-blue-100',
   'border-strand-programming bg-emerald-50 text-emerald-950 hover:bg-emerald-100',
   'border-strand-data bg-amber-50 text-amber-950 hover:bg-amber-100',
-  'border-strand-media bg-rose-50 text-rose-950 hover:bg-rose-100',
+  'border-strand-media bg-strand-media-tint text-strand-media-deep hover:bg-red-100',
 ];
 
 export function PupilLiveQuizArenaBanner({
@@ -76,7 +76,7 @@ export function PupilLiveQuizArenaBanner({
             <Zap className="h-4 w-4" />
           </span>
           <div>
-            <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-media flex items-center gap-1">
+            <p className="font-mono text-xs font-extrabold text-strand-media flex items-center gap-1">
               <Radio className="h-3 w-3" />
               Live Class Quiz Arena · Q{arena.questionIndex + 1}/{arena.totalQuestions}
             </p>
@@ -122,7 +122,7 @@ export function PupilLiveQuizArenaBanner({
                     isCorrect
                       ? 'border-emerald-600 bg-emerald-100 text-emerald-950'
                       : isWrongChoice
-                        ? 'border-rose-500 bg-rose-100 text-rose-950'
+                        ? 'border-red-500 bg-red-100 text-strand-media-deep'
                         : isChosen
                           ? 'border-strand-systems-deep bg-strand-systems text-white'
                           : BTN_STYLES[idx % BTN_STYLES.length]
@@ -135,7 +135,7 @@ export function PupilLiveQuizArenaBanner({
                     <span>{opt}</span>
                   </span>
                   {isCorrect && <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" />}
-                  {isWrongChoice && <XCircle className="h-4 w-4 text-rose-700 shrink-0" />}
+                  {isWrongChoice && <XCircle className="h-4 w-4 text-strand-media-deep shrink-0" />}
                 </button>
               );
             })}

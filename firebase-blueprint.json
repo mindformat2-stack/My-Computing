@@ -517,6 +517,49 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["status"]
+    },
+    "StaffPreferences": {
+      "title": "StaffPreferences",
+      "description": "Per-staff Pinned Quick Links (max 3) and rolling Recent Class marking context history (max 3) stored privately per authenticated staff member.",
+      "type": "object",
+      "properties": {
+        "staffId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "pinnedQuickLinks": {
+          "type": "array",
+          "maxItems": 3,
+          "items": { "type": "string", "maxLength": 40 }
+        },
+        "recentMarkingContext": {
+          "type": ["object", "null"],
+          "properties": {
+            "className": { "type": "string", "maxLength": 60 },
+            "yearGroup": { "type": "string", "enum": ["Year 3", "Year 4", "Year 5", "Year 6"] },
+            "unitId": { "type": "string", "maxLength": 120 },
+            "unitTitle": { "type": "string", "maxLength": 160 },
+            "tabTarget": { "type": "string", "enum": ["heatmap", "speed-mark", "marking"] },
+            "updatedAt": { "type": "string", "maxLength": 40 }
+          }
+        },
+        "recentMarkingHistory": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "properties": {
+              "className": { "type": "string", "maxLength": 60 },
+              "yearGroup": { "type": "string", "enum": ["Year 3", "Year 4", "Year 5", "Year 6"] },
+              "unitId": { "type": "string", "maxLength": 120 },
+              "unitTitle": { "type": "string", "maxLength": 160 },
+              "tabTarget": { "type": "string", "enum": ["heatmap", "speed-mark", "marking"] },
+              "updatedAt": { "type": "string", "maxLength": 40 }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["staffId", "ownerUid", "pinnedQuickLinks", "recentMarkingHistory", "updatedAt"]
     }
   },
   "firestore": {
@@ -563,6 +606,10 @@
     "/schools/{schoolId}/staffMembers/{staffId}": {
       "schema": { "$ref": "#/entities/StaffMember" },
       "description": "Multi-teacher staff registry controlling verified colleague access."
+    },
+    "/schools/{schoolId}/staffPreferences/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffPreferences" },
+      "description": "Owner-only per-staff preferences storing Pinned Quick Links (max 3) and Recent Class marking history (max 3)."
     },
     "/schools/{schoolId}/schoolExtendedDocs/{docKey}": {
       "schema": { "$ref": "#/entities/SchoolExtendedDoc" },

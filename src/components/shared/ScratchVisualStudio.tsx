@@ -432,7 +432,7 @@ export function ScratchBlockStackPreview({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-0.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-strand-systems-deep dark:text-blue-300">
             <Code2 className="h-3.5 w-3.5 shrink-0" />
             <span>Exact Scratch Block Stack to Build</span>
           </div>
@@ -465,7 +465,7 @@ export function ScratchBlockStackPreview({
             className="rounded-xl border border-slate-200/90 dark:border-slate-700 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] dark:bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:14px_14px] bg-white dark:bg-slate-900 p-3.5 overflow-x-auto"
           >
             {script.label && (
-              <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <p className="mb-2.5 text-xs font-bold text-slate-500 dark:text-slate-400">
                 {script.label}
               </p>
             )}
@@ -624,7 +624,7 @@ export function ScratchVisualLightbox({
           {/* Right: Beginner Explanation & Key Blocks */}
           <div className="lg:col-span-5 p-5 sm:p-6 space-y-5 overflow-y-auto">
             <div className="space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
+              <p className="text-xs font-bold text-strand-systems-deep dark:text-blue-300">
                 What You Are Looking At
               </p>
               <p className="text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-300">
@@ -641,7 +641,7 @@ export function ScratchVisualLightbox({
             </div>
 
             <div className="space-y-2.5">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
                 Key Blocks &amp; Controls Explained
               </p>
               <ul className="space-y-2">
@@ -749,7 +749,7 @@ export function ScratchLessonSpotlight({
         {/* 2. Real Official Scratch 3.0 Screenshots Matched to This Lesson */}
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
               Real Scratch 3.0 Windows &amp; Block Palettes for This Lesson
             </p>
             <div className="flex flex-wrap gap-2 no-print">
@@ -851,7 +851,7 @@ export function ScratchLessonSpotlight({
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
                 Blocks to Look For in This Picture
               </p>
               <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -873,7 +873,7 @@ export function ScratchLessonSpotlight({
         {/* 3. Per-Lesson Common Beginner Traps & Quick Fixes */}
         {guide.commonTraps.length > 0 && (
           <div className="space-y-3 border-t border-slate-100 dark:border-slate-800 pt-5">
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               <span>Watch Out: Common Scratch Mistakes &amp; Quick Fixes</span>
             </div>
@@ -899,7 +899,7 @@ export function ScratchLessonSpotlight({
         {/* 4. Curated Official Free Scratch Tutorials & Home Practice Packs */}
         {guide.curatedResources.length > 0 && (
           <div className="space-y-3 border-t border-slate-100 dark:border-slate-800 pt-5 no-print">
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-strand-systems-deep dark:text-blue-300">
               <BookOpen className="h-4 w-4 shrink-0" />
               <span>Extra Free Scratch Tutorials &amp; Coding Cards for Home Practice</span>
             </div>
@@ -1308,7 +1308,7 @@ export function ScratchFullExplorer({
       {/* Official Free Scratch Learning Libraries (Year-Group Filtered) */}
       <section className="studio-card p-6 space-y-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-strand-systems-deep dark:text-blue-300">
             <BookOpen className="h-4 w-4" />
             <span>
               Official Free Scratch Tutorials {yearGroup ? `for ${yearGroup}` : 'for Years 3–6'}

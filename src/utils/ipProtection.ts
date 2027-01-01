@@ -1,4 +1,4 @@
-import { HOUSE_BRAND, HOUSE_STRANDS } from '../config/houseStyleTheme';
+import { HOUSE_BRAND, HOUSE_PRINT_TOKENS, HOUSE_STRANDS } from '../config/houseStyleTheme';
 import { HOUSE_STYLE_CRESTS, HOUSE_STYLE_LOGOS } from '../data/houseStyleAssets';
 
 /**
@@ -87,14 +87,16 @@ export function buildHouseStyleHeaderHtml(params: {
   metaRight?: string[];
   accentColor?: string;
   showCrest?: boolean;
+  dir?: 'ltr' | 'rtl';
 }): string {
   const accent = params.accentColor ?? HOUSE_STYLE_TOKENS.cobalt;
   const showCrest = params.showCrest !== false;
+  const isRtl = params.dir === 'rtl';
   const crestUrl = resolveBrandAssetUrl(HOUSE_STYLE_CRESTS.nisWestBay);
   const logoUrl = resolveBrandAssetUrl(HOUSE_STYLE_LOGOS.emblem);
 
   return `
-    <div class="hs-doc-header" style="position:relative;z-index:2;margin-bottom:16px;border:1.5px solid #CBD5E1;border-radius:10px;overflow:hidden;background:#FFFFFF;page-break-inside:avoid;">
+    <div class="hs-doc-header" style="position:relative;z-index:2;margin-bottom:16px;border:1.5px solid ${HOUSE_PRINT_TOKENS.borderSoft};border-radius:10px;overflow:hidden;background:#FFFFFF;page-break-inside:avoid;">
       <div style="display:grid;grid-template-columns:repeat(4,1fr);height:5px;width:100%;">
         <div style="background:${HOUSE_STYLE_TOKENS.cobalt};"></div>
         <div style="background:${HOUSE_STYLE_TOKENS.vermilion};"></div>
@@ -106,16 +108,16 @@ export function buildHouseStyleHeaderHtml(params: {
           ${
             showCrest
               ? `<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                  <img src="${crestUrl}" alt="NIS West Bay Crest" style="width:42px;height:42px;object-fit:contain;border-radius:6px;border:1px solid #E2E8F0;background:#FFFFFF;padding:2px;" onerror="this.style.display='none'" />
+                  <img src="${crestUrl}" alt="NIS West Bay Crest" style="width:42px;height:42px;object-fit:contain;border-radius:6px;border:1px solid ${HOUSE_PRINT_TOKENS.borderLight};background:#FFFFFF;padding:2px;" onerror="this.style.display='none'" />
                   <img src="${logoUrl}" alt="MyComputing Emblem" style="width:30px;height:30px;object-fit:contain;" onerror="this.style.display='none'" />
                 </div>`
               : ''
           }
           <div style="min-width:0;">
-            <div style="font-size:9.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:${accent};">
+            <div style="font-size:9.5px;font-weight:800;letter-spacing:${isRtl ? '0' : '.1em'};text-transform:uppercase;color:${accent};">
               ${escapeBrandHtml(HOUSE_STYLE_TOKENS.schoolName)} · ${escapeBrandHtml(params.documentType)}
             </div>
-            <h1 style="margin:3px 0 2px;font-family:'Bricolage Grotesque','Plus Jakarta Sans',system-ui,sans-serif;font-size:18px;line-height:1.2;color:${HOUSE_STYLE_TOKENS.ink};font-weight:900;">
+            <h1 style="margin:3px 0 2px;font-family:${HOUSE_PRINT_TOKENS.displayFamily};font-size:18px;line-height:1.2;color:${HOUSE_STYLE_TOKENS.ink};font-weight:900;">
               ${escapeBrandHtml(params.title)}
             </h1>
             ${
@@ -125,9 +127,9 @@ export function buildHouseStyleHeaderHtml(params: {
             }
           </div>
         </div>
-        <div style="text-align:right;font-size:10px;color:${HOUSE_STYLE_TOKENS.slate};white-space:nowrap;border-left:2px solid #E2E8F0;padding-left:12px;flex-shrink:0;">
+        <div style="text-align:${isRtl ? 'left' : 'right'};font-size:10px;color:${HOUSE_STYLE_TOKENS.slate};white-space:nowrap;border-inline-start:2px solid ${HOUSE_PRINT_TOKENS.borderLight};padding-inline-start:12px;flex-shrink:0;">
           <div style="font-weight:800;color:${HOUSE_STYLE_TOKENS.royalNavy};">MyComputing · KS2</div>
-          <div style="font-size:9px;color:${HOUSE_STYLE_TOKENS.gold};font-weight:700;">THINK · CODE · CREATE</div>
+          <div style="font-size:9px;color:${HOUSE_BRAND.warmGoldDeep};font-weight:700;">THINK · CODE · CREATE</div>
           ${(params.metaRight ?? []).map((line) => `<div style="margin-top:2px;">${escapeBrandHtml(line)}</div>`).join('')}
           <div style="margin-top:2px;">Printed: ${new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
         </div>
@@ -186,12 +188,12 @@ export function buildHouseStyleCertificateHtml(spec: {
       ? `
         <table class="hs-cert-table" style="width:100%;max-width:740px;margin:12px auto 0;border-collapse:collapse;border:1px solid #BFCFEE;font-size:11.5px;">
           <thead>
-            <tr style="background:#EEF3FF;">
+            <tr style="background:${HOUSE_STRANDS.systems.tintHex};">
               ${spec.progressMetrics
                 .slice(0, 6)
                 .map(
                   (m) =>
-                    `<th style="padding:6px 8px;border:1px solid #BFCFEE;background:#EEF3FF;color:#1A3DA0;font-weight:800;text-align:center;">${escapeBrandHtml(m.label)}</th>`
+                    `<th style="padding:6px 8px;border:1px solid #BFCFEE;background:${HOUSE_STRANDS.systems.tintHex};color:${HOUSE_BRAND.royalBlue};font-weight:800;text-align:center;">${escapeBrandHtml(m.label)}</th>`
                 )
                 .join('')}
             </tr>
@@ -203,15 +205,15 @@ export function buildHouseStyleCertificateHtml(spec: {
                 .map((m) => {
                   const color =
                     m.accent === 'emerald'
-                      ? '#0B6650'
+                      ? HOUSE_STRANDS.programming.deepHex
                       : m.accent === 'marigold'
-                        ? '#9A5D0A'
+                        ? HOUSE_BRAND.warmGoldDeep
                         : m.accent === 'vermilion'
-                          ? '#B2361F'
+                          ? HOUSE_STRANDS.media.deepHex
                           : m.accent === 'cobalt'
-                            ? '#1A3DA0'
-                            : '#111827';
-                  return `<td style="padding:7px 8px;border:1px solid #BFCFEE;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:13.5px;font-weight:800;color:${color};background:#FFFFFF;">${escapeBrandHtml(m.value)}</td>`;
+                            ? HOUSE_BRAND.royalBlue
+                            : HOUSE_BRAND.deepNavy;
+                  return `<td style="padding:7px 8px;border:1px solid #BFCFEE;text-align:center;font-family:${HOUSE_PRINT_TOKENS.monoFamily};font-size:13.5px;font-weight:800;color:${color};background:#FFFFFF;"><bdi dir="ltr">${escapeBrandHtml(m.value)}</bdi></td>`;
                 })
                 .join('')}
             </tr>
@@ -221,7 +223,7 @@ export function buildHouseStyleCertificateHtml(spec: {
       : `
         ${
           spec.metaLine
-            ? `<div style="margin-top:8px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:700;color:#475467;">${escapeBrandHtml(spec.metaLine)}</div>`
+            ? `<div style="margin-top:8px;text-align:center;font-family:${HOUSE_PRINT_TOKENS.monoFamily};font-size:10.5px;font-weight:700;color:${HOUSE_BRAND.inkSecondary};">${escapeBrandHtml(spec.metaLine)}</div>`
             : ''
         }
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:740px;margin:11px auto 0;">
@@ -233,7 +235,7 @@ export function buildHouseStyleCertificateHtml(spec: {
           ]
             .map(
               ([label, color]) => `
-                <div style="display:flex;align-items:center;gap:6px;background:#F7F6F2;border:1px solid rgba(17,24,39,0.1);border-radius:7px;padding:5px 8px;font-size:10px;font-weight:700;color:#111827;">
+                <div style="display:flex;align-items:center;gap:6px;background:${HOUSE_PRINT_TOKENS.paperBg};border:1px solid rgba(15,23,42,0.12);border-radius:7px;padding:5px 8px;font-size:10px;font-weight:700;color:${HOUSE_BRAND.deepNavy};">
                   <span style="width:9px;height:9px;border-radius:2px;background:${color};flex-shrink:0;"></span>
                   <span>${label}</span>
                 </div>
@@ -259,9 +261,9 @@ export function buildHouseStyleCertificateHtml(spec: {
       data-cert-band="${escapeBrandHtml(spec.attainmentBand || '')}"
       data-cert-ref="${escapeBrandHtml(spec.certificateRef || '')}"
       data-cert-metrics="${metricsAttr}"
-      style="max-width:1010px;margin:0 auto;padding:12px;background:#F7F6F2;border:1.5px solid rgba(26,61,160,0.25);border-radius:12px;color:#111827;font-family:'Plus Jakarta Sans',Arial,sans-serif;page-break-inside:avoid;break-inside:avoid;"
+      style="max-width:1010px;margin:0 auto;padding:12px;background:${HOUSE_PRINT_TOKENS.paperBg};border:1.5px solid rgba(30,58,138,0.28);border-radius:12px;color:${HOUSE_BRAND.deepNavy};font-family:${HOUSE_PRINT_TOKENS.fontFamilyLtr};page-break-inside:avoid;break-inside:avoid;"
     >
-      <div style="border:3px solid #1A3DA0;border-radius:8px;overflow:hidden;background:#FFFFFF;">
+      <div style="border:3px solid ${HOUSE_BRAND.royalBlue};border-radius:8px;overflow:hidden;background:#FFFFFF;">
         <div style="display:grid;grid-template-columns:repeat(4,1fr);height:7px;width:100%;">
           <div style="background:${HOUSE_STYLE_TOKENS.cobalt};"></div>
           <div style="background:${HOUSE_STYLE_TOKENS.vermilion};"></div>
@@ -270,7 +272,7 @@ export function buildHouseStyleCertificateHtml(spec: {
         </div>
         <div style="padding:12px 16px;background:#FFFFFF;">
           <div style="border:2px solid ${HOUSE_STYLE_TOKENS.marigold};padding:5px;">
-            <div style="position:relative;border:1px solid #CBD5E1;padding:16px 24px;background:#FFFFFF;">
+            <div style="position:relative;border:1px solid ${HOUSE_PRINT_TOKENS.borderSoft};padding:16px 24px;background:#FFFFFF;">
               <span style="position:absolute;top:5px;left:5px;width:18px;height:18px;border-top:3px solid ${HOUSE_STYLE_TOKENS.cobalt};border-left:3px solid ${HOUSE_STYLE_TOKENS.cobalt};"></span>
               <span style="position:absolute;top:5px;right:5px;width:18px;height:18px;border-top:3px solid ${HOUSE_STYLE_TOKENS.vermilion};border-right:3px solid ${HOUSE_STYLE_TOKENS.vermilion};"></span>
               <span style="position:absolute;bottom:5px;left:5px;width:18px;height:18px;border-bottom:3px solid ${HOUSE_STYLE_TOKENS.emerald};border-left:3px solid ${HOUSE_STYLE_TOKENS.emerald};"></span>
@@ -280,64 +282,64 @@ export function buildHouseStyleCertificateHtml(spec: {
                 <div style="display:flex;align-items:center;gap:9px;">
                   <img src="${logoUrl}" alt="MyComputing Emblem" style="width:36px;height:36px;object-fit:contain;" />
                   <div>
-                    <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:14px;font-weight:800;color:#111827;">MyComputing</div>
-                    <div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;font-weight:700;color:#475467;">THINK · CODE · CREATE</div>
+                    <div style="font-family:${HOUSE_PRINT_TOKENS.displayFamily};font-size:14px;font-weight:800;color:${HOUSE_BRAND.deepNavy};">MyComputing</div>
+                    <div style="font-family:${HOUSE_PRINT_TOKENS.monoFamily};font-size:8.5px;font-weight:700;color:${HOUSE_BRAND.inkSecondary};">THINK · CODE · CREATE</div>
                   </div>
                 </div>
                 <div style="text-align:center;">
                   <img src="${crestUrl}" alt="NIS West Bay Official Crest" style="width:56px;height:56px;object-fit:contain;margin:0 auto;display:block;" />
                 </div>
                 <div style="text-align:right;">
-                  <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:800;text-transform:uppercase;color:#1A3DA0;">${escapeBrandHtml(spec.yearGroup)}${spec.className ? ` · Class ${escapeBrandHtml(spec.className)}` : ''}</div>
-                  <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#475467;margin-top:2px;">${escapeBrandHtml(spec.certificateRef || 'Academic Year 2026–2027')}</div>
+                  <div style="font-family:${HOUSE_PRINT_TOKENS.monoFamily};font-size:10.5px;font-weight:800;text-transform:uppercase;color:${HOUSE_BRAND.royalBlue};">${escapeBrandHtml(spec.yearGroup)}${spec.className ? ` · Class ${escapeBrandHtml(spec.className)}` : ''}</div>
+                  <div style="font-family:${HOUSE_PRINT_TOKENS.monoFamily};font-size:9.5px;color:${HOUSE_BRAND.inkSecondary};margin-top:2px;">${escapeBrandHtml(spec.certificateRef || 'Academic Year 2026–2027')}</div>
                 </div>
               </div>
 
               <div style="text-align:center;margin-top:8px;">
-                <div style="font-size:10.5px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:#1A3DA0;">${escapeBrandHtml(HOUSE_STYLE_TOKENS.schoolName)} · Doha, Qatar</div>
-                <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#475467;margin-top:2px;">Key Stage 2 Computing Department</div>
-                <h1 style="font-family:'Cormorant Garamond',Georgia,serif;font-size:29px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#111827;margin:7px 0 5px;line-height:1.12;">${escapeBrandHtml(formalHeading)}</h1>
+                <div style="font-size:10.5px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:${HOUSE_BRAND.royalBlue};">${escapeBrandHtml(HOUSE_STYLE_TOKENS.schoolName)} · Doha, Qatar</div>
+                <div style="font-family:${HOUSE_PRINT_TOKENS.monoFamily};font-size:9.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:${HOUSE_BRAND.inkSecondary};margin-top:2px;">Key Stage 2 Computing Department</div>
+                <h1 style="font-family:${HOUSE_PRINT_TOKENS.editorialFamily};font-size:29px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${HOUSE_BRAND.deepNavy};margin:7px 0 5px;line-height:1.12;">${escapeBrandHtml(formalHeading)}</h1>
                 <div style="height:2px;width:200px;background:${HOUSE_STYLE_TOKENS.marigold};margin:0 auto;"></div>
               </div>
 
               <div style="text-align:center;margin-top:11px;">
-                <div style="font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:15px;color:#475467;">This certificate is proudly presented to</div>
+                <div style="font-family:${HOUSE_PRINT_TOKENS.editorialFamily};font-style:italic;font-size:15px;color:${HOUSE_BRAND.inkSecondary};">This certificate is proudly presented to</div>
                 <div style="display:inline-block;border-bottom:2px solid ${HOUSE_STYLE_TOKENS.marigold};padding:0 16px 3px;margin:4px 0 6px;">
-                  <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:34px;font-weight:700;color:#1A3DA0;line-height:1.1;">${escapeBrandHtml(spec.recipientName)}</div>
+                  <div style="font-family:${HOUSE_PRINT_TOKENS.editorialFamily};font-size:34px;font-weight:700;color:${HOUSE_BRAND.royalBlue};line-height:1.1;">${escapeBrandHtml(spec.recipientName)}</div>
                 </div>
-                <div style="font-size:11.5px;font-weight:800;color:#0B6650;">
+                <div style="font-size:11.5px;font-weight:800;color:${HOUSE_STRANDS.programming.deepHex};">
                   ${escapeBrandHtml(spec.yearGroup)}${spec.className ? ` · Class ${escapeBrandHtml(spec.className)}` : ''}${spec.attainmentBand ? ` · Attainment Band: ${escapeBrandHtml(spec.attainmentBand)}` : ''}
                 </div>
                 <div style="margin-top:8px;">
-                  <span style="display:inline-block;background:#EEF3FF;border:1px solid #2554D4;border-radius:8px;padding:5px 16px;font-family:'Bricolage Grotesque',sans-serif;font-size:15px;font-weight:800;color:#1A3DA0;">${escapeBrandHtml(spec.awardTitle)}</span>
+                  <span style="display:inline-block;background:${HOUSE_STRANDS.systems.tintHex};border:1px solid ${HOUSE_STRANDS.systems.hex};border-radius:8px;padding:5px 16px;font-family:${HOUSE_PRINT_TOKENS.displayFamily};font-size:15px;font-weight:800;color:${HOUSE_BRAND.royalBlue};">${escapeBrandHtml(spec.awardTitle)}</span>
                 </div>
-                <p style="max-width:720px;margin:9px auto 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:15px;line-height:1.4;color:#1E293B;">${escapeBrandHtml(spec.citation)}</p>
+                <p style="max-width:720px;margin:9px auto 0;font-family:${HOUSE_PRINT_TOKENS.editorialFamily};font-size:15px;line-height:1.4;color:#1E293B;">${escapeBrandHtml(spec.citation)}</p>
               </div>
 
               ${metricsHtml}
 
-              <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;border-top:1px solid #CBD5E1;margin-top:14px;padding-top:12px;font-size:10.5px;">
+              <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;border-top:1px solid ${HOUSE_PRINT_TOKENS.borderSoft};margin-top:14px;padding-top:12px;font-size:10.5px;">
                 <div style="text-align:center;">
-                  <div style="font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:22px;font-weight:700;color:#111827;line-height:1;">${escapeBrandHtml(spec.signedBy)}</div>
-                  <div style="height:1px;width:160px;background:#1A3DA0;margin:5px auto 4px;"></div>
-                  <div style="font-weight:800;color:#111827;">${escapeBrandHtml(spec.signedBy)}</div>
-                  <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#475467;">${escapeBrandHtml(roleTitle)}</div>
+                  <div style="font-family:${HOUSE_PRINT_TOKENS.editorialFamily};font-style:italic;font-size:22px;font-weight:700;color:${HOUSE_BRAND.deepNavy};line-height:1;">${escapeBrandHtml(spec.signedBy)}</div>
+                  <div style="height:1px;width:160px;background:${HOUSE_BRAND.royalBlue};margin:5px auto 4px;"></div>
+                  <div style="font-weight:800;color:${HOUSE_BRAND.deepNavy};">${escapeBrandHtml(spec.signedBy)}</div>
+                  <div style="font-family:${HOUSE_PRINT_TOKENS.monoFamily};font-size:9.5px;color:${HOUSE_BRAND.inkSecondary};">${escapeBrandHtml(roleTitle)}</div>
                 </div>
 
-                <div style="width:76px;height:76px;border-radius:999px;border:3px solid ${HOUSE_STYLE_TOKENS.marigold};background:#FFF8EB;padding:3px;display:flex;align-items:center;justify-content:center;text-align:center;">
-                  <div style="width:100%;height:100%;border-radius:999px;border:1px solid #1A3DA0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
-                    <span style="font-family:'IBM Plex Mono',monospace;font-size:6.5px;font-weight:700;color:#9A5D0A;text-transform:uppercase;">Official Seal</span>
-                    <span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:9.5px;font-weight:700;color:#1A3DA0;line-height:1.1;margin-top:1px;">NIS WEST BAY</span>
-                    <span style="font-size:6.5px;font-weight:800;color:#0B6650;text-transform:uppercase;">KS2 Computing</span>
-                    <span style="font-family:'IBM Plex Mono',monospace;font-size:6.5px;font-weight:700;color:#9A5D0A;">2026–2027</span>
+                <div style="width:76px;height:76px;border-radius:999px;border:3px solid ${HOUSE_STYLE_TOKENS.marigold};background:${HOUSE_BRAND.warmGoldTint};padding:3px;display:flex;align-items:center;justify-content:center;text-align:center;">
+                  <div style="width:100%;height:100%;border-radius:999px;border:1px solid ${HOUSE_BRAND.royalBlue};display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                    <span style="font-family:${HOUSE_PRINT_TOKENS.monoFamily};font-size:6.5px;font-weight:700;color:${HOUSE_BRAND.warmGoldDeep};text-transform:uppercase;">Official Seal</span>
+                    <span style="font-family:${HOUSE_PRINT_TOKENS.editorialFamily};font-size:9.5px;font-weight:700;color:${HOUSE_BRAND.royalBlue};line-height:1.1;margin-top:1px;">NIS WEST BAY</span>
+                    <span style="font-size:6.5px;font-weight:800;color:${HOUSE_STRANDS.programming.deepHex};text-transform:uppercase;">KS2 Computing</span>
+                    <span style="font-family:${HOUSE_PRINT_TOKENS.monoFamily};font-size:6.5px;font-weight:700;color:${HOUSE_BRAND.warmGoldDeep};">2026–2027</span>
                   </div>
                 </div>
 
                 <div style="text-align:center;">
-                  <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:17px;font-weight:700;color:#111827;line-height:1;">${escapeBrandHtml(spec.dateLabel)}</div>
-                  <div style="height:1px;width:160px;background:#1A3DA0;margin:6px auto 4px;"></div>
-                  <div style="font-weight:800;color:#111827;">Date Awarded</div>
-                  <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#475467;">Academic Year 2026–2027</div>
+                  <div style="font-family:${HOUSE_PRINT_TOKENS.editorialFamily};font-size:17px;font-weight:700;color:${HOUSE_BRAND.deepNavy};line-height:1;">${escapeBrandHtml(spec.dateLabel)}</div>
+                  <div style="height:1px;width:160px;background:${HOUSE_BRAND.royalBlue};margin:6px auto 4px;"></div>
+                  <div style="font-weight:800;color:${HOUSE_BRAND.deepNavy};">Date Awarded</div>
+                  <div style="font-family:${HOUSE_PRINT_TOKENS.monoFamily};font-size:9.5px;color:${HOUSE_BRAND.inkSecondary};">Academic Year 2026–2027</div>
                 </div>
               </div>
 
@@ -488,17 +490,31 @@ export function buildHouseStylePrintCss(options?: { landscape?: boolean }): stri
       margin: 12px 0;
     }
 
-    /* Reusable House-Style Print Layout Primitives */
+    /* Reusable House-Style Print Layout Primitives (LTR & Arabic RTL aware) */
+    [dir="rtl"] body,
+    [dir="rtl"] .print-container {
+      font-family: ${HOUSE_PRINT_TOKENS.fontFamilyRtl};
+    }
+    :where([dir="rtl"] .print-container) thead th,
+    :where([dir="rtl"] .print-container) tbody td {
+      text-align: right;
+    }
+    :where([dir="rtl"] .print-container) ul,
+    :where([dir="rtl"] .print-container) ol {
+      padding-left: 0;
+      padding-right: 18px;
+    }
+
     .hs-meta-strip {
       display: flex;
       flex-wrap: wrap;
       gap: 10px 16px;
       padding: 8px 12px;
       margin: 0 0 12px;
-      border: 1px solid #cbd5e1;
-      border-left: 4px solid ${HOUSE_STYLE_TOKENS.cobalt};
+      border: 1px solid ${HOUSE_PRINT_TOKENS.borderSoft};
+      border-inline-start: 4px solid ${HOUSE_STYLE_TOKENS.cobalt};
       border-radius: 6px;
-      background: #f8fafc;
+      background: ${HOUSE_PRINT_TOKENS.zebraBg};
       font-size: 9pt;
       color: #1e293b;
       break-inside: avoid;
@@ -513,7 +529,7 @@ export function buildHouseStylePrintCss(options?: { landscape?: boolean }): stri
       page-break-inside: avoid;
     }
     .hs-kpi-card {
-      border: 1px solid #cbd5e1;
+      border: 1px solid ${HOUSE_PRINT_TOKENS.borderSoft};
       border-top: 3px solid ${HOUSE_STYLE_TOKENS.cobalt};
       border-radius: 6px;
       padding: 8px 10px;
@@ -524,37 +540,37 @@ export function buildHouseStylePrintCss(options?: { landscape?: boolean }): stri
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: #475569;
+      color: ${HOUSE_PRINT_TOKENS.inkSecondary};
     }
     .hs-kpi-value {
-      font-family: 'IBM Plex Mono', monospace;
+      font-family: ${HOUSE_PRINT_TOKENS.monoFamily};
       font-size: 14pt;
       font-weight: 700;
-      color: #0f172a;
+      color: ${HOUSE_PRINT_TOKENS.inkPrimary};
       margin-top: 2px;
     }
     .hs-section {
-      border: 1px solid #cbd5e1;
+      border: 1px solid ${HOUSE_PRINT_TOKENS.borderSoft};
       border-radius: 8px;
       padding: 10px 12px;
       margin: 0 0 10px;
       background: #ffffff;
     }
     .hs-callout {
-      border: 1px solid #cbd5e1;
-      border-left: 4px solid ${HOUSE_STYLE_TOKENS.cobalt};
+      border: 1px solid ${HOUSE_PRINT_TOKENS.borderSoft};
+      border-inline-start: 4px solid ${HOUSE_STYLE_TOKENS.cobalt};
       border-radius: 6px;
       padding: 8px 12px;
-      background: #eef3ff;
-      color: #1e3a8a;
+      background: ${HOUSE_STRANDS.systems.tintHex};
+      color: ${HOUSE_BRAND.royalBlue};
       font-size: 9pt;
       margin: 8px 0;
       break-inside: avoid;
       page-break-inside: avoid;
     }
-    .hs-callout-green { border-left-color: ${HOUSE_STYLE_TOKENS.emerald}; background: #ecfbf6; color: #0b6650; }
-    .hs-callout-amber { border-left-color: ${HOUSE_STYLE_TOKENS.marigold}; background: #fff8eb; color: #9a5d0a; }
-    .hs-callout-red { border-left-color: ${HOUSE_STYLE_TOKENS.vermilion}; background: #fff1ee; color: #b2361f; }
+    .hs-callout-green { border-inline-start-color: ${HOUSE_STYLE_TOKENS.emerald}; background: ${HOUSE_STRANDS.programming.tintHex}; color: ${HOUSE_STRANDS.programming.deepHex}; }
+    .hs-callout-amber { border-inline-start-color: ${HOUSE_STYLE_TOKENS.marigold}; background: ${HOUSE_STRANDS.data.tintHex}; color: ${HOUSE_STRANDS.data.deepHex}; }
+    .hs-callout-red { border-inline-start-color: ${HOUSE_STYLE_TOKENS.vermilion}; background: ${HOUSE_STRANDS.media.tintHex}; color: ${HOUSE_STRANDS.media.deepHex}; }
     .hs-badge {
       display: inline-block;
       border-radius: 999px;

@@ -60,6 +60,10 @@ interface TeacherTimetableTabProps {
   isAdmin: boolean;
   assignedClasses?: string[];
   onJumpToClass?: (className: string) => void;
+  initialSubTab?: {
+    tab: 'weekly' | 'duty-rota' | 'timings' | 'handover';
+    nonce: number;
+  } | null;
 }
 
 export function TeacherTimetableTab({
@@ -68,6 +72,7 @@ export function TeacherTimetableTab({
   isAdmin,
   assignedClasses = [],
   onJumpToClass,
+  initialSubTab = null,
 }: TeacherTimetableTabProps) {
   const db = useAfLDatabase();
   const schedule = useMemo(
@@ -107,7 +112,18 @@ export function TeacherTimetableTab({
     return all;
   }, [db.classStates, db.students, isAdmin, assignedClasses]);
 
-  const [subTab, setSubTab] = useState<'weekly' | 'duty-rota' | 'timings' | 'handover'>('weekly');
+  const [subTab, setSubTab] = useState<'weekly' | 'duty-rota' | 'timings' | 'handover'>(
+    initialSubTab?.tab ?? 'weekly'
+  );
+
+  useEffect(() => {
+    if (!initialSubTab) return;
+    if (initialSubTab.tab === 'duty-rota' && !isAdmin) {
+      setSubTab('weekly');
+      return;
+    }
+    setSubTab(initialSubTab.tab);
+  }, [initialSubTab?.nonce, isAdmin]);
   const [timingEditorMode, setTimingEditorMode] = useState<'normal' | 'ramadan'>(
     schedule.forceRamadanMode ? 'ramadan' : 'normal'
   );
@@ -450,7 +466,7 @@ export function TeacherTimetableTab({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold text-strand-systems-deep">
               <CalendarClock className="h-3.5 w-3.5" />
               Teacher Timetable &amp; Bell Schedule ({activeScheduleInfo.mode === 'ramadan' ? 'Ramadan Active' : 'Normal Active'})
             </span>
@@ -619,7 +635,7 @@ export function TeacherTimetableTab({
               <button
                 type="button"
                 onClick={() => handleForceWeatherMode('both-inside', true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/40 px-3 py-1.5 text-xs font-extrabold text-rose-900 dark:text-rose-200 hover:bg-rose-100"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-red-300 dark:border-red-700 bg-strand-media-tint dark:bg-red-950/40 px-3 py-1.5 text-xs font-extrabold text-strand-media-deep dark:text-red-200 hover:bg-red-100"
                 title="Force indoor breaks for today only (e.g. sandstorm or extreme heat)"
               >
                 <Building2 className="h-3.5 w-3.5" />
@@ -1016,7 +1032,7 @@ export function TeacherTimetableTab({
                         </td>
                         <td
                           colSpan={5}
-                          className="border border-slate-200 dark:border-slate-700 px-3 py-2 text-center font-bold text-ink-secondary uppercase tracking-wider text-xs"
+                          className="border border-slate-200 dark:border-slate-700 px-3 py-2 text-center font-bold text-ink-secondary text-xs"
                         >
                           {period.label} · {period.startTime} – {period.endTime}
                         </td>

@@ -89,7 +89,7 @@ export const PROFILE_THEMES: ProfilePerkDefinition[] = [
     houseAccent: 'red',
     previewGradient: 'from-[#C83E26] via-[#F46B53] to-[#FFE6E0]',
     cssClass:
-      'border-2 border-[#F46B53] bg-gradient-to-b from-[#FFF7F5] via-white to-white dark:from-rose-950/70 dark:via-slate-900 dark:to-slate-900 shadow-[0_8px_24px_rgba(244,107,83,0.16)]',
+      'border-2 border-[#F46B53] bg-gradient-to-b from-[#FFF7F5] via-white to-white dark:from-red-950/70 dark:via-slate-900 dark:to-slate-900 shadow-[0_8px_24px_rgba(244,107,83,0.16)]',
     bannerClass: 'from-[#B8321C] via-[#F46B53] to-[#FCA595]',
     avatarRingClass: 'ring-4 ring-[#F46B53]/55 shadow-[0_0_16px_rgba(244,107,83,0.32)]',
     isUnlocked: () => true,

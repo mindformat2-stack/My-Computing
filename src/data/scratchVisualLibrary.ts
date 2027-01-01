@@ -73,7 +73,7 @@ export const SCRATCH_CATEGORIES: ScratchCategoryMeta[] = [
     label: 'Sound (Magenta)',
     shortLabel: 'Sound',
     dotColor: '#CF63CF',
-    badgeClasses: 'border-rose-200 bg-rose-50 text-rose-900',
+    badgeClasses: 'border-red-200 bg-strand-media-tint text-strand-media-deep',
     description: 'Plays music and sound effects, changes pitch, adjusts volume, and stops audio.',
   },
   {
@@ -97,7 +97,7 @@ export const SCRATCH_CATEGORIES: ScratchCategoryMeta[] = [
     label: 'Sensing (Light Blue)',
     shortLabel: 'Sensing',
     dotColor: '#5CB1D6',
-    badgeClasses: 'border-cyan-200 bg-cyan-50 text-cyan-900',
+    badgeClasses: 'border-blue-200 bg-blue-50 text-blue-900',
     description: 'Checks collisions, key presses, mouse movement, timers, and asks players quiz questions.',
   },
   {
@@ -121,7 +121,7 @@ export const SCRATCH_CATEGORIES: ScratchCategoryMeta[] = [
     label: 'My Blocks (Pink)',
     shortLabel: 'My Blocks',
     dotColor: '#FF6680',
-    badgeClasses: 'border-rose-200 bg-rose-50 text-rose-900',
+    badgeClasses: 'border-red-200 bg-strand-media-tint text-strand-media-deep',
     description: 'Lets confident coders invent their own reusable custom blocks to keep big games tidy.',
   },
 ];

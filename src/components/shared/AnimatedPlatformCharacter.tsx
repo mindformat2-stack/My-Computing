@@ -50,7 +50,7 @@ export const HD_CHARACTER_RINGS: Record<RigCharacterId, string> = {
   datapanda: 'ring-emerald-400/55 shadow-[0_8px_22px_rgba(16,185,129,0.28)]',
   pixelina: 'ring-amber-300/60 shadow-[0_8px_22px_rgba(245,158,11,0.28)]',
   sparkychip: 'ring-blue-400/55 shadow-[0_8px_22px_rgba(14,165,233,0.28)]',
-  cyberrover: 'ring-cyan-400/55 shadow-[0_8px_22px_rgba(6,182,212,0.28)]',
+  cyberrover: 'ring-blue-400/55 shadow-[0_8px_22px_rgba(37,84,212,0.28)]',
 };
 
 export interface AnimatedPlatformCharacterProps {
@@ -96,45 +96,45 @@ export function AnimatedPlatformCharacter({
     switch (action) {
       case 'wave':
         return {
-          y: [0, -4, 0],
-          rotate: [-2.5, 2.5, -2.5],
-          scale: [1, 1.03, 1],
+          y: [0, -1.2, 0],
+          rotate: [-1.8, 1.8, -1.8],
+          scale: [1, 1.018, 1],
         };
       case 'giggle':
         return {
-          y: [0, -6, 0, -4, 0],
-          rotate: [-3, 3, -2, 2, 0],
-          scale: [1, 1.05, 0.98, 1.04, 1],
+          y: [0, -1.5, 0],
+          rotate: [-2.2, 2.2, -1.4, 1.4, 0],
+          scale: [1, 1.022, 0.995, 1.018, 1],
         };
       case 'wink':
         return {
-          y: [0, -3, 0],
-          rotate: [0, 4, 0],
-          scale: [1, 1.03, 1],
+          y: [0, -1, 0],
+          rotate: [0, 2.4, 0],
+          scale: [1, 1.015, 1],
         };
       case 'dance':
         return {
-          y: [0, -6, 0],
-          rotate: [-4, 4, -4],
-          scale: [1, 1.05, 1],
+          y: [0, -1.6, 0],
+          rotate: [-2.4, 2.4, -2.4],
+          scale: [1, 1.02, 1],
         };
       case 'oops':
         return {
-          y: [0, -5, 0],
-          rotate: [-5, 5, -5],
-          scale: [1, 0.96, 1.02, 1],
+          y: [0, -1.2, 0],
+          rotate: [-2.6, 2.6, -2.6],
+          scale: [1, 0.985, 1.01, 1],
         };
       case 'walk':
       default:
         return {
-          y: [0, -3.5, 0],
-          rotate: [-1.5, 1.5, -1.5],
-          scale: [1, 1.015, 1],
+          y: [0, -1.1, 0],
+          rotate: [-1.2, 1.2, -1.2],
+          scale: [1, 1.012, 1],
         };
     }
   }, [action, prefersReduced]);
 
-  const durationSec = action === 'giggle' || action === 'oops' ? 1.4 : action === 'dance' ? 1.8 : 2.8;
+  const durationSec = action === 'giggle' || action === 'oops' ? 2.4 : action === 'dance' ? 2.8 : 3.6;
 
   return (
     <motion.div

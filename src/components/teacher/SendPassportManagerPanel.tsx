@@ -169,7 +169,7 @@ export function SendPassportManagerPanel({
       <section className="studio-card p-5 space-y-4 dark:bg-slate-900 dark:border-slate-700">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-3.5">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-strand-systems dark:text-blue-400">
+            <div className="flex items-center gap-2 text-xs font-mono font-bold text-strand-systems dark:text-blue-400">
               <HeartHandshake className="h-4 w-4" />
               <span>Inclusion &amp; Classroom Provision · Staff Governance</span>
             </div>
@@ -243,9 +243,9 @@ export function SendPassportManagerPanel({
         {errorMsg && (
           <div
             role="alert"
-            className="flex items-center gap-2 rounded-xl border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/60 px-3.5 py-2 text-xs font-semibold text-rose-900 dark:text-rose-200"
+            className="flex items-center gap-2 rounded-xl border border-red-300 dark:border-red-700 bg-strand-media-tint dark:bg-red-950/60 px-3.5 py-2 text-xs font-semibold text-strand-media-deep dark:text-red-200"
           >
-            <ShieldAlert className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+            <ShieldAlert className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
             <span>{errorMsg}</span>
           </div>
         )}
@@ -265,7 +265,7 @@ export function SendPassportManagerPanel({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Pupil List */}
           <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas/60 dark:bg-slate-900 overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-mono font-bold text-slate-600 dark:text-slate-300">
               <span>KS2 Pupils ({filteredStudents.length})</span>
               <span>Provision Status</span>
             </div>
@@ -327,7 +327,7 @@ export function SendPassportManagerPanel({
                   Select a pupil to view or configure their Provision Passport
                 </p>
                 <p className="max-w-sm text-xs text-slate-500 dark:text-slate-400">
-                  Focus on actionable computing lab strategies (e.g. front-row seating, reading tint, chunked checklists, bilingual vocabulary) rather than clinical diagnosis text.
+                  Focus on practical computing lab strategies (e.g. front-row seating, reading tint, chunked checklists, bilingual vocabulary) rather than clinical diagnosis text.
                 </p>
               </div>
             ) : (

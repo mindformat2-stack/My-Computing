@@ -665,7 +665,7 @@ export function AnalyticsRosterTab({
                     <span className="mx-0.5 text-slate-300 dark:text-slate-600">/</span>
                     <span className="text-amber-700 dark:text-amber-400">{row.unitMetrics.ragCounts.amber}A</span>
                     <span className="mx-0.5 text-slate-300 dark:text-slate-600">/</span>
-                    <span className="text-strand-media-deep dark:text-rose-400">{row.unitMetrics.ragCounts.red}R</span>
+                    <span className="text-strand-media-deep dark:text-red-400">{row.unitMetrics.ragCounts.red}R</span>
                   </td>
 
                   {!termGradingFocus &&

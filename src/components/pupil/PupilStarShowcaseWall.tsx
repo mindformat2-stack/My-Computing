@@ -123,7 +123,7 @@ export function PupilStarShowcaseWall({ student }: PupilStarShowcaseWallProps) {
     <section className="studio-card p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
+          <p className="font-mono text-xs font-extrabold text-strand-data-deep">
             Teacher-Moderated Gallery · Guided Praise &amp; Two Stars &amp; a Debug Tip
           </p>
           <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
@@ -250,7 +250,7 @@ export function PupilStarShowcaseWall({ student }: PupilStarShowcaseWallProps) {
                         onClick={() =>
                           setOpenCritiqueId(isBuilderOpen ? null : item.id)
                         }
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-strand-systems/30 bg-strand-systems-tint px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-[#E0EAFF]"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-strand-systems/30 bg-strand-systems-tint px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-blue-100"
                       >
                         <MessageSquareHeart className="h-3.5 w-3.5" />
                         {isBuilderOpen ? 'Close Builder' : 'Two Stars & a Debug Tip'}
@@ -274,7 +274,7 @@ export function PupilStarShowcaseWall({ student }: PupilStarShowcaseWallProps) {
                   {isBuilderOpen && !hasCritiqued && (
                     <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep flex items-center gap-1">
+                        <span className="text-xs font-extrabold text-strand-systems-deep flex items-center gap-1">
                           <Sparkles className="h-3.5 w-3.5" />
                           Pick Two Stars &amp; an Optional Debug Tip
                         </span>

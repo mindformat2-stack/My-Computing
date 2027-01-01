@@ -27,6 +27,8 @@ interface PrismSegmentedTabsProps<T extends string> {
   accent?: AccentTone;
   size?: 'sm' | 'md';
   fullWidth?: boolean;
+  /** Stay full-width grid on mobile phones and shrink snugly inline from sm: upward (prevents overlap). */
+  inlineFromSm?: boolean;
   className?: string;
 }
 
@@ -43,6 +45,7 @@ export function PrismSegmentedTabs<T extends string>({
   accent = 'cobalt',
   size = 'md',
   fullWidth = false,
+  inlineFromSm = false,
   className = '',
 }: PrismSegmentedTabsProps<T>) {
   const heightCls =
@@ -50,8 +53,15 @@ export function PrismSegmentedTabs<T extends string>({
       ? 'min-h-[40px] px-3 py-2 text-xs'
       : 'min-h-[42px] px-3 sm:px-4 py-2 text-xs sm:text-[13px]';
 
-  const equalGridCols =
-    fullWidth && items.length === 2
+  const equalGridCols = inlineFromSm
+    ? `grid gap-1.5 w-full ${
+        items.length === 2
+          ? 'grid-cols-2'
+          : items.length === 3
+            ? 'grid-cols-3'
+            : 'grid-cols-2'
+      } sm:inline-flex sm:w-auto sm:gap-1`
+    : fullWidth && items.length === 2
       ? 'grid grid-cols-2 gap-1.5 w-full'
       : fullWidth && items.length === 3
         ? 'grid grid-cols-1 sm:grid-cols-3 gap-1.5 w-full'
@@ -112,8 +122,8 @@ export function PrismSegmentedTabs<T extends string>({
                 onChange(item.id);
               }
             }}
-            className={`relative inline-flex min-w-0 shrink-0 items-center justify-center gap-2 rounded-xl font-extrabold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${heightCls} ${
-              fullWidth ? 'w-full' : ''
+            className={`relative inline-flex min-w-0 items-center justify-center gap-2 rounded-xl font-extrabold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${heightCls} ${
+              inlineFromSm ? 'w-full sm:w-auto sm:flex-none' : fullWidth ? 'w-full' : 'shrink-0'
             } ${spanLastOddOnMobile} ${
               active
                 ? accent === 'marigold'

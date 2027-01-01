@@ -51,7 +51,7 @@ const STRAND_SPECS: Record<CanonicalStrand, StrandVisualSpec> = {
     secondary: '#60A5FA',
     glowRgba: 'rgba(37, 84, 212, 0.22)',
     frostTint: 'from-strand-systems-tint/95 via-white/95 to-canvas dark:from-blue-950/90 dark:via-slate-900/95 dark:to-slate-950',
-    fallbackGradient: 'from-strand-systems-deep via-strand-systems to-[#60A5FA]',
+    fallbackGradient: 'from-strand-systems-deep via-strand-systems to-blue-400',
     borderClass: 'border-strand-systems',
     frameClass: 'house-placeholder-cobalt',
     accentTextClass: 'text-strand-systems-deep dark:text-blue-300',
@@ -68,11 +68,11 @@ const STRAND_SPECS: Record<CanonicalStrand, StrandVisualSpec> = {
     primary: '#E04E32',
     secondary: '#F59E0B',
     glowRgba: 'rgba(224, 78, 50, 0.2)',
-    frostTint: 'from-[#FFF3EE]/95 via-white/95 to-canvas dark:from-rose-950/90 dark:via-slate-900/95 dark:to-slate-950',
-    fallbackGradient: 'from-[#9A3412] via-strand-media to-[#F59E0B]',
+    frostTint: 'from-strand-media-tint/95 via-white/95 to-canvas dark:from-red-950/90 dark:via-slate-900/95 dark:to-slate-950',
+    fallbackGradient: 'from-strand-media-deep via-strand-media to-house-gold',
     borderClass: 'border-strand-media',
     frameClass: 'house-placeholder-vermilion',
-    accentTextClass: 'text-[#9A3412] dark:text-rose-300',
+    accentTextClass: 'text-strand-media-deep dark:text-red-300',
     youngCharacterName: 'Milo the Studio Sprite',
     olderCharacterName: 'Vex the Pixel Director',
     youngImage: mediaStudioImg,
@@ -87,7 +87,7 @@ const STRAND_SPECS: Record<CanonicalStrand, StrandVisualSpec> = {
     secondary: '#34D399',
     glowRgba: 'rgba(15, 139, 109, 0.2)',
     frostTint: 'from-strand-programming-tint/95 via-white/95 to-canvas dark:from-emerald-950/90 dark:via-slate-900/95 dark:to-slate-950',
-    fallbackGradient: 'from-strand-programming-deep via-strand-programming to-[#34D399]',
+    fallbackGradient: 'from-strand-programming-deep via-strand-programming to-emerald-400',
     borderClass: 'border-strand-programming',
     frameClass: 'house-placeholder-emerald',
     accentTextClass: 'text-strand-programming-deep dark:text-emerald-300',
@@ -101,11 +101,11 @@ const STRAND_SPECS: Record<CanonicalStrand, StrandVisualSpec> = {
   },
   'Data & Information': {
     strand: 'Data & Information',
-    primary: '#D98A16',
+    primary: '#F59E0B',
     secondary: '#2554D4',
-    glowRgba: 'rgba(217, 138, 22, 0.22)',
-    frostTint: 'from-[#FFF9EB]/95 via-white/95 to-canvas dark:from-amber-950/90 dark:via-slate-900/95 dark:to-slate-950',
-    fallbackGradient: 'from-strand-data-deep via-strand-data to-[#F59E0B]',
+    glowRgba: 'rgba(245, 158, 11, 0.22)',
+    frostTint: 'from-strand-data-tint/95 via-white/95 to-canvas dark:from-amber-950/90 dark:via-slate-900/95 dark:to-slate-950',
+    fallbackGradient: 'from-strand-data-deep via-strand-data to-house-gold',
     borderClass: 'border-strand-data',
     frameClass: 'house-placeholder-marigold',
     accentTextClass: 'text-strand-data-deep dark:text-amber-300',
@@ -399,7 +399,7 @@ export function TopicPlaceholderScene({
 
         {/* Official House-Style metadata lockup with MyComputing logo emblem */}
         <div
-          className={`flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-xs font-bold uppercase tracking-[0.08em] ${spec.accentTextClass}`}
+          className={`flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-xs font-bold ${spec.accentTextClass}`}
         >
           <LogicPrismLogo variant="emblem" size="xs" className="h-6 w-6" />
           <span>{metaHeadline}</span>

@@ -92,7 +92,7 @@ const COLOR_STYLE: Record<
   vermilion: {
     label: 'RED',
     bg: 'bg-strand-media',
-    border: 'border-rose-300',
+    border: 'border-red-300',
     text: 'text-white',
   },
 };
@@ -671,7 +671,7 @@ export function PixelForgeRacerGame({
                 isRover
                   ? 'border-blue-300 bg-blue-900/80 shadow-[0_0_16px_rgba(56,189,248,0.65)]'
                   : drone
-                    ? 'border-rose-400 bg-rose-950/90'
+                    ? 'border-red-400 bg-red-950/90'
                     : token
                       ? `${COLOR_STYLE[token.color].border} ${COLOR_STYLE[token.color].bg}`
                       : 'border-slate-700/80 bg-slate-950/75 hover:border-emerald-400/50'
@@ -733,7 +733,7 @@ export function PixelForgeRacerGame({
                     <Heart
                       key={i}
                       className={`h-3.5 w-3.5 ${
-                        i < hearts ? 'fill-rose-500 text-rose-400' : 'text-slate-700'
+                        i < hearts ? 'fill-red-500 text-red-400' : 'text-slate-700'
                       }`}
                     />
                   ))}
@@ -805,7 +805,7 @@ export function PixelForgeRacerGame({
       {/* Active IF Selection Rule Banner — Compact High-Contrast Telemetry */}
       <div className="rounded-xl border border-emerald-400/45 bg-slate-950 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-white">
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-          <span className="rounded-md bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 font-mono text-xs font-black uppercase text-emerald-300 shrink-0">
+          <span className="rounded-md bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 font-mono text-xs font-black text-emerald-300 shrink-0">
             LIVE RULE
           </span>
           <span className="font-mono text-sm sm:text-base font-black text-white">
@@ -824,7 +824,7 @@ export function PixelForgeRacerGame({
       {/* Full-Viewport HD 3D Arena Stage */}
       <section
         className={`relative flex-1 min-h-[440px] h-[clamp(440px,calc(100dvh-205px),760px)] overflow-hidden rounded-2xl border-2 bg-arcade-stage text-white shadow-2xl transition-colors ${
-          hitFlash ? 'border-rose-500' : 'border-emerald-400/45'
+          hitFlash ? 'border-red-500' : 'border-emerald-400/45'
         }`}
       >
         <PixelForge3DViewport
@@ -882,7 +882,7 @@ export function PixelForgeRacerGame({
 
         {/* Compact Color & Drone Key (Bottom-Left, solid dark surface, pointer-events-none) */}
         <div className="pointer-events-none select-none absolute bottom-3 left-3 z-20 hidden sm:flex items-center gap-2 rounded-xl border border-white/15 bg-slate-950/92 px-3 py-1.5 text-xs font-bold text-slate-200">
-          <ShieldAlert className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+          <ShieldAlert className="h-3.5 w-3.5 text-red-400 shrink-0" />
           <span>Dodge Red Drones · Tap any 3D tile or use WASD / Arrows</span>
         </div>
 

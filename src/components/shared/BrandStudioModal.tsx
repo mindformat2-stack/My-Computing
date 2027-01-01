@@ -193,7 +193,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
               <section className="studio-card p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-systems">
+                    <p className="font-mono text-xs font-semibold text-strand-systems">
                       Core House Style Tokens
                     </p>
                     <h3 className="mt-0.5 font-display text-base font-extrabold text-ink-primary">
@@ -270,7 +270,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
 
               {/* Official Studio Visuals Gallery */}
               <section className="studio-card p-5 space-y-3">
-                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-systems">
+                <p className="font-mono text-xs font-semibold text-strand-systems">
                   Official Daylight Atelier Studio Visuals
                 </p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -303,7 +303,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
 
               {/* Direct Section Navigation */}
               <section className="studio-card p-5 space-y-3">
-                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+                <p className="font-mono text-xs font-semibold text-ink-secondary">
                   Jump to Brand Studio Sections
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -327,7 +327,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
             <div className="space-y-5">
               {/* Official Untouched Logo & Crest Visual Cards */}
               <section className="studio-card p-5 space-y-3">
-                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-systems">
+                <p className="font-mono text-xs font-semibold text-strand-systems">
                   Official Logos &amp; School Crests (Untouched Original Proportions)
                 </p>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -377,7 +377,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
               </section>
 
               <section className="studio-card p-5 space-y-3">
-                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-programming">
+                <p className="font-mono text-xs font-semibold text-strand-programming">
                   Website UI Element Kits &amp; Printable SVG Templates
                 </p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -418,7 +418,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
             <section className="studio-card p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-systems">
+                  <p className="font-mono text-xs font-semibold text-strand-systems">
                     28-Symbol Website Icon Foundry (Local Crisp SVGs)
                   </p>
                   <p className="text-xs text-ink-secondary mt-0.5">
@@ -481,7 +481,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
             <section className="studio-card p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-systems">
+                  <p className="font-mono text-xs font-semibold text-strand-systems">
                     24-Unit Visual Curriculum Atlas (Years 3–6)
                   </p>
                   <p className="text-xs text-ink-secondary mt-0.5">

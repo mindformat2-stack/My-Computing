@@ -94,7 +94,7 @@ test('Language Gate — Arabic translations remain hidden until Arabic is select
 
   // ParentPortalView family keyword chips omit Arabic in English mode and pass lang to PrivacyNoticeModal
   assert.match(parentSrc, /lang === 'ar' \? `\$\{kw\.ar\} \(\$\{kw\.en\}\)` : kw\.en/);
-  assert.match(parentSrc, /<PrivacyNoticeModal open=\{showPrivacyNotice\} onClose=\{\(\) => setShowPrivacyNotice\(false\)\} lang=\{lang\} \/>/);
+  assert.match(parentSrc, /<PrivacyNoticeModal[\s\S]*?open=\{showPrivacyNotice\}[\s\S]*?onClose=\{\(\) => setShowPrivacyNotice\(false\)\}[\s\S]*?lang=\{lang\}/);
   assert.match(parentSrc, /<span>\{lang === 'en' \? 'EN' : 'العربية'\}<\/span>/);
 
   // SequencedLessonJourney gates Arabic key words heading & badge on showArabicGlossary

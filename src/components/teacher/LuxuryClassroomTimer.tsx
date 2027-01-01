@@ -248,7 +248,7 @@ export function LuxuryClassroomTimerPanel({
         {/* Header Bar */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-amber-300">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300">
               <Sparkles className="h-3.5 w-3.5 text-amber-300" />
               <span>Classroom Focus Timer</span>
             </div>
@@ -473,7 +473,7 @@ export function LuxuryTimerFullscreenModal({
       <div className="relative z-10 w-full max-w-4xl flex flex-col items-center gap-7">
         {/* Top Bar */}
         <div className="w-full flex items-center justify-between gap-4">
-          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-amber-300">
+          <div className="inline-flex items-center gap-2 text-xs font-bold text-amber-300">
             <Timer className="h-4 w-4" />
             <span>Newton International School West Bay · Computing Lab</span>
           </div>

@@ -91,8 +91,8 @@ function buildOfflineFallbackReply(
         `T — Test: ${firstRescue ? `Stuck on “${firstRescue.problem}”? ${firstRescue.fix}` : 'Run your work and check for tiny bugs!'}`,
       ],
       goldenTakeaway: firstWord
-        ? `Power Word to remember: ${firstWord.term} (${firstWord.definition})`
-        : `Plan, Build, Test — every great programmer debugs!`,
+        ? `Key word to remember: ${firstWord.term} (${firstWord.definition})`
+        : `Plan, Build, Test — every programmer debugs as they go!`,
     };
   }
 
@@ -101,7 +101,7 @@ function buildOfflineFallbackReply(
     const qDef = firstWord?.definition ?? lesson.learningObjective;
     return shuffleReplyPractice({
       headline: `Quick Lesson Practice · ${lesson.title}`,
-      explanation: `Let’s check your understanding of ${lesson.title} using today’s Lesson Guide!`,
+      explanation: `Let’s check what you know about ${lesson.title} using today’s Lesson Guide!`,
       bulletPoints: steps.length > 0 ? steps : [lesson.learningObjective],
       goldenTakeaway: hp?.bigIdea || `Knowing what “${qTerm}” does helps you master ${unit.title}.`,
       practiceQuestion: {
@@ -391,7 +391,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
 
       {/* Error State */}
       {error && (
-        <div className="rounded-xl border-2 border-red-300 dark:border-rose-700 bg-strand-media-tint dark:bg-rose-950/65 px-4 py-3 text-xs font-semibold text-strand-media-deep dark:text-rose-200">
+        <div className="rounded-xl border-2 border-red-300 dark:border-red-700 bg-strand-media-tint dark:bg-red-950/65 px-4 py-3 text-xs font-semibold text-strand-media-deep dark:text-red-200">
           {error}
         </div>
       )}
@@ -487,7 +487,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
                       'border-slate-400 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 hover:border-strand-systems-deep dark:hover:border-blue-400 hover:bg-strand-systems-tint dark:hover:bg-blue-950/60';
                     if (answered) {
                       if (isRight) cls = 'border-emerald-600 bg-emerald-50 dark:border-emerald-500 dark:bg-emerald-950/75 text-emerald-950 dark:text-emerald-100';
-                      else if (isChosen) cls = 'border-red-500 bg-strand-media-tint dark:border-rose-500 dark:bg-rose-950/75 text-strand-media-deep dark:text-rose-100';
+                      else if (isChosen) cls = 'border-red-500 bg-strand-media-tint dark:border-red-500 dark:bg-red-950/75 text-strand-media-deep dark:text-red-100';
                       else cls = 'border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 text-slate-400 dark:text-slate-400';
                     }
 

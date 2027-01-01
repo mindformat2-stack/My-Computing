@@ -31,6 +31,13 @@ import {
   type LivePupilPresenceRecord,
   type StarAwardStoreState,
 } from '../liveClassroomControls';
+import {
+  flushPupilOfflineQueue,
+  persistPupilAutoSaveAction,
+  readPupilAutoSaveRecord,
+} from '../pupilAutoSaveState';
+import { buildPupilQuickSearchIndex, searchPupilPortalItems } from '../pupilQuickSearch';
+import { getMaxAllowedStepIndex } from '../sequencedLearningEngine';
 
 const ALL_STAGES: readonly LessonStageNumber[] = [1, 2, 3, 4, 5];
 
@@ -411,3 +418,142 @@ describe('4. "+10 XP" Star Award Increments & Cooldown', () => {
     assert.equal(resolveVisibleStarAwardNotification(notification, 'W06002'), null);
   });
 });
+
+describe('5. Sequence Unlocking & Action-Level Auto-Save Persistence', () => {
+  it('enforces governed stage progression and unlocks subsequent stages cleanly as steps complete', () => {
+    const startCap = getMaxAllowedStepIndex({
+      guidedStepPacing: 'self-paced',
+      isHomeMode: false,
+      completedSteps: [],
+      requireStepOrder: true,
+      quizCompleted: false,
+      quizBestPct: undefined,
+      teacherCheckInFlagged: false,
+    });
+    assert.equal(startCap, 1);
+
+    const midCap = getMaxAllowedStepIndex({
+      guidedStepPacing: 'self-paced',
+      isHomeMode: false,
+      completedSteps: [1, 2],
+      requireStepOrder: true,
+      quizCompleted: false,
+      quizBestPct: undefined,
+      teacherCheckInFlagged: false,
+    });
+    assert.equal(midCap, 3);
+
+    const quizMasteredCap = getMaxAllowedStepIndex({
+      guidedStepPacing: 'self-paced',
+      isHomeMode: false,
+      completedSteps: [1, 2, 3, 4, 5],
+      requireStepOrder: true,
+      quizCompleted: true,
+      quizBestPct: 85,
+      teacherCheckInFlagged: false,
+    });
+    assert.equal(quizMasteredCap, 6);
+  });
+
+  it('persists action-level pupil checkpoints to storage immediately and queues offline retries until reconnected', () => {
+    const store = new Map<string, string>();
+    const memoryStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    };
+
+    const onlineSave = persistPupilAutoSaveAction(memoryStorage, {
+      studentCode: 'W04008',
+      lessonId: 'y4-u1-l2',
+      action: 'rag-rating',
+      stage: 4,
+      isOnline: true,
+      nowIso: '2026-10-12T08:15:00.000Z',
+    });
+    assert.equal(onlineSave.pill.label, '☁️ Saved');
+    assert.equal(onlineSave.pill.tone, 'cloud');
+    assert.equal(onlineSave.record.pendingCloudSync, false);
+
+    const offlineSave = persistPupilAutoSaveAction(memoryStorage, {
+      studentCode: 'W04008',
+      lessonId: 'y4-u1-l2',
+      action: 'quiz-answer',
+      stage: 5,
+      isOnline: false,
+      nowIso: '2026-10-12T08:17:00.000Z',
+    });
+    assert.equal(offlineSave.pill.label, '📴 Saved Offline');
+    assert.equal(offlineSave.pill.tone, 'offline');
+    assert.equal(offlineSave.pill.pendingCount, 1);
+
+    const restored = readPupilAutoSaveRecord(memoryStorage, 'W04008', 'y4-u1-l2');
+    assert.equal(restored?.lastAction, 'quiz-answer');
+    assert.equal(restored?.stage, 5);
+
+    const flushed = flushPupilOfflineQueue(memoryStorage, 'W04008');
+    assert.equal(flushed.length, 1);
+    assert.equal(flushed[0]?.lastAction, 'quiz-answer');
+    assert.equal(flushPupilOfflineQueue(memoryStorage, 'W04008').length, 0);
+  });
+});
+
+describe('6. Role-Scoped Global Quick-Search (Pupil Portal)', () => {
+  it('scopes pupil quick search strictly to their own year group lessons, vocabulary, mini-games, and badges', () => {
+    const index = buildPupilQuickSearchIndex({
+      yearGroup: 'Year 4',
+      units: [
+        {
+          id: 'u-y4',
+          title: 'The Internet',
+          yearGroup: 'Year 4',
+          term: 'Term 1',
+          strand: 'Computing Systems & Networks',
+          wordWall: [{ term: 'Router', definition: 'Directs packets across networks' }],
+        } as never,
+        {
+          id: 'u-y6',
+          title: 'Year 6 Secret Spreadsheets',
+          yearGroup: 'Year 6',
+          term: 'Term 2',
+          strand: 'Data & Information',
+          wordWall: [{ term: 'Formula', definition: 'Spreadsheet calculation' }],
+        } as never,
+      ],
+      lessons: [
+        {
+          id: 'l-y4-1',
+          unitId: 'u-y4',
+          lessonNumber: 1,
+          title: 'Connecting Networks Safely',
+          learningObjective: 'Explain how routers connect networks',
+          objectives: [],
+        } as never,
+        {
+          id: 'l-y6-1',
+          unitId: 'u-y6',
+          lessonNumber: 1,
+          title: 'Year 6 Financial Modelling',
+          learningObjective: 'Build spreadsheet formulas',
+          objectives: [],
+        } as never,
+      ],
+      earnedBadgeTitles: ['Screen-Smart Explorer'],
+    });
+
+    const routerHits = searchPupilPortalItems(index, 'router');
+    assert.ok(routerHits.some((item) => item.category === 'vocabulary' && item.title === 'Router'));
+
+    const badgeHits = searchPupilPortalItems(index, 'screen-smart');
+    assert.ok(badgeHits.some((item) => item.category === 'badge' && item.subtitle.includes('Earned ✓')));
+
+    // Strictly zero leakage from other year groups
+    const y6Hits = searchPupilPortalItems(index, 'Year 6');
+    assert.equal(y6Hits.length, 0);
+  });
+});
+

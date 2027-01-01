@@ -727,7 +727,7 @@ export function KpiAndActionPlanTab({
                     </td>
                     <td className="border border-slate-200 px-2.5 py-2 text-center">
                       <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-extrabold uppercase ${
+                        className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
                           row.trajectory === 'improving'
                             ? 'bg-emerald-100 text-emerald-900'
                             : row.trajectory === 'needs-support'
@@ -991,10 +991,10 @@ export function KpiAndActionPlanTab({
                           <h4 className="font-display text-base font-extrabold text-ink-primary">
                             {plan.title}
                           </h4>
-                          <span className="rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-xs font-extrabold uppercase text-strand-systems-deep">
+                          <span className="rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-xs font-extrabold text-strand-systems-deep">
                             {plan.scope} · {plan.yearGroup}
                           </span>
-                          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-extrabold uppercase text-strand-programming-deep">
+                          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-extrabold text-strand-programming-deep">
                             {plan.status} ({progressPct}%)
                           </span>
                         </div>

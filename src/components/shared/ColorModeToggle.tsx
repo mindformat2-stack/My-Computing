@@ -7,6 +7,8 @@ interface ColorModeToggleProps {
   tone?: 'light' | 'dark';
   className?: string;
   lang?: 'en' | 'ar';
+  /** Keep compact icon-only footprint below 2xl to prevent top-bar crowding. */
+  iconOnlyBelow2xl?: boolean;
 }
 
 const LABEL_MAP: Record<ColorModePreference, string> = {
@@ -42,6 +44,7 @@ export function ColorModeToggle({
   tone = 'light',
   className = '',
   lang = 'en',
+  iconOnlyBelow2xl = false,
 }: ColorModeToggleProps) {
   const { preference, effectiveMode, cycleMode } = useColorMode();
   const isAr = lang === 'ar';
@@ -76,7 +79,9 @@ export function ColorModeToggle({
       }
       className={`${
         compact
-          ? 'h-10 w-10 px-0 sm:h-9 sm:w-auto sm:px-2.5'
+          ? iconOnlyBelow2xl
+            ? 'min-h-[44px] min-w-[44px] px-0 2xl:w-auto 2xl:px-3'
+            : 'min-h-[44px] min-w-[44px] px-0 sm:w-auto sm:px-2.5'
           : 'studio-btn-md px-3'
       } inline-flex items-center justify-center gap-1.5 rounded-xl border text-xs font-extrabold transition-all active:scale-[0.97] whitespace-nowrap shrink-0 ${
         isDarkSurface
@@ -85,7 +90,7 @@ export function ColorModeToggle({
       } ${className}`}
     >
       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span className="hidden sm:inline">{label}</span>
+      <span className={iconOnlyBelow2xl ? 'hidden 2xl:inline' : 'hidden sm:inline'}>{label}</span>
     </button>
   );
 }

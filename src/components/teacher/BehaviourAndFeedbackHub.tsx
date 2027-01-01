@@ -278,14 +278,14 @@ export function BehaviourAndFeedbackHub({
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+              <p className="text-xs font-extrabold text-strand-systems">
                 Automated AfL, Pastoral Care &amp; Smart Replies
               </p>
               <h2 className="font-display text-xl font-extrabold text-ink-primary">
                 Smart Lesson Detection, Behaviour Levels &amp; Feedback
               </h2>
               <p className="mt-0.5 text-xs text-slate-600">
-                Automatically detects each pupil&apos;s live lesson, drafts Socratic message replies, sends RAG-tailored support packs, logs Behaviour Levels (L1–L4), and dispatches parent updates via Microsoft Outlook or ClassDojo.
+                Automatically detects each pupil&apos;s current lesson, drafts helpful message replies, sends matched RAG support packs, logs Behaviour Levels (L1–L4), and sends parent updates via Microsoft Outlook or ClassDojo.
               </p>
             </div>
           </div>
@@ -348,7 +348,7 @@ export function BehaviourAndFeedbackHub({
                 });
                 flashNotice(
                   !autoRagPacksOn
-                    ? 'Enabled automatic RAG-tailored explanation & activity delivery.'
+                    ? 'Enabled automatic RAG support explanation & activity delivery.'
                     : 'Paused automatic RAG adaptive activity delivery.'
                 );
               }}
@@ -450,7 +450,7 @@ export function BehaviourAndFeedbackHub({
                         </span>
                         {msg.ragSnapshot && (
                           <span
-                            className={`rounded-full px-2 py-0.5 text-xs font-extrabold uppercase ${
+                            className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
                               msg.ragSnapshot === 'red'
                                 ? 'bg-strand-media-tint text-strand-media-deep'
                                 : msg.ragSnapshot === 'amber'
@@ -475,7 +475,7 @@ export function BehaviourAndFeedbackHub({
                     </p>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <label className="text-xs font-bold text-slate-500">
                         Customised Socratic Reply Draft
                       </label>
                       <textarea
@@ -519,7 +519,7 @@ export function BehaviourAndFeedbackHub({
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold text-slate-500">
                 Year Group
               </label>
               <PrismSelect
@@ -535,7 +535,7 @@ export function BehaviourAndFeedbackHub({
               </PrismSelect>
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold text-slate-500">
                 Class
               </label>
               <PrismSelect
@@ -551,7 +551,7 @@ export function BehaviourAndFeedbackHub({
               </PrismSelect>
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold text-slate-500">
                 Pupil
               </label>
               <PrismSelect
@@ -578,7 +578,7 @@ export function BehaviourAndFeedbackHub({
                   : 'Unit Overview'}
               </span>
               {activeContext.dominantRag && (
-                <span className="rounded-full bg-white px-2 py-0.5 text-xs font-extrabold uppercase">
+                <span className="rounded-full bg-white px-2 py-0.5 text-xs font-extrabold">
                   RAG: {activeContext.dominantRag}
                 </span>
               )}
@@ -623,7 +623,7 @@ export function BehaviourAndFeedbackHub({
             </div>
 
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold text-slate-500">
                 Behaviour / Citizenship Category
               </label>
               <PrismSelect
@@ -640,7 +640,7 @@ export function BehaviourAndFeedbackHub({
             </div>
 
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold text-slate-500">
                 Teacher Comment &amp; Action Taken
               </label>
               <textarea
@@ -774,7 +774,7 @@ export function BehaviourAndFeedbackHub({
             </div>
 
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-strand-programming-deep">
+              <label className="text-xs font-bold text-strand-programming-deep">
                 What Went Well (WWW)
               </label>
               <textarea
@@ -787,14 +787,14 @@ export function BehaviourAndFeedbackHub({
             </div>
 
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-strand-data-deep">
+              <label className="text-xs font-bold text-strand-data-deep">
                 Even Better If (EBI — Next Step)
               </label>
               <textarea
                 rows={3}
                 value={ebiDraft}
                 onChange={(e) => setEbiDraft(e.target.value)}
-                placeholder="Give one clear, actionable next step for the pupil to act on..."
+                placeholder="Write one clear next step the pupil can try in class..."
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-strand-data focus:outline-none"
               />
             </div>
@@ -816,7 +816,7 @@ export function BehaviourAndFeedbackHub({
             </h3>
             {recentFeedback.length === 0 ? (
               <div className="house-placeholder-empty p-6 text-center text-xs font-medium text-ink-secondary">
-                No WWW / EBI feedback sent yet. Click &ldquo;Auto-Suggest&rdquo; to craft tailored feedback from live AfL progress.
+                No WWW / EBI feedback sent yet. Click &ldquo;Auto-Suggest&rdquo; to draft a starting comment from recent lesson progress.
               </div>
             ) : (
               <div className="space-y-2.5 max-h-[440px] overflow-y-auto pr-1">

@@ -259,7 +259,7 @@ export function PupilWordWallView({
           {!audioDrillMode && officialNcceTerms.length > 0 && (
             <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/75 p-3.5 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-extrabold uppercase tracking-wide text-slate-700 dark:text-slate-200">
+                <span className="text-xs font-extrabold text-slate-700 dark:text-slate-200">
                   Official KS2 Curriculum Vocabulary ({officialNcceTerms.length} words)
                 </span>
                 <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
@@ -351,7 +351,7 @@ export function PupilWordWallView({
                     />
                   </div>
                   <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-canvas p-4 space-y-1.5">
-                    <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-ink-secondary">
+                    <p className="font-mono text-xs font-extrabold text-ink-secondary">
                       Which Computing word matches this meaning?
                     </p>
                     <p className="font-sans text-base sm:text-lg font-bold text-ink-primary leading-relaxed">
@@ -472,7 +472,7 @@ export function PupilWordWallView({
                               animate={{ rotateY: 0, opacity: 1 }}
                               exit={{ rotateY: 80, opacity: 0 }}
                               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                              className={`relative min-h-[180px] rounded-2xl overflow-hidden flex flex-col justify-between gap-2 p-5 text-left border-2 shadow-sm transition-colors ${wordCardTheme.frontBorderClass} ${wordCardTheme.frontHoverBorderClass} ${wordCardTheme.frontSurfaceClass}`}
+                              className={`relative min-h-[188px] rounded-2xl overflow-hidden flex flex-col justify-between gap-2.5 p-5 sm:p-6 text-left border shadow-[0_12px_28px_-14px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_14px_30px_-14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] transition-all ${wordCardTheme.frontBorderClass} ${wordCardTheme.frontHoverBorderClass} ${wordCardTheme.frontSurfaceClass}`}
                             >
                               <UnitFlipCardBackdrop
                                 unit={displayedUnit}
@@ -501,7 +501,7 @@ export function PupilWordWallView({
                               animate={{ rotateY: 0, opacity: 1 }}
                               exit={{ rotateY: -80, opacity: 0 }}
                               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                              className={`relative min-h-[180px] rounded-2xl overflow-hidden flex flex-col justify-between gap-2 p-5 text-left border-2 shadow-sm ${wordCardTheme.backBorderClass} ${wordCardTheme.backSurfaceClass}`}
+                              className={`relative min-h-[188px] rounded-2xl overflow-hidden flex flex-col justify-between gap-2.5 p-5 sm:p-6 text-left border shadow-[0_12px_28px_-14px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_14px_30px_-14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] ${wordCardTheme.backBorderClass} ${wordCardTheme.backSurfaceClass}`}
                             >
                               <UnitFlipCardBackdrop
                                 unit={displayedUnit}

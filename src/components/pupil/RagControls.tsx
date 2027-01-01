@@ -22,7 +22,7 @@ export function AutoLockCountdown({ onExpire }: { onExpire: () => void }) {
   return (
     <div
       className={`flex items-center gap-1 sm:gap-1.5 font-mono text-xs tabular-nums ${
-        isUrgent ? 'font-bold text-strand-media-deep dark:text-rose-300' : 'text-ink-secondary'
+        isUrgent ? 'font-bold text-strand-media-deep dark:text-red-300' : 'text-ink-secondary'
       }`}
       title="Shared lab PC auto-signs out after 15 minutes of inactivity"
     >
@@ -145,7 +145,7 @@ export function RagChoiceButton({
       symbol: '?',
       title: 'I need help',
       badgeLabel: 'Red · Ask Teacher',
-      idle: 'border-strand-media/55 border-b-strand-media bg-strand-media-tint text-ink-primary hover:border-strand-media hover:bg-rose-100 dark:hover:bg-rose-950/60',
+      idle: 'border-strand-media/55 border-b-strand-media bg-strand-media-tint text-ink-primary hover:border-strand-media hover:bg-red-100 dark:hover:bg-red-950/60',
       active:
         'border-strand-media-deep border-b-rose-950 bg-strand-media text-white ring-4 ring-strand-media/35 ring-offset-2 ring-offset-white dark:ring-offset-slate-900 shadow-lg',
       circleIdle: 'bg-strand-media text-white shadow-xs',

@@ -104,7 +104,7 @@ export function InteractiveDesktopPublishingLab() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold text-slate-700">Accent:</span>
-            {['#2554D4', '#E04E32', '#0F8B6D', '#8A1538'].map((hex) => (
+            {['#1E3A8A', '#F59E0B', '#0F8B6D', '#E04E32'].map((hex) => (
               <button
                 key={hex}
                 type="button"
@@ -144,7 +144,7 @@ export function InteractiveDesktopPublishingLab() {
               >
                 <div className="text-center">
                   <Sparkles className="h-7 w-7 mx-auto mb-1" />
-                  <span className="font-mono text-xs uppercase tracking-widest">
+                  <span className="font-mono text-xs">
                     Image Placeholder
                   </span>
                 </div>
@@ -154,7 +154,7 @@ export function InteractiveDesktopPublishingLab() {
                   {headline || 'Your Poster Title'}
                 </h4>
                 <p className="text-xs leading-relaxed text-slate-600">{subcopy}</p>
-                <div className="pt-1 font-mono text-xs font-bold uppercase text-slate-400">
+                <div className="pt-1 font-mono text-xs font-bold text-slate-400">
                   NIS West Bay · {orientation.toUpperCase()} TEMPLATE
                 </div>
               </div>

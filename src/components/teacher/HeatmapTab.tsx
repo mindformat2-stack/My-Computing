@@ -27,7 +27,12 @@ import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import { resolveLiveRoomTimetableState } from '../../utils/timetableLessonResolver';
 import { magicSoundFx } from '../../utils/magicSoundFx';
-import type { RagRating, YearGroup } from '../../types/afl';
+import type {
+  RagRating,
+  RecentMarkingContext,
+  RecentMarkingTabTarget,
+  YearGroup,
+} from '../../types/afl';
 import {
   buildPlenaryInsights,
   buildSmartLabPairings,
@@ -81,11 +86,17 @@ interface HeatmapTabProps {
   isAdmin?: boolean;
   assignedClasses?: string[];
   onOpenTimetable?: () => void;
-  jumpToClass?: { className: string; nonce: number } | null;
+  jumpToClass?: {
+    className?: string;
+    unitId?: string;
+    viewMode?: 'grid' | 'plenary' | 'speed-mark' | 'cockpit' | 'marking';
+    nonce: number;
+  } | null;
   syncedClass?: string;
   onSelectClass?: (className: string, isFollowingTimetable: boolean) => void;
   stepFilter?: LessonStageFilter | null;
   onStepFilterChange?: (filter: LessonStageFilter | null) => void;
+  onRecordMarkingContext?: (snapshot: Omit<RecentMarkingContext, 'updatedAt'>) => void;
 }
 
 export function HeatmapTab({
@@ -102,6 +113,7 @@ export function HeatmapTab({
   onSelectClass,
   stepFilter = null,
   onStepFilterChange,
+  onRecordMarkingContext,
 }: HeatmapTabProps) {
   const fallbackTimer = useClassroomTimer(5);
   const activeTimer = sharedTimer ?? fallbackTimer;
@@ -198,16 +210,34 @@ export function HeatmapTab({
     [db, teacherId, isAdmin, assignedClasses, selectedClass, now]
   );
 
-  // Respect explicit jump requests from the Weekly Timetable tab
+  // Respect explicit jump requests from the Weekly Timetable tab, Quick-Resume Pill, or Pinned Quick Links
   useEffect(() => {
-    if (!jumpToClass?.className) return;
-    const match = allRosterClasses.find((c) => c.className === jumpToClass.className);
-    if (!match) return;
-    setSelectedYear((prev) => (prev === 'All Years' ? prev : match.yearGroup));
-    setSelectedClass(match.className);
-    const following = match.className === timetableState.timetableSuggestedClass;
-    setIsFollowingTimetable(following);
-    onSelectClass?.(match.className, following);
+    if (!jumpToClass) return;
+    if (jumpToClass.viewMode) {
+      setTeacherViewMode(jumpToClass.viewMode);
+    }
+    if (jumpToClass.className) {
+      const match = allRosterClasses.find((c) => c.className === jumpToClass.className);
+      if (match) {
+        setSelectedYear((prev) => (prev === 'All Years' ? prev : match.yearGroup));
+        setSelectedClass(match.className);
+        const following = match.className === timetableState.timetableSuggestedClass;
+        setIsFollowingTimetable(following);
+        onSelectClass?.(match.className, following);
+
+        if (jumpToClass.unitId) {
+          const currentState = db.classStates.find((cs) => cs.className === match.className);
+          if (currentState?.activeUnitId !== jumpToClass.unitId) {
+            const firstUnitLesson = db.lessons
+              .filter((l) => l.unitId === jumpToClass.unitId)
+              .sort((a, b) => a.lessonNumber - b.lessonNumber)[0];
+            if (firstUnitLesson) {
+              dataService.setClassActiveLesson(match.className, jumpToClass.unitId, firstUnitLesson.id);
+            }
+          }
+        }
+      }
+    }
   }, [jumpToClass?.nonce]);
 
   // Keep HeatmapTab synchronised with external LiveLessonControlStrip / TeacherTodayDashboard selections
@@ -476,9 +506,29 @@ export function HeatmapTab({
     setNoteDraft(existing?.note ?? '');
   };
 
+  const emitMarkingContext = (targetMode: RecentMarkingTabTarget) => {
+    if (!selectedClass || !activeUnit || !onRecordMarkingContext) return;
+    const classMeta = allRosterClasses.find((c) => c.className === selectedClass);
+    const resolvedYear = classMeta?.yearGroup ?? activeUnit.yearGroup;
+    onRecordMarkingContext({
+      className: selectedClass,
+      yearGroup: resolvedYear,
+      unitId: activeUnit.id,
+      unitTitle: activeUnit.title,
+      tabTarget: targetMode,
+    });
+  };
+
   const handleSaveNote = () => {
     if (!noteTargetCode || !activeUnit) return;
     dataService.saveTeacherNote(noteTargetCode, activeUnit.id, noteDraft);
+    emitMarkingContext(
+      teacherViewMode === 'speed-mark'
+        ? 'speed-mark'
+        : teacherViewMode === 'marking'
+          ? 'marking'
+          : 'heatmap'
+    );
     setNoteTargetCode(null);
   };
 
@@ -710,7 +760,7 @@ export function HeatmapTab({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider ${
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
                       isViewingLiveTimetableClass
                         ? 'bg-emerald-600 text-white'
                         : liveSlot
@@ -900,7 +950,7 @@ export function HeatmapTab({
               <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                 <LogicPrismLogo size="lg" className="h-14 w-14 sm:h-20 sm:w-20" />
                 <div className="min-w-0">
-                  <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-systems break-words">
+                  <p className="font-mono text-xs font-semibold text-strand-systems break-words">
                     {selectedClass} · Unit {activeUnit.unitNumber}: {activeUnit.title}
                     {isViewingLiveTimetableClass && liveSlot
                       ? ` · ${liveSlot.period.label} (${liveSlot.period.startTime}–${liveSlot.period.endTime})`
@@ -917,7 +967,7 @@ export function HeatmapTab({
                 </div>
               </div>
               <div className="text-right tabular-nums">
-                <div className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                <div className="text-xs font-bold text-slate-600">
                   Class Target: 80% Green
                 </div>
                 <div className="font-mono text-4xl font-extrabold text-emerald-700">
@@ -1086,7 +1136,7 @@ export function HeatmapTab({
                     <Lightbulb className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
+                    <p className="text-xs font-bold text-strand-systems-deep">
                       Whole-Class Plenary Focus (Anonymous)
                     </p>
                     <h3 className="font-display text-lg font-extrabold text-slate-950">
@@ -1096,7 +1146,7 @@ export function HeatmapTab({
                 </div>
                 {plenaryInsights.averageFirstPct !== null && plenaryInsights.averageBestPct !== null && (
                   <div className="rounded-xl border border-slate-300 bg-slate-50 px-4 py-2 text-right tabular-nums">
-                    <div className="text-xs font-bold uppercase text-slate-600">
+                    <div className="text-xs font-bold text-slate-600">
                       Class First → Best Average
                     </div>
                     <div className="font-mono text-lg font-extrabold text-strand-systems-deep">
@@ -1112,7 +1162,7 @@ export function HeatmapTab({
 
               {plenaryInsights.reflections.length > 0 && (
                 <div className="space-y-2 pt-1">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                  <div className="text-xs font-bold text-slate-600">
                     Anonymous Pupil Reflections from Today’s Lab
                   </div>
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -1160,7 +1210,12 @@ export function HeatmapTab({
                   <button
                     key={m.id}
                     type="button"
-                    onClick={() => setTeacherViewMode(m.id)}
+                    onClick={() => {
+                      setTeacherViewMode(m.id);
+                      if (m.id === 'speed-mark' || m.id === 'marking' || m.id === 'grid') {
+                        emitMarkingContext(m.id === 'grid' ? 'heatmap' : m.id);
+                      }
+                    }}
                     className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-all whitespace-nowrap ${
                       idx === 4 ? 'col-span-2 sm:col-span-1' : ''
                     } ${
@@ -1220,6 +1275,7 @@ export function HeatmapTab({
                 activeLesson={activeLesson}
                 classPupils={displayedPupils}
                 onOpenStudentProfile={onOpenStudentProfile}
+                onMarkingActivity={() => emitMarkingContext('speed-mark')}
               />
             </Suspense>
           )}
@@ -1358,7 +1414,7 @@ export function HeatmapTab({
                         </button>
                         {hasSilentHand && (
                           <span
-                            className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-strand-media dark:bg-rose-700 text-white animate-pulse shrink-0"
+                            className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-strand-media dark:bg-red-700 text-white animate-pulse shrink-0"
                             title="Silent Hand raised"
                           >
                             <Hand className="h-3 w-3" />
@@ -1821,7 +1877,7 @@ export function HeatmapTab({
           <div className="p-6 space-y-5">
             {/* 2-Minute Plenary Talking Point */}
             <div className="rounded-xl border border-blue-200/80 bg-strand-systems-tint/50 p-4">
-              <div className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
+              <div className="text-xs font-bold text-strand-systems-deep">
                 Suggested 2-Minute Plenary Talking Point
               </div>
               <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-900">
@@ -1973,7 +2029,7 @@ export function HeatmapTab({
           >
             <div className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 px-4 sm:px-6 py-3.5">
               <div className="min-w-0">
-                <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-strand-systems-deep">
                   <Users className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">Smart Lab Pairing · {selectedClass}</span>
                 </div>

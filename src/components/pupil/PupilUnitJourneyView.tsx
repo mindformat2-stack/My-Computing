@@ -102,7 +102,7 @@ export function PupilUnitJourneyView({
       )}
 
       {yearGroupUnits.length > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 w-full rounded-2xl border-2 border-slate-200 bg-white p-3">
+        <div className="studio-card surface-elevated flex flex-wrap items-center justify-between gap-3 w-full rounded-2xl p-3.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-bold text-slate-700 mr-1">
               {selectedTerm === currentTerm ? 'Current Term:' : 'Past Learning:'}
@@ -165,7 +165,7 @@ export function PupilUnitJourneyView({
       )}
 
       {/* Crystal-Clear Week Selector Bar for Direct Material Access */}
-      <div className="house-card-blue bg-white p-4 sm:p-5 space-y-3">
+      <div className="studio-card house-card-blue p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">
@@ -198,14 +198,14 @@ export function PupilUnitJourneyView({
                     if (!isUnlocked) return;
                     onOpenWeekMaterial(slot.week.id, 'learn');
                   }}
-                  className={`flex min-h-[82px] flex-col items-start justify-between rounded-xl border-2 p-3 text-left transition-all min-w-0 overflow-hidden ${
+                  className={`flex min-h-[84px] flex-col items-start justify-between rounded-2xl border p-3.5 text-left transition-all min-w-0 overflow-hidden shadow-2xs ${
                     !isUnlocked
-                      ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
+                      ? 'border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/40 text-slate-400 cursor-not-allowed'
                       : isSelectedWeek
-                        ? 'border-blue-700 bg-blue-50 text-slate-950 ring-2 ring-blue-500/25 shadow-xs'
+                        ? 'border-blue-600/75 bg-blue-50/90 dark:bg-blue-950/55 text-ink-primary ring-2 ring-blue-500/20 shadow-xs'
                         : done
-                          ? 'border-emerald-500/60 bg-emerald-50/75 text-ink-primary hover:border-emerald-600'
-                          : 'border-amber-400/75 bg-amber-50/65 text-ink-primary hover:border-blue-600'
+                          ? 'border-emerald-400/60 bg-emerald-50/75 dark:bg-emerald-950/45 text-ink-primary hover:border-emerald-500'
+                          : 'border-amber-400/60 bg-amber-50/65 dark:bg-amber-950/40 text-ink-primary hover:border-blue-500'
                   }`}
                 >
                   <div className="flex w-full items-center justify-between gap-1">
@@ -257,14 +257,14 @@ export function PupilUnitJourneyView({
           return (
             <div
               key={lesson.id}
-              className={`studio-card overflow-hidden border-2 ${
+              className={`studio-card surface-elevated overflow-hidden ${
                 isLessonDone
-                  ? 'border-strand-programming/45'
+                  ? 'lesson-frame-emerald'
                   : isCurrent
-                    ? 'border-strand-systems'
+                    ? 'lesson-frame-cobalt'
                     : isAbsent
-                      ? 'border-amber-300'
-                      : 'border-slate-200'
+                      ? 'lesson-frame-marigold'
+                      : ''
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
@@ -321,7 +321,7 @@ export function PupilUnitJourneyView({
                       <button
                         type="button"
                         onClick={() => openMaterial('learn')}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1D46B8] transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-house-royal transition-colors"
                       >
                         <BookOpen className="h-3.5 w-3.5" />
                         Open Guide

@@ -718,7 +718,7 @@ export function TeacherControlsAndLogsTab({
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <label className="block space-y-1">
-                <span className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                <span className="text-xs font-bold text-slate-600">
                   Lead Teacher Name
                 </span>
                 <input aria-label="Teacher name"
@@ -731,7 +731,7 @@ export function TeacherControlsAndLogsTab({
               </label>
 
               <label className="block space-y-1">
-                <span className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                <span className="text-xs font-bold text-slate-600">
                   Teacher Role Title
                 </span>
                 <div className="flex gap-1.5">
@@ -753,7 +753,7 @@ export function TeacherControlsAndLogsTab({
               </label>
 
               <label className="block space-y-1">
-                <span className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                <span className="text-xs font-bold text-slate-600">
                   Active Term &amp; Unlock Mode
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -790,7 +790,7 @@ export function TeacherControlsAndLogsTab({
               </label>
 
               <label className="block space-y-1">
-                <span className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                <span className="text-xs font-bold text-slate-600">
                   Auto-Lock &amp; Ramadan Mode
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -1352,7 +1352,7 @@ export function TeacherControlsAndLogsTab({
         {/* Active Forced Lessons List */}
         {(activeForcedClassEntries.length > 0 || activeForcedYearEntries.length > 0) && (
           <div className="space-y-2 pt-2 border-t border-slate-200">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+            <p className="text-xs font-extrabold text-slate-500">
               Currently Forced Focus Lessons
             </p>
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
@@ -1941,7 +1941,7 @@ export function TeacherControlsAndLogsTab({
                 ) : (
                   <div className="max-h-96 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700">
                     <table className="w-full text-left text-xs">
-                      <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                      <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-600 dark:text-slate-300">
                         <tr>
                           <th className="px-3 py-2.5">Time</th>
                           <th className="px-3 py-2.5">Who</th>
@@ -2048,7 +2048,7 @@ export function TeacherControlsAndLogsTab({
                 ) : (
                   <div className="max-h-96 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700">
                     <table className="w-full text-left text-xs">
-                      <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                      <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-600 dark:text-slate-300">
                         <tr>
                           <th className="px-3 py-2.5">Time</th>
                           <th className="px-3 py-2.5">Actor</th>
@@ -2156,7 +2156,7 @@ export function TeacherControlsAndLogsTab({
                 ) : (
                   <div className="max-h-96 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700">
                     <table className="w-full text-left text-xs">
-                      <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                      <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-600 dark:text-slate-300">
                         <tr>
                           <th className="px-3 py-2.5">Time (Qatar)</th>
                           <th className="px-3 py-2.5">Event</th>
@@ -2190,7 +2190,7 @@ export function TeacherControlsAndLogsTab({
                               </td>
                               <td className="px-3 py-2 whitespace-nowrap">
                                 <span
-                                  className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-extrabold uppercase ${outcomeBadge}`}
+                                  className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-extrabold ${outcomeBadge}`}
                                 >
                                   {entry.outcome}
                                 </span>

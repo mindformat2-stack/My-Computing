@@ -467,17 +467,17 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center items-stretch">
             <div className="rounded-lg border border-blue-300 bg-white p-2.5 min-w-0">
-              <div className="text-xs font-bold text-strand-systems-deep uppercase tracking-wide">Input</div>
+              <div className="text-xs font-bold text-strand-systems-deep">Input</div>
               <div className="mt-1 font-semibold text-slate-900">Push Switch</div>
               <div className="font-mono text-xs text-slate-500">Pad A = HI / LO</div>
             </div>
             <div className="rounded-lg border-2 border-emerald-400 bg-strand-programming-tint/70 p-2.5 min-w-0">
-              <div className="text-xs font-bold text-strand-programming-deep uppercase tracking-wide">Controller</div>
+              <div className="text-xs font-bold text-strand-programming-deep">Controller</div>
               <div className="mt-1 font-extrabold text-slate-900">Crumble</div>
               <div className="font-mono text-xs text-strand-programming-deep">if A is HI then…</div>
             </div>
             <div className="rounded-lg border border-emerald-300 bg-white p-2.5 min-w-0">
-              <div className="text-xs font-bold text-emerald-700 uppercase tracking-wide">Outputs</div>
+              <div className="text-xs font-bold text-emerald-700">Outputs</div>
               <div className="mt-1 font-semibold text-slate-900">Sparkle + Motor</div>
               <div className="font-mono text-xs text-slate-500">Pad D &amp; Motor 1</div>
             </div>
@@ -794,12 +794,12 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
               <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-emerald-600 text-white" title="Play">▶</span>
               <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-slate-800 text-amber-300 border border-slate-700" title="Pause">⏸</span>
               <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-slate-800 text-slate-100 border border-slate-700" title="Stop">■</span>
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-rose-600 text-white" title="Record">●</span>
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-strand-media text-white" title="Record">●</span>
             </div>
             <div className="flex items-center gap-2 font-mono text-xs text-slate-300">
               <span>Output:</span>
               <div className="w-24 sm:w-32 h-2.5 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
-                <div className="h-full w-4/5 rounded-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500" />
+                <div className="h-full w-4/5 rounded-full bg-gradient-to-r from-emerald-500 via-amber-400 to-red-500" />
               </div>
               <span className="text-emerald-300 font-bold">-3 dB</span>
             </div>
@@ -888,7 +888,7 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
             <span><strong className="text-emerald-300">Green dashed line:</strong> music fades quieter under your voice.</span>
-            <span className="font-mono text-rose-300 font-bold">Red line = Playhead</span>
+            <span className="font-mono text-red-300 font-bold">Red line = Playhead</span>
           </div>
         </div>
       );
@@ -902,14 +902,14 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="rounded-lg border border-blue-300 bg-white p-2.5 space-y-1">
-              <div className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">Search Pipeline</div>
+              <div className="text-xs font-bold text-strand-systems-deep">Search Pipeline</div>
               <div className="font-mono text-xs text-slate-800">Crawler → Index → Rank Score</div>
               <div className="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-xs font-semibold text-amber-900">
                 Watch out for “Sponsored” Ads!
               </div>
             </div>
             <div className="rounded-lg border border-blue-300 bg-white p-2.5 space-y-1">
-              <div className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">Data Packet (2 of 4)</div>
+              <div className="text-xs font-bold text-strand-systems-deep">Data Packet (2 of 4)</div>
               <div className="flex rounded overflow-hidden border border-blue-400 font-mono text-xs">
                 <span className="bg-strand-systems text-white px-1.5 py-1 font-bold">HEADER: IP · 2/4</span>
                 <span className="bg-strand-systems-tint text-strand-systems-deep px-1.5 py-1 flex-1 font-semibold">PAYLOAD</span>
@@ -1013,7 +1013,7 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
               <div className="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900">Events</div>
               <div className="rounded bg-blue-100 px-1.5 py-0.5 font-semibold text-blue-900">Motion</div>
               <div className="rounded bg-orange-100 px-1.5 py-0.5 font-semibold text-orange-900">Control</div>
-              <div className="rounded bg-rose-100 px-1.5 py-0.5 font-semibold text-rose-900">Variables</div>
+              <div className="rounded bg-strand-media-tint px-1.5 py-0.5 font-semibold text-strand-media-deep">Variables</div>
             </div>
             <div className="col-span-5 rounded-lg border border-slate-200 bg-white p-2 space-y-1 font-mono">
               <div className="font-sans font-bold text-slate-800">Code Area</div>
@@ -1141,7 +1141,7 @@ export function ComputingToolLightbox({
           </div>
 
           <div className="space-y-2.5">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <p className="text-xs font-bold text-slate-500">
               Workspace Tour (Where Everything Lives)
             </p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1447,7 +1447,7 @@ export function ComputingToolsFullAtlas({
         {/* Teacher Year-Group Category Tabs — Equal-Width Symmetrical Grid */}
         {teacherMode && (
           <div className="border-t border-ink-primary/12 pt-4 space-y-2">
-            <span className="block font-mono text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+            <span className="block font-mono text-xs font-semibold text-ink-secondary">
               Year Group Filter
             </span>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">

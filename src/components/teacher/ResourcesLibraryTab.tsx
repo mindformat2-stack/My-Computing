@@ -498,7 +498,7 @@ export function ResourcesLibraryTab({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-systems">
+            <p className="font-mono text-xs font-semibold text-strand-systems">
               MyComputing Resources Library · All Years &amp; All Terms
             </p>
             <h1 className="mt-0.5 font-display text-xl sm:text-2xl font-extrabold text-slate-900">
@@ -648,7 +648,7 @@ export function ResourcesLibraryTab({
                 className="studio-card p-3.5 flex items-center justify-between gap-3 hover:border-blue-400 transition-colors"
               >
                 <div className="min-w-0">
-                  <span className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
+                  <span className="text-xs font-bold text-strand-systems-deep">
                     {docItem.tag}
                   </span>
                   <p className="mt-0.5 text-xs font-extrabold text-slate-900 truncate">

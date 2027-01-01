@@ -139,7 +139,7 @@ export function OfficialGradingSummaryStrip({
 
       {/* Effort Distribution */}
       <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
-        <span className="text-xs font-extrabold uppercase tracking-wider text-ink-secondary mr-1">
+        <span className="text-xs font-extrabold text-ink-secondary mr-1">
           Effort (1–5):
         </span>
         {SCHOOL_EFFORT_SCALE.map((e) => {

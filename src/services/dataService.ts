@@ -53,6 +53,14 @@ import {
   type SendPupilNudgeResult,
   type SpotlightLockState,
 } from '../utils/liveClassroomControls';
+import {
+  createDefaultStaffPreferences,
+  getDefaultPinnedQuickLinks,
+  recordRecentMarkingInHistory,
+  sanitisePinnedQuickLinks,
+  sanitiseRecentMarkingContext,
+  sanitiseRecentMarkingHistory,
+} from '../utils/teacherQuickLinks';
 import type {
   AfLDatabase,
   BirdRarity,
@@ -94,11 +102,14 @@ import type {
   PupilGameHighScores,
   PupilGamificationState,
   RagRating,
+  RecentMarkingContext,
+  RecentMarkingTabTarget,
   ScheduleSettings,
   SchoolAchievementCode,
   SchoolEffortCode,
   ShortTermPlanOverride,
   SprintScore,
+  StaffPreferences,
   Student,
   StudentProfile,
   TeacherAward,
@@ -106,6 +117,7 @@ import type {
   TeacherNote,
   TeacherPlatformControls,
   TeacherProfile,
+  TeacherQuickToolId,
   TermId,
   Unit,
   AdaptiveRagPack,
@@ -318,6 +330,12 @@ class AfLDataService {
     lastSyncedAt: null,
     error: null,
   };
+  private staffPrefsCache = new Map<string, StaffPreferences>();
+  private staffPrefsListeners = new Set<Listener>();
+  private staffPrefsSyncTimer: ReturnType<typeof setTimeout> | null = null;
+  private staffPrefsHydratedKeys = new Set<string>();
+  private lastSyncedStaffPrefsPayload = new Map<string, string>();
+  private staffPrefsSaveState: 'idle' | 'saving' | 'saved' | 'local-only' = 'idle';
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -3661,6 +3679,64 @@ class AfLDataService {
       beforeSummary: String(prev ?? 'auto'),
       afterSummary: String(effort ?? 'auto'),
       detail: `${studentCode} (${term}): ${prev ?? 'auto'} → ${effort ?? 'auto'}`,
+    });
+  }
+
+  public getGuardianPdpplConsent(studentCode: string): {
+    studentCode: string;
+    familyCode: string;
+    acknowledgedAt: string;
+    lang: 'en' | 'ar';
+    policyVersion: string;
+    guardianConfirmed: boolean;
+  } | null {
+    const db = this.load();
+    const cleanCode = studentCode.trim().toUpperCase();
+    return db.settings.schedule.guardianPdpplConsents?.[cleanCode] ?? null;
+  }
+
+  public saveGuardianPdpplConsent(record: {
+    studentCode: string;
+    familyCode: string;
+    acknowledgedAt: string;
+    lang: 'en' | 'ar';
+    policyVersion: string;
+    guardianConfirmed: boolean;
+  }): void {
+    const cleanCode = record.studentCode.trim().toUpperCase();
+    const db = this.load();
+    const nextConsents = {
+      ...(db.settings.schedule.guardianPdpplConsents ?? {}),
+      [cleanCode]: { ...record, studentCode: cleanCode },
+    };
+    this.saveLocalOnly({
+      ...db,
+      settings: {
+        ...db.settings,
+        schedule: {
+          ...db.settings.schedule,
+          guardianPdpplConsents: nextConsents,
+        },
+      },
+    });
+    const uid = this.schoolUid();
+    if (this.isCloudActive() && uid) {
+      void updateDoc(
+        doc(firestoreDb, 'schools', uid),
+        new FieldPath('schedule', 'guardianPdpplConsents', cleanCode),
+        { ...record, studentCode: cleanCode },
+        'updatedAt',
+        serverTimestamp()
+      ).catch(() => {
+        // Local consent record remains safely persisted for offline resilience
+      });
+    }
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName: 'Guardian Portal',
+      category: 'auth',
+      action: 'Recorded Qatar PDPPL guardian privacy acknowledgement',
+      detail: `${cleanCode} · Policy ${record.policyVersion} (${record.lang.toUpperCase()})`,
     });
   }
 
@@ -7184,7 +7260,7 @@ class AfLDataService {
       return { ok: false, error: 'You already own this item!' };
     }
     if (perk.kind === 'egg-crack' && prev.eggStage >= 4) {
-      return { ok: false, error: 'Your egg is already at Stage 4 — hatch it first!' };
+      return { ok: false, error: 'Your companion reward tier is already at Stage 4 — claim your upgrade first!' };
     }
 
     const nextState: PupilGamificationState = {
@@ -7401,7 +7477,7 @@ class AfLDataService {
     const state = this.getPupilGamification(student.code);
     const bird = state.hatchedBirds.find((b) => b.id === birdId);
     if (!bird) {
-      return { ok: false, error: 'Please pick a bird from your Aviary first.' };
+      return { ok: false, error: 'Please pick a companion reward from your collection first.' };
     }
 
     const existingOffers = (db.settings.schedule.birdTradeOffers ?? []).filter(
@@ -11898,6 +11974,323 @@ class AfLDataService {
     this.persistSchedule({ ...db.settings.schedule, crossCurricularMaps: nextMap });
     this.syncExtendedScheduleDoc('crossCurricularMaps', nextMap);
   }
+
+  // ==================== PER-STAFF QUICK LINKS & RECENT CLASS PREFERENCES ====================
+
+  private getStaffPrefsStorageKey(staffKey: string): string {
+    const safe = (staffKey || 'primary').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
+    return `mycomputing_staff_prefs_v1_${safe}`;
+  }
+
+  private resolveEffectiveStaffKey(staffKey?: string): string {
+    const authUid = this.currentUser?.uid;
+    if (authUid && authUid.trim()) return authUid.trim();
+    const clean = (staffKey || 'primary').trim();
+    return clean || 'primary';
+  }
+
+  private notifyStaffPrefsListeners(): void {
+    this.staffPrefsListeners.forEach((listener) => listener());
+  }
+
+  public subscribeStaffPreferences(listener: Listener): () => void {
+    this.staffPrefsListeners.add(listener);
+    return () => {
+      this.staffPrefsListeners.delete(listener);
+    };
+  }
+
+  public getStaffPreferencesSaveState(): 'idle' | 'saving' | 'saved' | 'local-only' {
+    return this.staffPrefsSaveState;
+  }
+
+  public getStaffPreferences(staffKey: string, isAdmin: boolean): StaffPreferences {
+    const effectiveKey = this.resolveEffectiveStaffKey(staffKey);
+    const cacheKey = `${effectiveKey}::${isAdmin ? 'admin' : 'staff'}`;
+    const cached = this.staffPrefsCache.get(cacheKey);
+    if (cached) return cached;
+
+    let loaded: StaffPreferences | null = null;
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = window.localStorage.getItem(this.getStaffPrefsStorageKey(effectiveKey));
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<StaffPreferences>;
+          const history = sanitiseRecentMarkingHistory(parsed.recentMarkingHistory);
+          const singleCtx = sanitiseRecentMarkingContext(parsed.recentMarkingContext);
+          const mergedHistory =
+            history.length > 0 ? history : singleCtx ? [singleCtx] : [];
+          loaded = {
+            staffId: effectiveKey,
+            pinnedQuickLinks: sanitisePinnedQuickLinks(parsed.pinnedQuickLinks, isAdmin),
+            recentMarkingContext: mergedHistory[0] ?? null,
+            recentMarkingHistory: mergedHistory,
+            updatedAt:
+              typeof parsed.updatedAt === 'string' && parsed.updatedAt
+                ? parsed.updatedAt
+                : new Date().toISOString(),
+          };
+        }
+      } catch {
+        // Ignore storage read errors
+      }
+    }
+
+    const finalPrefs = loaded ?? createDefaultStaffPreferences(effectiveKey, isAdmin);
+    this.staffPrefsCache.set(cacheKey, finalPrefs);
+    return finalPrefs;
+  }
+
+  private writeLocalStaffPreferences(
+    effectiveKey: string,
+    isAdmin: boolean,
+    prefs: StaffPreferences
+  ): void {
+    const cacheKey = `${effectiveKey}::${isAdmin ? 'admin' : 'staff'}`;
+    this.staffPrefsCache.set(cacheKey, prefs);
+    // Keep alternate role cache invalidated if role toggled
+    this.staffPrefsCache.delete(`${effectiveKey}::${isAdmin ? 'staff' : 'admin'}`);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(
+          this.getStaffPrefsStorageKey(effectiveKey),
+          JSON.stringify(prefs)
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+    this.notifyStaffPrefsListeners();
+  }
+
+  public async hydrateStaffPreferencesFromCloud(
+    staffKey: string,
+    isAdmin: boolean
+  ): Promise<StaffPreferences> {
+    const effectiveKey = this.resolveEffectiveStaffKey(staffKey);
+    const localPrefs = this.getStaffPreferences(effectiveKey, isAdmin);
+    if (!this.isCloudActive() || this.isBrowserOffline() || !this.currentUser?.uid) {
+      return localPrefs;
+    }
+    const schoolUid = this.schoolUid();
+    const authUid = this.currentUser.uid;
+    if (!schoolUid) return localPrefs;
+
+    const hydrateKey = `${schoolUid}::${authUid}::${isAdmin ? 'admin' : 'staff'}`;
+    if (this.staffPrefsHydratedKeys.has(hydrateKey)) {
+      return localPrefs;
+    }
+    this.staffPrefsHydratedKeys.add(hydrateKey);
+
+    const path = `schools/${schoolUid}/staffPreferences/${authUid}`;
+    try {
+      const ref = doc(firestoreDb, 'schools', schoolUid, 'staffPreferences', authUid);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        return localPrefs;
+      }
+      this.knownCloudDocPaths.add(path);
+      const raw = snap.data() as Record<string, unknown>;
+      const cloudPins = sanitisePinnedQuickLinks(raw.pinnedQuickLinks, isAdmin);
+      const cloudHistory = sanitiseRecentMarkingHistory(raw.recentMarkingHistory);
+      const cloudSingle = sanitiseRecentMarkingContext(raw.recentMarkingContext);
+      const mergedHistory = cloudHistory.length > 0 ? cloudHistory : cloudSingle ? [cloudSingle] : [];
+      const rawUpd = raw.updatedAt as { toDate?: () => Date } | string | undefined;
+      const cloudUpdatedAt =
+        typeof rawUpd === 'string'
+          ? rawUpd
+          : rawUpd && typeof rawUpd.toDate === 'function'
+            ? rawUpd.toDate().toISOString()
+            : new Date().toISOString();
+
+      const cloudPrefs: StaffPreferences = {
+        staffId: authUid,
+        pinnedQuickLinks: cloudPins,
+        recentMarkingContext: mergedHistory[0] ?? null,
+        recentMarkingHistory: mergedHistory,
+        updatedAt: cloudUpdatedAt,
+      };
+
+      const cloudMs = Date.parse(cloudUpdatedAt);
+      const localMs = Date.parse(localPrefs.updatedAt);
+      const hasLocalStorage =
+        typeof window !== 'undefined' &&
+        Boolean(window.localStorage.getItem(this.getStaffPrefsStorageKey(effectiveKey)));
+
+      if (!hasLocalStorage || (Number.isFinite(cloudMs) && (!Number.isFinite(localMs) || cloudMs >= localMs))) {
+        const serialized = JSON.stringify({
+          pinnedQuickLinks: cloudPrefs.pinnedQuickLinks,
+          recentMarkingContext: cloudPrefs.recentMarkingContext,
+          recentMarkingHistory: cloudPrefs.recentMarkingHistory,
+        });
+        this.lastSyncedStaffPrefsPayload.set(authUid, serialized);
+        this.staffPrefsSaveState = 'saved';
+        this.writeLocalStaffPreferences(effectiveKey, isAdmin, cloudPrefs);
+        return cloudPrefs;
+      }
+      return localPrefs;
+    } catch (error) {
+      this.staffPrefsHydratedKeys.delete(hydrateKey);
+      try {
+        handleFirestoreError(error, OperationType.GET, path);
+      } catch {
+        // Non-blocking hydration fallback
+      }
+      return localPrefs;
+    }
+  }
+
+  private scheduleStaffPreferencesCloudSync(prefs: StaffPreferences): void {
+    const serialized = JSON.stringify({
+      pinnedQuickLinks: prefs.pinnedQuickLinks,
+      recentMarkingContext: prefs.recentMarkingContext,
+      recentMarkingHistory: prefs.recentMarkingHistory,
+    });
+
+    if (!this.isCloudActive() || this.isBrowserOffline() || !this.currentUser?.uid) {
+      this.staffPrefsSaveState = 'local-only';
+      this.notifyStaffPrefsListeners();
+      return;
+    }
+
+    const authUid = this.currentUser.uid;
+    if (this.lastSyncedStaffPrefsPayload.get(authUid) === serialized) {
+      this.staffPrefsSaveState = 'saved';
+      this.notifyStaffPrefsListeners();
+      return;
+    }
+
+    this.staffPrefsSaveState = 'saving';
+    this.notifyStaffPrefsListeners();
+
+    if (this.staffPrefsSyncTimer !== null) {
+      clearTimeout(this.staffPrefsSyncTimer);
+    }
+
+    this.staffPrefsSyncTimer = setTimeout(() => {
+      this.staffPrefsSyncTimer = null;
+      void this.flushStaffPreferencesToCloud(prefs, serialized);
+    }, 1500);
+  }
+
+  private async flushStaffPreferencesToCloud(
+    prefs: StaffPreferences,
+    serializedPayload: string
+  ): Promise<void> {
+    if (!this.isCloudActive() || this.isBrowserOffline() || !this.currentUser?.uid) {
+      this.staffPrefsSaveState = 'local-only';
+      this.notifyStaffPrefsListeners();
+      return;
+    }
+    const schoolUid = this.schoolUid();
+    const authUid = this.currentUser.uid;
+    if (!schoolUid) return;
+
+    if (this.lastSyncedStaffPrefsPayload.get(authUid) === serializedPayload) {
+      this.staffPrefsSaveState = 'saved';
+      this.notifyStaffPrefsListeners();
+      return;
+    }
+
+    const path = `schools/${schoolUid}/staffPreferences/${authUid}`;
+    const ref = doc(firestoreDb, 'schools', schoolUid, 'staffPreferences', authUid);
+    const mutableFields = {
+      pinnedQuickLinks: prefs.pinnedQuickLinks.slice(0, 3),
+      recentMarkingContext: prefs.recentMarkingContext ?? null,
+      recentMarkingHistory: prefs.recentMarkingHistory.slice(0, 3),
+      updatedAt: serverTimestamp(),
+    };
+
+    try {
+      if (this.knownCloudDocPaths.has(path)) {
+        try {
+          await updateDoc(ref, mutableFields);
+          this.lastSyncedStaffPrefsPayload.set(authUid, serializedPayload);
+          this.staffPrefsSaveState = 'saved';
+          this.setSyncStatus({ lastSyncedAt: new Date().toISOString(), error: null });
+          this.notifyStaffPrefsListeners();
+          return;
+        } catch (updateErr) {
+          const code = (updateErr as { code?: string })?.code ?? '';
+          if (code !== 'not-found') throw updateErr;
+          this.knownCloudDocPaths.delete(path);
+        }
+      }
+
+      const snap = await getDoc(ref);
+      if (snap.exists()) {
+        await updateDoc(ref, mutableFields);
+      } else {
+        await setDoc(ref, {
+          staffId: authUid,
+          ownerUid: authUid,
+          ...mutableFields,
+          createdAt: serverTimestamp(),
+        });
+      }
+      this.knownCloudDocPaths.add(path);
+      this.lastSyncedStaffPrefsPayload.set(authUid, serializedPayload);
+      this.staffPrefsSaveState = 'saved';
+      this.setSyncStatus({ lastSyncedAt: new Date().toISOString(), error: null });
+      this.notifyStaffPrefsListeners();
+    } catch (error) {
+      this.staffPrefsSaveState = 'local-only';
+      this.notifyStaffPrefsListeners();
+      try {
+        handleFirestoreError(error, OperationType.WRITE, path);
+      } catch {
+        // Never disrupt live teaching workflow
+      }
+    }
+  }
+
+  public savePinnedQuickLinks(
+    staffKey: string,
+    pinnedQuickLinks: TeacherQuickToolId[],
+    isAdmin: boolean
+  ): StaffPreferences {
+    const effectiveKey = this.resolveEffectiveStaffKey(staffKey);
+    const current = this.getStaffPreferences(effectiveKey, isAdmin);
+    const cleanPins = sanitisePinnedQuickLinks(pinnedQuickLinks, isAdmin);
+    const next: StaffPreferences = {
+      ...current,
+      staffId: effectiveKey,
+      pinnedQuickLinks: cleanPins,
+      updatedAt: new Date().toISOString(),
+    };
+    this.writeLocalStaffPreferences(effectiveKey, isAdmin, next);
+    this.scheduleStaffPreferencesCloudSync(next);
+    return next;
+  }
+
+  public resetPinnedQuickLinks(staffKey: string, isAdmin: boolean): StaffPreferences {
+    return this.savePinnedQuickLinks(staffKey, getDefaultPinnedQuickLinks(isAdmin), isAdmin);
+  }
+
+  public recordRecentMarkingContext(
+    staffKey: string,
+    snapshot: Omit<RecentMarkingContext, 'updatedAt'> & { updatedAt?: string },
+    isAdmin: boolean
+  ): StaffPreferences {
+    const effectiveKey = this.resolveEffectiveStaffKey(staffKey);
+    const current = this.getStaffPreferences(effectiveKey, isAdmin);
+    const incoming: RecentMarkingContext = {
+      ...snapshot,
+      tabTarget: (snapshot.tabTarget ?? 'heatmap') as RecentMarkingTabTarget,
+      updatedAt: snapshot.updatedAt ?? new Date().toISOString(),
+    };
+    const nextHistory = recordRecentMarkingInHistory(current.recentMarkingHistory, incoming);
+    const next: StaffPreferences = {
+      ...current,
+      staffId: effectiveKey,
+      recentMarkingContext: nextHistory[0] ?? null,
+      recentMarkingHistory: nextHistory,
+      updatedAt: incoming.updatedAt,
+    };
+    this.writeLocalStaffPreferences(effectiveKey, isAdmin, next);
+    this.scheduleStaffPreferencesCloudSync(next);
+    return next;
+  }
 }
 
 export const dataService = new AfLDataService();
@@ -11951,4 +12344,40 @@ export function useCloudSyncStatus(): CloudSyncStatus {
   }, []);
 
   return status;
+}
+
+export function useStaffPreferences(staffKey: string, isAdmin: boolean) {
+  const cloudSync = useCloudSyncStatus();
+  const [preferences, setPreferences] = useState<StaffPreferences>(() =>
+    dataService.getStaffPreferences(staffKey, isAdmin)
+  );
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'local-only'>(() =>
+    dataService.getStaffPreferencesSaveState()
+  );
+
+  useEffect(() => {
+    setPreferences(dataService.getStaffPreferences(staffKey, isAdmin));
+    setSaveState(dataService.getStaffPreferencesSaveState());
+    return dataService.subscribeStaffPreferences(() => {
+      setPreferences(dataService.getStaffPreferences(staffKey, isAdmin));
+      setSaveState(dataService.getStaffPreferencesSaveState());
+    });
+  }, [staffKey, isAdmin]);
+
+  useEffect(() => {
+    if (!cloudSync.connected) return;
+    void dataService.hydrateStaffPreferencesFromCloud(staffKey, isAdmin);
+  }, [cloudSync.connected, staffKey, isAdmin]);
+
+  return {
+    preferences,
+    saveState,
+    cloudSync,
+    savePinnedQuickLinks: (pins: TeacherQuickToolId[]) =>
+      dataService.savePinnedQuickLinks(staffKey, pins, isAdmin),
+    resetPinnedQuickLinks: () => dataService.resetPinnedQuickLinks(staffKey, isAdmin),
+    recordRecentMarkingContext: (
+      snapshot: Omit<RecentMarkingContext, 'updatedAt'> & { updatedAt?: string }
+    ) => dataService.recordRecentMarkingContext(staffKey, snapshot, isAdmin),
+  };
 }

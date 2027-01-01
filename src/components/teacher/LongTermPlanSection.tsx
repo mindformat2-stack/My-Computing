@@ -165,7 +165,7 @@ export function LongTermPlanSection({
       <section className="studio-card lesson-frame-cobalt p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
+            <p className="text-xs font-bold text-strand-systems-deep">
               Long Term Plan (LTP) · Whole-Year KS2 Computing Curriculum Map
             </p>
             <h2 className="mt-0.5 font-display text-xl sm:text-2xl font-extrabold text-slate-900 break-words">
@@ -282,7 +282,7 @@ export function LongTermPlanSection({
         {/* Curriculum Intent · Implementation · Impact Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
           <div className="rounded-xl border border-slate-200 border-t-4 border-t-[#2554D4] bg-white p-3.5 space-y-1.5">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+            <div className="text-xs font-extrabold text-strand-systems-deep">
               Curriculum Intent
             </div>
             {isEditingOverview ? (
@@ -311,7 +311,7 @@ export function LongTermPlanSection({
           </div>
 
           <div className="rounded-xl border border-slate-200 border-t-4 border-t-[#0F8B6D] bg-white p-3.5 space-y-1.5">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
+            <div className="text-xs font-extrabold text-strand-programming-deep">
               Implementation (36 Teaching Weeks)
             </div>
             {isEditingOverview ? (
@@ -331,7 +331,7 @@ export function LongTermPlanSection({
           </div>
 
           <div className="rounded-xl border border-slate-200 border-t-4 border-t-[#D98A16] bg-white p-3.5 space-y-1.5">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
+            <div className="text-xs font-extrabold text-strand-data-deep">
               Impact &amp; Practical Assessment
             </div>
             {isEditingOverview ? (
@@ -416,7 +416,7 @@ export function LongTermPlanSection({
         <section className="studio-card border-2 border-strand-systems p-4 sm:p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
+              <p className="text-xs font-bold text-strand-systems-deep">
                 Editing Whole-Year Plan Cell · {editingUnitCell.unit.yearGroup} · {editingUnitCell.unit.term}
               </p>
               <h3 className="font-display text-base font-extrabold text-slate-900">
@@ -552,7 +552,7 @@ export function LongTermPlanSection({
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div
-                                className="text-xs font-extrabold uppercase tracking-wider"
+                                className="text-xs font-extrabold"
                                 style={{ color: cell.strandStyle.deepHex }}
                               >
                                 {cell.strandStyle.shortLabel} · {cell.weeksAllocated} Weeks
@@ -668,11 +668,11 @@ export function LongTermPlanSection({
                     )}
                     <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
                       {item.planLevel && (
-                        <span className="rounded bg-strand-systems-tint px-1.5 py-0.5 text-strand-systems-deep uppercase">
+                        <span className="rounded bg-strand-systems-tint px-1.5 py-0.5 text-strand-systems-deep">
                           {item.planLevel}
                         </span>
                       )}
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700 uppercase">
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">
                         {item.scope}
                       </span>
                       <span className="text-slate-500">

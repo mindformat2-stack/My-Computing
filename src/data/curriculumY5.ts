@@ -615,7 +615,7 @@ export const YEAR5_LESSONS: Lesson[] = [
       'Look at 4 animal fact cards (like Top Trumps cards!).',
       'Spot that each entire card is ONE Record, while each labelled line (Legs, Wings, Habitat) is a Field.',
       'Sort the 4 cards manually from fewest legs to most legs.',
-      'Imagine doing that with 10,000 cards by hand—that is why computers rock at databases!',
+      'Imagine doing that with 10,000 cards by hand — that is why computers are so helpful for databases!',
     ],
     workedExample: {
       title: 'Top Trumps = A Paper Database!',
@@ -704,7 +704,7 @@ export const YEAR5_LESSONS: Lesson[] = [
       explanation: 'Choosing the right data type (Number vs Text) ensures numeric sorting compares true mathematical size!',
     },
     quickTip: 'Ascending = Going UP (A→Z or 1→100). Descending = Going DOWN (Z→A or 100→1)!',
-    bigIdea: 'Putting our database onto a computer unlocks superhuman speed! With one click, a digital database sorts hundreds of records alphabetically or numerically and flips seamlessly between Card View and Table View.',
+    bigIdea: 'Putting our database onto a computer makes searching much faster! With one click, a digital database sorts hundreds of records in alphabetical or number order and switches smoothly between Card View and Table View.',
     stepByStep: [
       'Open a sample digital database (such as Countries or Minibeasts in J2Data Database).',
       'Toggle between Form View (single card) and Table View (full grid).',
@@ -1023,7 +1023,7 @@ export const YEAR5_LESSONS: Lesson[] = [
     workedExample: {
       title: 'Flight Finder Challenge',
       walkthrough: 'Filter: `From = City A AND To = City B AND Direct = Yes` → Sort `Price Low→High` → Winning flight found out of 200 rows in 5 seconds!',
-      takeaway: 'Filter + Sort solves real-world search problems effortlessly.',
+      takeaway: 'Using Filter and Sort together solves real-world search questions quickly.',
     },
     tryAtHome: {
       title: 'Spot the Real-World Database',
@@ -1130,7 +1130,7 @@ export const YEAR5_LESSONS: Lesson[] = [
     ],
     plenaryQuestion: 'Why do designers build school logos and app icons as vector graphics instead of pixel drawings?',
     starterFocus: 'Draw 3 shapes cleanly, change their Fill & Border, and practise holding Shift for a perfect circle.',
-    stretchPrompt: 'Build a minimalist 6-shape wildlife bird or modern tower silhouette using only geometric vector shapes.',
+    stretchPrompt: 'Build a minimalist 6-shape Arabian Oryx or modern tower silhouette using only geometric vector shapes.',
     parentNote: 'Ask your child to explain the difference between a Pixel photo and a Vector graphic!',
   }),
   buildBeginnerLesson({
@@ -1303,7 +1303,7 @@ export const YEAR5_LESSONS: Lesson[] = [
       explanation: 'Send Backward moves just ONE layer at a time, letting you tuck objects neatly between midground and background!',
     },
     quickTip: 'Lost a shape behind a background? Do not redraw it—click the big shape on top → Right-click → Order → **Send to back**!',
-    bigIdea: 'Every vector shape sits on its own invisible paper layer! Learning Bring to Front, Send to Back, and Send Backward lets you tuck suns behind mountains and clouds in front of towers effortlessly.',
+    bigIdea: 'Every vector shape sits on its own invisible layer! Using Bring to Front, Send to Back, and Send Backward lets you tuck suns behind mountains and place clouds in front of towers neatly.',
     stepByStep: [
       'Draw a blue Sky rectangle, a golden Sun, a Mountain triangle, and a foreground Tree.',
       'Practise tucking the Sun behind the Mountain while keeping it in front of the Sky using Send Backward.',
@@ -1424,7 +1424,7 @@ export const YEAR5_LESSONS: Lesson[] = [
         ],
         correctIndex: 0,
         hint: 'Combine all 5 skills from Lessons 1–5!',
-        explanation: 'Clean geometry, limited palette, crisp layering, and grouping produce flagship badge designs.',
+        explanation: 'Clean shapes, a small colour palette, neat layering, and grouping produce crisp badge designs.',
       },
       {
         id: 'y5u5l6-q2',
@@ -1461,7 +1461,7 @@ export const YEAR5_LESSONS: Lesson[] = [
         'Low-resolution blurry crop',
       ],
       correctIndex: 0,
-      explanation: 'Transparent PNG or SVG exports let your vector logo sit seamlessly on any surface!',
+      explanation: 'Transparent PNG or SVG exports let your vector logo sit cleanly on any background!',
     },
     quickTip: 'Stick to a calm palette of 3–4 coordinated colours—your vector art will immediately look like a real design studio made it!',
     bigIdea: 'Unit 5 Studio Showcase! Today you apply every vector skill—Shift shapes, Duplicate, Snap Guides, Layering, and Grouping—to create a crisp, scalable illustration or club badge.',
@@ -1487,7 +1487,7 @@ export const YEAR5_LESSONS: Lesson[] = [
     ],
     liveDemoScript: 'Host a 5-minute "Zoom-In Proof" gallery walk where pupils zoom their artwork to 250% to verify crisp vector craft.',
     misconceptions: [
-      { misconception: 'Leaving thin black default outlines on every single shape.', quickFix: 'Show how switching borders to Transparent instantly elevates modern flat vector art!' },
+      { misconception: 'Leaving thin black default outlines on every single shape.', quickFix: 'Show how switching borders to Transparent immediately makes flat vector art look cleaner!' },
     ],
     plenaryQuestion: 'Which vector tool (Duplicate, Layer Order, or Grouping) saved you the most time in your final project?',
     starterFocus: 'Keep a clean 3-colour palette, align your shapes neatly, and Group your finished artwork.',

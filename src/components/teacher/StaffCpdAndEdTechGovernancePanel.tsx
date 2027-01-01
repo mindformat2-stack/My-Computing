@@ -594,7 +594,7 @@ export function StaffCpdAndEdTechGovernancePanel({
                     </td>
                     <td className="px-3 py-2.5">
                       <span
-                        className={`inline-block rounded-md px-2 py-0.5 text-xs font-extrabold uppercase ${
+                        className={`inline-block rounded-md px-2 py-0.5 text-xs font-extrabold ${
                           t.status === 'approved'
                             ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                             : t.status === 'restricted'

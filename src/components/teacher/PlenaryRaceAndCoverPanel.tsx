@@ -347,7 +347,7 @@ export function PlenaryRaceAndCoverPanel() {
             <HouseStyleIcon id="star-of-week" className="h-10 w-10 mt-0.5" />
             <div>
               <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-data-tint border border-strand-data/35 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-data-tint border border-strand-data/35 px-2.5 py-0.5 font-mono text-xs font-extrabold text-strand-data-deep">
                 <Trophy className="h-3 w-3 text-strand-data-deep" />
                 Live House-Team Plenary Race &amp; 4-House Computing Cup
               </span>
@@ -426,7 +426,7 @@ export function PlenaryRaceAndCoverPanel() {
         {/* Active Race Question Preview */}
         {race?.active && race.questions[race.currentQuestionIdx] && (
           <div className="rounded-xl border-2 border-strand-systems bg-strand-systems-tint/60 p-4 space-y-2">
-            <div className="flex items-center justify-between text-xs font-black uppercase text-strand-systems">
+            <div className="flex items-center justify-between text-xs font-black text-strand-systems">
               <span>
                 <Flag className="inline h-3.5 w-3.5 mr-1" />
                 Live on Pupil Screens · Question {race.currentQuestionIdx + 1} of {race.questions.length}
@@ -492,7 +492,7 @@ export function PlenaryRaceAndCoverPanel() {
           <div className="flex items-start gap-3">
             <HouseStyleIcon id="bulk-printer" className="h-9 w-9 mt-0.5" />
             <div>
-              <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+              <span className="font-mono text-xs font-extrabold text-strand-systems">
                 Emergency Cover Support
               </span>
               <h3 className="font-display text-base font-extrabold text-ink-primary">
@@ -532,7 +532,7 @@ export function PlenaryRaceAndCoverPanel() {
             <div className="flex items-start gap-3">
               <HouseStyleIcon id="revision-hub" className="h-9 w-9 mt-0.5" />
               <div>
-                <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming">
+                <span className="font-mono text-xs font-extrabold text-strand-programming">
                   Automated Catch-Up Workflow
                 </span>
                 <h3 className="font-display text-base font-extrabold text-ink-primary flex items-center gap-1.5">

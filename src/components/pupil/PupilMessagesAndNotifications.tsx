@@ -178,7 +178,7 @@ export function PupilTeacherMessageModal({
                         : 'border border-amber-200 bg-amber-50 text-slate-900 rounded-bl-sm'
                     }`}
                   >
-                    <p className="text-xs font-bold uppercase tracking-wider opacity-80 mb-0.5">
+                    <p className="text-xs font-bold opacity-80 mb-0.5">
                       {isStudent ? 'You' : teacherProfile.displayName}
                       {msg.lessonTitle ? ` · ${msg.lessonTitle}` : ''}
                     </p>

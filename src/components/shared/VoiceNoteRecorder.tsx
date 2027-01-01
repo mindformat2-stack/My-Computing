@@ -435,7 +435,7 @@ export function VoiceNoteRecorder({
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-0.5">
-          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
+          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-strand-programming-deep">
             <Volume2 className="h-3.5 w-3.5" />
             {heading ||
               (authorRole === 'teacher'
@@ -487,7 +487,7 @@ export function VoiceNoteRecorder({
       {recording && (
         <div className="rounded-xl border-2 border-strand-media/45 bg-white dark:bg-slate-800 p-3.5 space-y-2.5 shadow-2xs">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-2 font-extrabold text-strand-media-deep dark:text-rose-300">
+            <span className="inline-flex items-center gap-2 font-extrabold text-strand-media-deep dark:text-red-300">
               <span className="h-2.5 w-2.5 rounded-full bg-strand-media animate-pulse" />
               Recording Audio… Speak clearly into your microphone
             </span>

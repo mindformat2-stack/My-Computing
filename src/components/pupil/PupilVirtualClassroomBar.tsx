@@ -206,7 +206,7 @@ export function PupilVirtualClassroomBar({
                       alreadyPicked && isCorrect
                         ? 'border-emerald-600 bg-emerald-100 text-emerald-950 dark:border-emerald-500 dark:bg-emerald-950/75 dark:text-emerald-100'
                         : isSelected && !isCorrect
-                          ? 'border-red-400 bg-strand-media-tint text-strand-media-deep dark:border-rose-500 dark:bg-rose-950/75 dark:text-rose-100'
+                          ? 'border-red-400 bg-strand-media-tint text-strand-media-deep dark:border-red-500 dark:bg-red-950/75 dark:text-red-100'
                           : 'border-slate-200 bg-white text-slate-800 hover:border-amber-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-amber-400'
                     }`}
                   >
@@ -232,7 +232,7 @@ export function PupilVirtualClassroomBar({
       {isTargeted && session && (
     <section
       aria-label="Live Virtual Classroom"
-      className="no-print border-b-2 border-strand-programming bg-gradient-to-r from-[#EFF6FF] via-white to-strand-programming-tint dark:from-slate-900 dark:via-slate-950 dark:to-emerald-950/55 shadow-xs"
+      className="no-print border-b-2 border-strand-programming bg-gradient-to-r from-strand-systems-tint via-white to-strand-programming-tint dark:from-slate-900 dark:via-slate-950 dark:to-emerald-950/55 shadow-xs"
     >
       <div className="mx-auto max-w-6xl px-3 sm:px-5 py-2.5 space-y-3">
         {/* Compact Top Strip: Live Badge + Session Title + Teams Link + Ready/Hint Pulse */}
@@ -280,7 +280,7 @@ export function PupilVirtualClassroomBar({
               className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors ${
                 myStatus === 'needs-hint'
                   ? 'border-strand-media bg-strand-media text-white shadow-xs'
-                  : 'border-red-300 bg-strand-media-tint text-strand-media-deep hover:bg-red-100 dark:border-rose-700/80 dark:bg-rose-950/65 dark:text-rose-100 dark:hover:bg-rose-900/75'
+                  : 'border-red-300 bg-strand-media-tint text-strand-media-deep hover:bg-red-100 dark:border-red-700/80 dark:bg-red-950/65 dark:text-red-100 dark:hover:bg-red-900/75'
               }`}
             >
               <Hand className="h-3.5 w-3.5" />
@@ -311,7 +311,7 @@ export function PupilVirtualClassroomBar({
         <PrismCollapseBody open={!collapsed} className="grid grid-cols-1 lg:grid-cols-12 gap-3 pb-1">
             {/* Live Whiteboard & Checklist */}
             <div className="lg:col-span-5 rounded-xl border border-blue-200 dark:border-slate-700 bg-white dark:bg-slate-900/95 p-3.5 space-y-2 text-xs">
-              <div className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-300">
+              <div className="font-mono text-xs font-extrabold text-strand-systems dark:text-blue-300">
                 {liveTeacherName}’s Live Board
               </div>
               {session.whiteboardNote && (
@@ -342,7 +342,7 @@ export function PupilVirtualClassroomBar({
                 <div className="rounded-xl border-2 border-strand-systems dark:border-blue-500/80 bg-blue-50/50 dark:bg-slate-900/95 p-3.5 space-y-2.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="inline-flex items-center gap-1 rounded-md bg-strand-systems px-2 py-0.5 font-mono text-xs font-extrabold uppercase text-white">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-strand-systems px-2 py-0.5 font-mono text-xs font-extrabold text-white">
                         <Sparkles className="h-3 w-3" />
                         Shared by Teacher
                       </span>
@@ -389,7 +389,7 @@ export function PupilVirtualClassroomBar({
               {livePoll && (
                 <div className="rounded-xl border-2 border-amber-400 dark:border-amber-500/80 bg-amber-50/70 dark:bg-amber-950/45 p-3.5 space-y-2.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-300">
+                    <span className="font-mono text-xs font-extrabold text-amber-900 dark:text-amber-300">
                       Quick Class Question
                     </span>
                     {myPollAnswer && (

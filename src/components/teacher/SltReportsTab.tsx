@@ -71,10 +71,29 @@ const YEAR_FILTER_OPTIONS: Array<'All KS2' | YearGroup> = [
 
 const TERM_FILTER_OPTIONS = ['All Terms', 'Term 1', 'Term 2', 'Term 3'] as const;
 
-export function SltReportsTab() {
+interface SltReportsTabProps {
+  focusSection?: { section: 'sims-export' | 'slt'; nonce: number } | null;
+}
+
+export function SltReportsTab({ focusSection = null }: SltReportsTabProps = {}) {
   const db = useAfLDatabase();
   const [mode, setMode] = useState<ReportViewMode>('slt');
+  const [highlightSimsCard, setHighlightSimsCard] = useState(false);
   const reportPrintRef = useRef<HTMLElement | null>(null);
+  const simsCardRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!focusSection) return;
+    setMode('slt');
+    if (focusSection.section === 'sims-export') {
+      setHighlightSimsCard(true);
+      window.setTimeout(() => {
+        simsCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 80);
+      const timer = window.setTimeout(() => setHighlightSimsCard(false), 2600);
+      return () => window.clearTimeout(timer);
+    }
+  }, [focusSection?.nonce]);
 
   // SLT Summary Filters
   const [selectedYear, setSelectedYear] = useState<'All KS2' | YearGroup>('All KS2');
@@ -723,9 +742,15 @@ export function SltReportsTab() {
       </div>
 
       {/* Admin & Parent Export Suite (SIMS 7 / Microsoft Outlook / ClassDojo / Passports) */}
-      <div className="no-print studio-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-canvas/70">
+      <div
+        ref={simsCardRef}
+        id="sims-export-card"
+        className={`no-print studio-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-canvas/70 transition-all ${
+          highlightSimsCard ? 'ring-2 ring-amber-500 border-strand-systems shadow-md' : ''
+        }`}
+      >
         <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-          <span className="rounded-md bg-strand-systems/10 px-2 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+          <span className="rounded-md bg-strand-systems/10 px-2 py-0.5 font-mono text-xs font-extrabold text-strand-systems">
             Admin &amp; Parent Suite
           </span>
           <span className="hidden xl:inline text-slate-500 font-medium">
@@ -855,7 +880,7 @@ export function SltReportsTab() {
                 />
               </div>
               <div>
-                <p className="font-mono text-xs font-semibold uppercase tracking-widest text-strand-systems break-words">
+                <p className="font-mono text-xs font-semibold text-strand-systems break-words">
                   {SCHOOL_INFO.schoolName}
                 </p>
                 <h1 className="mt-0.5 font-display text-2xl font-extrabold text-ink-primary">
@@ -1496,7 +1521,7 @@ export function SltReportsTab() {
                 />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-strand-systems-deep">
+                <p className="text-xs font-bold text-strand-systems-deep">
                   {SCHOOL_INFO.schoolName} · {SCHOOL_INFO.subject}
                 </p>
                 <h1 className="mt-0.5 font-display text-2xl font-extrabold text-slate-950">
@@ -1572,7 +1597,7 @@ export function SltReportsTab() {
 
           {/* Unit-by-Unit Curriculum Journey Table */}
           <section className="space-y-2.5">
-            <h2 className="font-display text-sm font-bold uppercase tracking-wider text-slate-700">
+            <h2 className="font-display text-sm font-bold text-slate-700">
               {selectedPupil.yearGroup} Computing Curriculum Progression
             </h2>
             <div className="overflow-x-auto rounded-xl border border-slate-200">
@@ -1620,7 +1645,7 @@ export function SltReportsTab() {
           {/* Active Unit Lesson-by-Lesson Diagnostic Breakdown */}
           {dossierData.activeUnitSummary && (
             <section className="space-y-2.5">
-              <h2 className="font-display text-sm font-bold uppercase tracking-wider text-slate-700">
+              <h2 className="font-display text-sm font-bold text-slate-700">
                 Active Unit Breakdown — {dossierData.activeUnitSummary.unit.title}
               </h2>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -1668,7 +1693,7 @@ export function SltReportsTab() {
           {/* Teacher Observation & Editable British English Report Comment */}
           <section className="space-y-3 border-t border-slate-200 pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-sm font-bold uppercase tracking-wider text-slate-700">
+              <h2 className="font-display text-sm font-bold text-slate-700">
                 End-of-Term Computing Report Comment ({SCHOOL_INFO.teacherName})
               </h2>
               <div className="flex items-center gap-2 no-print">
@@ -1786,7 +1811,7 @@ export function SltReportsTab() {
           >
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 bg-canvas">
               <div>
-                <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+                <p className="font-mono text-xs font-extrabold text-strand-systems">
                   Parent Communication · Outlook &amp; ClassDojo
                 </p>
                 <h2 id="friday-digest-title" className="font-display text-lg font-extrabold text-ink-primary">
@@ -1860,7 +1885,7 @@ export function SltReportsTab() {
               </div>
 
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
+                <div className="text-xs font-extrabold text-slate-500 mb-2">
                   Preview (Includes “3 Questions to Ask at Dinner” from Word Wall)
                 </div>
                 <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-800">
@@ -1924,7 +1949,7 @@ export function SltReportsTab() {
           >
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 bg-amber-50/70">
               <div>
-                <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-amber-800">
+                <p className="font-mono text-xs font-extrabold text-amber-800">
                   Parent Commendation · Microsoft Outlook
                 </p>
                 <h2 id="star-email-title" className="font-display text-lg font-extrabold text-ink-primary">
@@ -2048,7 +2073,7 @@ function KpiCard({
 
   return (
     <div className="studio-panel p-4 tabular-nums">
-      <div className="text-xs font-bold uppercase tracking-wide text-slate-500">{label}</div>
+      <div className="text-xs font-bold text-slate-500">{label}</div>
       <div className={`mt-1.5 font-mono text-2xl font-extrabold ${valueTone}`}>{value}</div>
       <div className="mt-1 text-xs text-slate-600 leading-snug">{sub}</div>
     </div>

@@ -1,3 +1,4 @@
+import { HOUSE_BRAND, HOUSE_PRINT_TOKENS, HOUSE_STRANDS } from '../config/houseStyleTheme';
 import type { AfLDatabase, Student, TermId } from '../types/afl';
 import {
   computePupilTermMarkOutOf25,
@@ -174,39 +175,39 @@ export function buildPupilYearbookHtml(db: AfLDatabase, student: Student): strin
   return `<div class="yb-doc">
   <style>
     @page { size: A4 portrait; margin: 12mm; }
-    .yb-doc { font-family: 'Plus Jakarta Sans', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif; color: #0F172A; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .yb-hero { border: 2px solid #1E3A8A; border-top: 5px solid #F59E0B; border-radius: 12px; padding: 14px 18px; background: #F8FAFC; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 14px; }
-    .yb-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #1E3A8A; margin: 0 0 3px 0; }
-    .yb-hero h1 { font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', 'Noto Sans Arabic', sans-serif; font-size: 20px; margin: 0 0 4px 0; color: #0F172A; }
-    .yb-subtitle { font-size: 12px; color: #475569; margin: 0; }
-    .yb-meta-right { text-align: right; font-size: 11px; color: #334155; }
+    .yb-doc { font-family: ${HOUSE_PRINT_TOKENS.fontFamilyLtr}; color: ${HOUSE_PRINT_TOKENS.inkPrimary}; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .yb-hero { border: 2px solid ${HOUSE_BRAND.royalBlue}; border-top: 5px solid ${HOUSE_BRAND.warmGold}; border-radius: 12px; padding: 14px 18px; background: ${HOUSE_PRINT_TOKENS.zebraBg}; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+    .yb-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: ${HOUSE_BRAND.royalBlue}; margin: 0 0 3px 0; }
+    .yb-hero h1 { font-family: ${HOUSE_PRINT_TOKENS.displayFamily}; font-size: 20px; margin: 0 0 4px 0; color: ${HOUSE_PRINT_TOKENS.inkPrimary}; }
+    .yb-subtitle { font-size: 12px; color: ${HOUSE_PRINT_TOKENS.inkSecondary}; margin: 0; }
+    .yb-meta-right { text-align: end; font-size: 11px; color: ${HOUSE_PRINT_TOKENS.borderStrong}; }
     .stat-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
-    .stat-box { border: 1px solid #CBD5E1; border-radius: 10px; padding: 8px; background: #FFFFFF; text-align: center; }
-    .stat-label { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #475569; }
-    .stat-val { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 15px; font-weight: 800; color: #1E3A8A; margin: 2px 0; }
-    .stat-sub { font-size: 10px; color: #475569; }
-    .yb-doc h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #1E3A8A; border-bottom: 2px solid #F59E0B; padding-bottom: 4px; margin: 14px 0 8px 0; }
+    .stat-box { border: 1px solid ${HOUSE_PRINT_TOKENS.borderSoft}; border-radius: 10px; padding: 8px; background: #FFFFFF; text-align: center; }
+    .stat-label { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: ${HOUSE_PRINT_TOKENS.inkSecondary}; }
+    .stat-val { font-family: ${HOUSE_PRINT_TOKENS.monoFamily}; font-size: 15px; font-weight: 800; color: ${HOUSE_BRAND.royalBlue}; margin: 2px 0; }
+    .stat-sub { font-size: 10px; color: ${HOUSE_PRINT_TOKENS.inkSecondary}; }
+    .yb-doc h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; color: ${HOUSE_BRAND.royalBlue}; border-bottom: 2px solid ${HOUSE_BRAND.warmGold}; padding-bottom: 4px; margin: 14px 0 8px 0; }
     .yb-doc table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 12px; }
     .yb-doc thead { display: table-header-group; }
     .yb-doc tr { break-inside: avoid; page-break-inside: avoid; }
-    .yb-doc th, .yb-doc td { border: 1px solid #CBD5E1; padding: 6px 8px; text-align: left; }
-    .yb-doc th { background: #1E3A8A; font-weight: 800; color: #FFFFFF; }
+    .yb-doc th, .yb-doc td { border: 1px solid ${HOUSE_PRINT_TOKENS.borderSoft}; padding: 6px 8px; text-align: start; }
+    .yb-doc th { background: ${HOUSE_BRAND.royalBlue}; font-weight: 800; color: #FFFFFF; }
     .gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .proj-card { border: 1px solid #CBD5E1; border-radius: 10px; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
-    .proj-img { width: 100%; height: 105px; object-fit: cover; display: block; background: #F8FAFC; }
-    .proj-placeholder { height: 64px; display: flex; align-items: center; justify-content: center; background: #EEF3FF; color: #1E3A8A; font-weight: 800; font-size: 12px; }
+    .proj-card { border: 1px solid ${HOUSE_PRINT_TOKENS.borderSoft}; border-radius: 10px; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
+    .proj-img { width: 100%; height: 105px; object-fit: cover; display: block; background: ${HOUSE_PRINT_TOKENS.zebraBg}; }
+    .proj-placeholder { height: 64px; display: flex; align-items: center; justify-content: center; background: ${HOUSE_STRANDS.systems.tintHex}; color: ${HOUSE_BRAND.royalBlue}; font-weight: 800; font-size: 12px; }
     .proj-body { padding: 8px 10px; }
-    .proj-title { font-size: 11px; font-weight: 800; color: #0F172A; }
-    .proj-meta { font-size: 10px; color: #475569; }
-    .proj-note { font-size: 10.5px; color: #334155; margin: 4px 0 0 0; font-style: italic; }
-    .fb-card { border-left: 4px solid #1E3A8A; background: #F8FAFC; border-radius: 0 8px 8px 0; padding: 8px 10px; margin-bottom: 8px; font-size: 11px; break-inside: avoid; page-break-inside: avoid; }
-    .fb-www { color: #0B6650; margin-bottom: 2px; }
-    .fb-ebi { color: #92400E; margin-bottom: 2px; }
-    .fb-meta { font-size: 9.5px; color: #475569; }
+    .proj-title { font-size: 11px; font-weight: 800; color: ${HOUSE_PRINT_TOKENS.inkPrimary}; }
+    .proj-meta { font-size: 10px; color: ${HOUSE_PRINT_TOKENS.inkSecondary}; }
+    .proj-note { font-size: 10.5px; color: ${HOUSE_PRINT_TOKENS.borderStrong}; margin: 4px 0 0 0; font-style: italic; }
+    .fb-card { border-inline-start: 4px solid ${HOUSE_BRAND.royalBlue}; background: ${HOUSE_PRINT_TOKENS.zebraBg}; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 11px; break-inside: avoid; page-break-inside: avoid; }
+    .fb-www { color: ${HOUSE_STRANDS.programming.deepHex}; margin-bottom: 2px; }
+    .fb-ebi { color: ${HOUSE_BRAND.warmGoldDeep}; margin-bottom: 2px; }
+    .fb-meta { font-size: 9.5px; color: ${HOUSE_PRINT_TOKENS.inkSecondary}; }
     .badges-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
-    .badge-pill { display: inline-block; border: 1px solid #CBD5E1; background: #F8FAFC; border-radius: 999px; padding: 4px 10px; font-size: 10.5px; font-weight: 700; color: #1E3A8A; }
-    .badge-gold { border-color: #F59E0B; background: #FFFBEB; color: #92400E; }
-    .muted { font-size: 11px; color: #475569; font-style: italic; }
+    .badge-pill { display: inline-block; border: 1px solid ${HOUSE_PRINT_TOKENS.borderSoft}; background: ${HOUSE_PRINT_TOKENS.zebraBg}; border-radius: 999px; padding: 4px 10px; font-size: 10.5px; font-weight: 700; color: ${HOUSE_BRAND.royalBlue}; }
+    .badge-gold { border-color: ${HOUSE_BRAND.warmGold}; background: ${HOUSE_BRAND.warmGoldTint}; color: ${HOUSE_BRAND.warmGoldDeep}; }
+    .muted { font-size: 11px; color: ${HOUSE_PRINT_TOKENS.inkSecondary}; font-style: italic; }
   </style>
 
   <div class="yb-hero">
@@ -269,9 +270,14 @@ export function buildPupilYearbookHtml(db: AfLDatabase, student: Student): strin
 </div>`;
 }
 
-export function printPupilComputingYearbook(db: AfLDatabase, student: Student): void {
+export function printPupilComputingYearbook(
+  db: AfLDatabase,
+  student: Student,
+  options?: { lang?: 'en' | 'ar' }
+): void {
   const academicYear = db.settings.schedule.longTermPlan?.academicYearLabel || '2026–2027';
   const bodyHtml = buildPupilYearbookHtml(db, student);
+  const lang = options?.lang ?? 'en';
   printHtmlDocument({
     title: `Computing Yearbook — ${student.displayName}`,
     subtitle: `${student.yearGroup} · Class ${student.className} · Academic Year ${academicYear}`,
@@ -280,5 +286,7 @@ export function printPupilComputingYearbook(db: AfLDatabase, student: Student): 
     landscape: false,
     showWatermark: false,
     omitDefaultHeader: true,
+    lang,
+    dir: lang === 'ar' ? 'rtl' : 'ltr',
   });
 }

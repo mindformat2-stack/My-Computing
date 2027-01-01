@@ -367,7 +367,7 @@ export function VirtualClassroomTab({
               <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
               <div className="flex items-center gap-2">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-extrabold uppercase tracking-wider ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-extrabold ${
                     session?.active
                       ? 'bg-strand-programming text-white'
                       : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
@@ -716,7 +716,7 @@ export function VirtualClassroomTab({
               <button
                 type="button"
                 onClick={() => handlePushActivity('studio')}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-red-300 dark:border-rose-700 bg-strand-media-tint dark:bg-rose-950/60 px-3 py-2 text-xs font-extrabold text-strand-media-deep dark:text-rose-200 hover:bg-red-100 dark:hover:bg-rose-900/70"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-red-300 dark:border-red-700 bg-strand-media-tint dark:bg-red-950/60 px-3 py-2 text-xs font-extrabold text-strand-media-deep dark:text-red-200 hover:bg-red-100 dark:hover:bg-red-900/70"
               >
                 <Palette className="h-3.5 w-3.5 shrink-0" />
                 Send Studio
@@ -725,7 +725,7 @@ export function VirtualClassroomTab({
 
             {session?.pushedActivity && (
               <div className="rounded-xl border border-blue-200 dark:border-blue-700 bg-blue-50/70 dark:bg-blue-950/45 px-3.5 py-2.5 text-xs">
-                <div className="font-mono text-xs font-extrabold uppercase text-strand-systems dark:text-blue-300">
+                <div className="font-mono text-xs font-extrabold text-strand-systems dark:text-blue-300">
                   Shared on Student Screens
                 </div>
                 <div className="mt-0.5 font-extrabold text-slate-900 dark:text-slate-100">{session.pushedActivity.title}</div>
@@ -969,7 +969,7 @@ export function VirtualClassroomTab({
                 <span className="rounded-md bg-emerald-100 dark:bg-emerald-950/75 px-2 py-0.5 text-emerald-800 dark:text-emerald-200">
                   ✓ {readyCount} Ready
                 </span>
-                <span className="rounded-md bg-strand-media-tint dark:bg-rose-950/75 px-2 py-0.5 text-strand-media-deep dark:text-rose-200">
+                <span className="rounded-md bg-strand-media-tint dark:bg-red-950/75 px-2 py-0.5 text-strand-media-deep dark:text-red-200">
                   ✋ {hintCount} Need Help
                 </span>
               </div>
@@ -986,7 +986,7 @@ export function VirtualClassroomTab({
                     key={ps.studentCode}
                     className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs ${
                       ps.status === 'needs-hint'
-                        ? 'border-red-300 dark:border-rose-700 bg-strand-media-tint dark:bg-rose-950/55'
+                        ? 'border-red-300 dark:border-red-700 bg-strand-media-tint dark:bg-red-950/55'
                         : ps.status === 'ready'
                           ? 'border-emerald-200 dark:border-emerald-700 bg-emerald-50/60 dark:bg-emerald-950/50'
                           : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'

@@ -190,7 +190,7 @@ export function ItHelpdeskAndAssetsPanel({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3.5">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-strand-systems">
+            <div className="flex items-center gap-2 font-mono text-xs font-bold text-strand-systems">
               <Wrench className="h-4 w-4" />
               <span>Lab Hardware Operations · {operationalAssetPct}% Ready</span>
             </div>
@@ -378,7 +378,7 @@ export function ItHelpdeskAndAssetsPanel({
             ) : (
               <div className="overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-canvas font-mono text-xs uppercase tracking-wider text-slate-600">
+                  <thead className="bg-canvas font-mono text-xs text-slate-600">
                     <tr>
                       <th className="px-3 py-2.5">Asset</th>
                       <th className="px-3 py-2.5">Issue</th>
@@ -401,7 +401,7 @@ export function ItHelpdeskAndAssetsPanel({
                             {t.notes ? ` · ${t.notes}` : ''}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 whitespace-nowrap font-mono text-xs font-extrabold uppercase">
+                        <td className="px-3 py-2.5 whitespace-nowrap font-mono text-xs font-extrabold">
                           <span
                             className={`rounded px-2 py-0.5 ${
                               t.priority === 'urgent'
@@ -414,7 +414,7 @@ export function ItHelpdeskAndAssetsPanel({
                             {t.priority}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5 whitespace-nowrap font-mono text-xs font-extrabold uppercase">
+                        <td className="px-3 py-2.5 whitespace-nowrap font-mono text-xs font-extrabold">
                           <span
                             className={`rounded px-2 py-0.5 ${
                               t.status === 'resolved'
@@ -529,7 +529,7 @@ export function ItHelpdeskAndAssetsPanel({
 
                 <div className="overflow-x-auto rounded-xl border border-slate-200 max-h-[380px]">
                   <table className="w-full text-left text-xs">
-                    <thead className="sticky top-0 bg-canvas font-mono text-xs uppercase tracking-wider text-slate-600">
+                    <thead className="sticky top-0 bg-canvas font-mono text-xs text-slate-600">
                       <tr>
                         <th className="px-3 py-2">Asset Tag</th>
                         <th className="px-3 py-2">Equipment</th>

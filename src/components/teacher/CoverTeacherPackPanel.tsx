@@ -79,7 +79,7 @@ export function CoverTeacherPackPanel({ initialClassName }: CoverTeacherPackPane
     <section className="studio-card p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3.5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-strand-systems">
+          <div className="flex items-center gap-2 font-mono text-xs font-bold text-strand-systems">
             <BriefcaseMedical className="h-4 w-4" />
             <span>1-Click Emergency Cover Operations</span>
           </div>
@@ -120,7 +120,7 @@ export function CoverTeacherPackPanel({ initialClassName }: CoverTeacherPackPane
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="rounded-xl border border-slate-200 bg-canvas p-3">
-              <div className="text-xs font-mono font-bold uppercase text-slate-500">
+              <div className="text-xs font-mono font-bold text-slate-500">
                 Active Pupils
               </div>
               <div className="mt-1 flex items-center gap-1.5 font-mono text-lg font-extrabold text-ink-primary tabular-nums">
@@ -132,7 +132,7 @@ export function CoverTeacherPackPanel({ initialClassName }: CoverTeacherPackPane
               </div>
             </div>
             <div className="rounded-xl border border-slate-200 bg-canvas p-3">
-              <div className="text-xs font-mono font-bold uppercase text-slate-500">
+              <div className="text-xs font-mono font-bold text-slate-500">
                 SEND / EAL Cues
               </div>
               <div className="mt-1 flex items-center gap-1.5 font-mono text-lg font-extrabold text-amber-800 tabular-nums">
@@ -142,7 +142,7 @@ export function CoverTeacherPackPanel({ initialClassName }: CoverTeacherPackPane
               <div className="text-xs text-slate-500">Included on handover sheet</div>
             </div>
             <div className="rounded-xl border border-slate-200 bg-canvas p-3">
-              <div className="text-xs font-mono font-bold uppercase text-slate-500">
+              <div className="text-xs font-mono font-bold text-slate-500">
                 PC Fault Warnings
               </div>
               <div className="mt-1 flex items-center gap-1.5 font-mono text-lg font-extrabold text-ink-primary tabular-nums">
@@ -152,7 +152,7 @@ export function CoverTeacherPackPanel({ initialClassName }: CoverTeacherPackPane
               <div className="text-xs text-slate-500">Flagged on printed lab map</div>
             </div>
             <div className="rounded-xl border border-slate-200 bg-canvas p-3">
-              <div className="text-xs font-mono font-bold uppercase text-slate-500">
+              <div className="text-xs font-mono font-bold text-slate-500">
                 Current Lesson
               </div>
               <div className="mt-1 flex items-center gap-1.5 text-xs font-extrabold text-strand-programming truncate">

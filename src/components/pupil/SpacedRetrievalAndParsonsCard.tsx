@@ -297,7 +297,7 @@ export function SpacedRetrievalAndParsonsCard({
         {retrievalItem && (
           <div className="studio-card lesson-frame-cobalt p-5 space-y-3 bg-white">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-systems-tint border border-strand-systems/25 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-strand-systems-deep">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-systems-tint border border-strand-systems/25 px-2.5 py-0.5 text-xs font-black text-strand-systems-deep">
                 <HouseStyleIcon id="revision-hub" className="h-4 w-4" />
                 Brain Boost · Memory Retrieval
               </span>
@@ -362,7 +362,7 @@ export function SpacedRetrievalAndParsonsCard({
         {/* Unit-Aligned Parsons Ordering / PRIMM Predict Card */}
         <div className="studio-card lesson-frame-emerald p-5 space-y-3 bg-white">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-programming-tint border border-strand-programming/25 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-strand-programming-deep">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-programming-tint border border-strand-programming/25 px-2.5 py-0.5 text-xs font-black text-strand-programming-deep">
               <HouseStyleIcon id="loop-selection" className="h-4 w-4" />
               Unit Parsons Puzzle · {student.yearGroup}
             </span>
@@ -472,7 +472,7 @@ export function SpacedRetrievalAndParsonsCard({
       {traceChallenge && (
         <div className="studio-card border-2 border-blue-200 bg-white p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-systems-tint border border-blue-200 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-strand-systems-deep">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-systems-tint border border-blue-200 px-2.5 py-0.5 text-xs font-black text-strand-systems-deep">
               <Cpu className="h-3.5 w-3.5" />
               {traceChallenge.title}
             </span>

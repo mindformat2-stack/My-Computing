@@ -6,6 +6,8 @@ import {
   Command,
   Eye,
   LayoutGrid,
+  Pin,
+  PinOff,
   Search,
   Settings,
   Shield,
@@ -15,7 +17,11 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
-import type { Student, TermId, YearGroup } from '../../types/afl';
+import type { Student, TeacherQuickToolId, TermId, YearGroup } from '../../types/afl';
+import {
+  getAvailableQuickTools,
+  MAX_PINNED_QUICK_LINKS,
+} from '../../utils/teacherQuickLinks';
 import { Dialog } from '../ui/Dialog';
 import type { ControlPanelSection } from './TeacherControlsAndLogsTab';
 import type { KpiPanelView } from './KpiAndActionPlanTab';
@@ -23,6 +29,7 @@ import type { KpiPanelView } from './KpiAndActionPlanTab';
 export interface CommandPaletteAction {
   id: string;
   group:
+    | 'Quick Tools'
     | 'Jump to Workspace'
     | 'Instant Lab Controls'
     | 'Governance & Compliance'
@@ -30,6 +37,7 @@ export interface CommandPaletteAction {
     | 'Jump to Pupil Profile';
   label: string;
   hint?: string;
+  pinToolId?: TeacherQuickToolId;
   onRun: () => void;
 }
 
@@ -45,6 +53,10 @@ interface TeacherCommandPaletteProps {
   onOpenControlsSection?: (section: ControlPanelSection) => void;
   onOpenKpiView?: (view: KpiPanelView) => void;
   onJumpToUnit?: (params: { yearGroup: YearGroup; term: TermId; lessonId: string }) => void;
+  isAdmin?: boolean;
+  pinnedQuickLinks?: TeacherQuickToolId[];
+  onTogglePinTool?: (toolId: TeacherQuickToolId) => 'pinned' | 'unpinned' | 'max-reached' | 'disallowed';
+  onRunQuickTool?: (toolId: TeacherQuickToolId) => void;
 }
 
 /**
@@ -63,22 +75,45 @@ export function TeacherCommandPalette({
   onOpenControlsSection,
   onOpenKpiView,
   onJumpToUnit,
+  isAdmin = false,
+  pinnedQuickLinks = [],
+  onTogglePinTool,
+  onRunQuickTool,
 }: TeacherCommandPaletteProps) {
   const db = useAfLDatabase();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [pinNotice, setPinNotice] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (open) {
       setQuery('');
       setSelectedIndex(0);
+      setPinNotice(null);
       window.setTimeout(() => inputRef.current?.focus(), 20);
     }
   }, [open]);
 
   const actions = useMemo<CommandPaletteAction[]>(() => {
     const items: CommandPaletteAction[] = [];
+
+    // 0. Pinnable Teacher Quick Tools (filtered by role)
+    if (onRunQuickTool) {
+      for (const tool of getAvailableQuickTools(isAdmin)) {
+        items.push({
+          id: `quick-${tool.id}`,
+          group: 'Quick Tools',
+          label: tool.label,
+          hint: tool.hub,
+          pinToolId: tool.id,
+          onRun: () => {
+            onClose();
+            onRunQuickTool(tool.id);
+          },
+        });
+      }
+    }
 
     // 1. Instant Lab Controls
     const silentOn = Boolean(db.settings.schedule.mutePupilAudio);
@@ -127,6 +162,7 @@ export function TeacherCommandPalette({
       group: 'Instant Lab Controls',
       label: 'Toggle Projector Mode (Board View)',
       hint: 'Projector',
+      pinToolId: 'projector-board',
       onRun: () => {
         onToggleProjector();
         onClose();
@@ -138,6 +174,7 @@ export function TeacherCommandPalette({
         group: 'Instant Lab Controls',
         label: 'Open Settings, PINs & Backup',
         hint: 'Admin',
+        pinToolId: isAdmin ? 'staff-pins' : undefined,
         onRun: () => {
           onClose();
           onOpenSettings();
@@ -227,12 +264,22 @@ export function TeacherCommandPalette({
     }
 
     // 3. Tabs
+    const tabToQuickTool: Partial<Record<string, TeacherQuickToolId>> = {
+      heatmap: 'live-heatmap',
+      students: 'pupil-profiles',
+      timetable: 'my-timetable',
+      lab: 'lab-magic',
+      exams: 'exam-bank',
+      slt: isAdmin ? 'slt-reports' : undefined,
+      controls: isAdmin ? 'safeguarding-controls' : undefined,
+    };
     for (const tab of tabs) {
       items.push({
         id: `tab-${tab.id}`,
         group: 'Jump to Workspace',
         label: tab.label,
         hint: tab.group,
+        pinToolId: tabToQuickTool[tab.id],
         onRun: () => {
           onSelectTab(tab.id);
           onClose();
@@ -298,6 +345,8 @@ export function TeacherCommandPalette({
     onSelectTab,
     onStartFiveMinTimer,
     onToggleProjector,
+    isAdmin,
+    onRunQuickTool,
   ]);
 
   const filtered = useMemo(() => {
@@ -346,19 +395,29 @@ export function TeacherCommandPalette({
               filtered[safeSelectedIndex].onRun();
             }
           }}
-          placeholder="Search pupils, units, UKCIS, Rollover, Governors, Silent Lab…"
-          className="studio-input w-full pl-10 bg-white text-sm"
+          placeholder="Search tools, SpeedMark, SIMS 7, pupils, units, or lab commands…"
+          className="studio-input w-full pl-10 bg-white dark:bg-slate-900 text-sm"
         />
       </div>
 
+      {pinNotice && (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 px-3 py-2 text-xs font-bold text-amber-950 dark:text-amber-200"
+        >
+          {pinNotice}
+        </div>
+      )}
+
       {filtered.length === 0 ? (
-        <p className="py-6 text-center text-xs font-semibold text-slate-500">
+        <p className="py-6 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
           No matching commands, units, or pupils for “{query}”.
         </p>
       ) : (
         <div className="space-y-1.5 max-h-80 overflow-y-auto">
           {filtered.map((item, idx) => {
             const isSelected = idx === safeSelectedIndex;
+            const isPinned = Boolean(item.pinToolId && pinnedQuickLinks.includes(item.pinToolId));
             const Icon =
               item.group === 'Jump to Pupil Profile'
                 ? User
@@ -380,29 +439,68 @@ export function TeacherCommandPalette({
                               ? Bell
                               : LayoutGrid;
             return (
-              <button
+              <div
                 key={item.id}
-                type="button"
                 onMouseEnter={() => setSelectedIndex(idx)}
-                onClick={item.onRun}
-                className={`flex w-full min-h-[44px] items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${
+                className={`group flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 transition-colors ${
                   isSelected
-                    ? 'border-strand-systems bg-strand-systems-tint'
-                    : 'border-slate-200 bg-canvas hover:border-strand-systems hover:bg-strand-systems-tint'
+                    ? 'border-strand-systems bg-strand-systems-tint dark:bg-blue-950/60'
+                    : 'border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-900 hover:border-strand-systems hover:bg-strand-systems-tint dark:hover:bg-blue-950/50'
                 }`}
               >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <Icon className="h-4 w-4 shrink-0 text-strand-systems" />
-                  <span className="truncate text-xs font-extrabold text-ink-primary">
-                    {item.label}
+                <button
+                  type="button"
+                  onClick={item.onRun}
+                  className="flex flex-1 min-w-0 items-center justify-between gap-3 py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 rounded-lg"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon className="h-4 w-4 shrink-0 text-strand-systems dark:text-blue-300" />
+                    <span className="truncate text-xs font-extrabold text-ink-primary">
+                      {item.label}
+                    </span>
                   </span>
-                </span>
-                {item.hint && (
-                  <span className="shrink-0 rounded-md bg-white border border-slate-200 px-2 py-0.5 font-mono text-xs font-semibold text-slate-600">
-                    {item.hint}
-                  </span>
+                  {item.hint && (
+                    <span className="shrink-0 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-0.5 font-mono text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      {item.hint}
+                    </span>
+                  )}
+                </button>
+
+                {item.pinToolId && onTogglePinTool && (
+                  <button
+                    type="button"
+                    aria-pressed={isPinned}
+                    aria-label={isPinned ? `Unpin ${item.label} from Quick Links` : `Pin ${item.label} to Quick Links`}
+                    title={
+                      isPinned
+                        ? 'Pinned to top bar — click to unpin'
+                        : `Pin to Quick Links (${pinnedQuickLinks.length}/${MAX_PINNED_QUICK_LINKS})`
+                    }
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const outcome = onTogglePinTool(item.pinToolId!);
+                      if (outcome === 'max-reached') {
+                        setPinNotice('Max 3 pins — unpin one first');
+                      } else if (outcome === 'pinned') {
+                        setPinNotice(`Pinned "${item.label}" to your top Quick Links bar.`);
+                      } else if (outcome === 'unpinned') {
+                        setPinNotice(`Unpinned "${item.label}" from Quick Links.`);
+                      }
+                    }}
+                    className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${
+                      isPinned
+                        ? 'border-amber-500/50 bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 opacity-100'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-300 opacity-60 group-hover:opacity-100 focus-visible:opacity-100 hover:border-strand-systems hover:text-strand-systems dark:hover:text-blue-300'
+                    }`}
+                  >
+                    {isPinned ? (
+                      <PinOff className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
                 )}
-              </button>
+              </div>
             );
           })}
         </div>

@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
+import { HOUSE_BRAND, HOUSE_PRINT_TOKENS } from '../../config/houseStyleTheme';
 import { ACADEMIC_CALENDAR_WEEKS } from '../../data/academicCalendar';
 import { createStaffFirebaseAccount, sendTeacherPasswordReset } from '../../firebase';
 import { apiClient } from '../../services/apiClient';
@@ -395,17 +396,25 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
       title: `MyComputing Staff Login — ${handoverCard.displayName}`,
       subtitle: `Issued by ${actorName} · ${getQatarClockParts().isoDate}`,
       bodyHtml: `
-        <div style="border:2px solid #0F172A;border-radius:12px;padding:18px;background:#FFFFFF;max-width:620px;margin:0 auto;">
-          <h2 style="margin:0 0 8px 0;font-size:18px;color:#0F172A;">${escapePrintHtml(handoverCard.displayName)}</h2>
-          <p style="margin:0 0 12px 0;font-size:12px;color:#475569;">${escapePrintHtml(handoverCard.authNote)}</p>
-          <table style="width:100%;border-collapse:collapse;font-size:12px;">
-            <tr><td style="border:1px solid #cbd5e1;padding:8px;font-weight:700;width:36%;">Portal URL</td><td style="border:1px solid #cbd5e1;padding:8px;">${escapePrintHtml(portalUrl)}</td></tr>
-            <tr><td style="border:1px solid #cbd5e1;padding:8px;font-weight:700;">School Email</td><td style="border:1px solid #cbd5e1;padding:8px;">${escapePrintHtml(handoverCard.email)}</td></tr>
-            ${handoverCard.initialPassword ? `<tr><td style="border:1px solid #cbd5e1;padding:8px;font-weight:700;">Initial Password</td><td style="border:1px solid #cbd5e1;padding:8px;font-family:monospace;font-weight:800;">${escapePrintHtml(handoverCard.initialPassword)}</td></tr>` : ''}
-            ${handoverCard.quickPin ? `<tr><td style="border:1px solid #cbd5e1;padding:8px;font-weight:700;">Quick Lab PIN</td><td style="border:1px solid #cbd5e1;padding:8px;font-family:monospace;font-weight:800;font-size:15px;">${escapePrintHtml(handoverCard.quickPin)}</td></tr>` : ''}
-            <tr><td style="border:1px solid #cbd5e1;padding:8px;font-weight:700;">Assigned Classes</td><td style="border:1px solid #cbd5e1;padding:8px;font-weight:700;">${escapePrintHtml(handoverCard.assignedClasses.length > 0 ? handoverCard.assignedClasses.join(', ') : 'All KS2 Classes')}</td></tr>
-          </table>
-          <p style="margin:12px 0 0 0;font-size:11px;color:#334155;"><strong>First-Time Sign In:</strong> Open the Portal URL, choose <em>Teacher</em>, and sign in with your Email + Password (after clicking the verification link in your inbox) or enter your Quick Lab PIN.</p>
+        <div class="hs-section" style="border:2px solid ${HOUSE_BRAND.royalBlue};border-top:5px solid ${HOUSE_BRAND.warmGold};border-radius:12px;padding:0;overflow:hidden;background:#FFFFFF;max-width:640px;margin:0 auto;">
+          <div style="background:${HOUSE_BRAND.royalBlue};color:#FFFFFF;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <div>
+              <div style="font-size:9.5px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:${HOUSE_BRAND.warmGold};">NIS West Bay · Staff Access Handover</div>
+              <h2 style="margin:2px 0 0 0;font-family:${HOUSE_PRINT_TOKENS.displayFamily};font-size:18px;color:#FFFFFF;border:none;padding:0;">${escapePrintHtml(handoverCard.displayName)}</h2>
+            </div>
+            <span style="font-family:${HOUSE_PRINT_TOKENS.monoFamily};font-size:10px;font-weight:700;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:4px 10px;color:#FFFFFF;white-space:nowrap;">${escapePrintHtml(handoverCard.role === 'admin' ? 'CO-ADMIN' : handoverCard.role === 'teacher' ? 'CLASS TEACHER' : handoverCard.role.toUpperCase())}</span>
+          </div>
+          <div style="padding:16px 18px;">
+            <p style="margin:0 0 12px 0;font-size:12px;color:${HOUSE_PRINT_TOKENS.inkSecondary};">${escapePrintHtml(handoverCard.authNote)}</p>
+            <table style="width:100%;border-collapse:collapse;font-size:12px;">
+              <tr><td style="border:1px solid ${HOUSE_PRINT_TOKENS.borderSoft};background:${HOUSE_PRINT_TOKENS.zebraBg};padding:8px 10px;font-weight:700;color:${HOUSE_BRAND.royalBlue};width:36%;">Portal URL</td><td style="border:1px solid ${HOUSE_PRINT_TOKENS.borderSoft};padding:8px 10px;font-family:${HOUSE_PRINT_TOKENS.monoFamily};font-size:11px;"><bdi dir="ltr">${escapePrintHtml(portalUrl)}</bdi></td></tr>
+              <tr><td style="border:1px solid ${HOUSE_PRINT_TOKENS.borderSoft};background:${HOUSE_PRINT_TOKENS.zebraBg};padding:8px 10px;font-weight:700;color:${HOUSE_BRAND.royalBlue};">School Email</td><td style="border:1px solid ${HOUSE_PRINT_TOKENS.borderSoft};padding:8px 10px;"><bdi dir="ltr">${escapePrintHtml(handoverCard.email)}</bdi></td></tr>
+              ${handoverCard.initialPassword ? `<tr><td style="border:1px solid ${HOUSE_PRINT_TOKENS.borderSoft};background:${HOUSE_PRINT_TOKENS.zebraBg};padding:8px 10px;font-weight:700;color:${HOUSE_BRAND.royalBlue};">Initial Password</td><td style="border:1px solid ${HOUSE_PRINT_TOKENS.borderSoft};padding:8px 10px;font-family:${HOUSE_PRINT_TOKENS.monoFamily};font-weight:800;color:${HOUSE_PRINT_TOKENS.inkPrimary};"><bdi dir="ltr">${escapePrintHtml(handoverCard.initialPassword)}</bdi></td></tr>` : ''}
+              ${handoverCard.quickPin ? `<tr><td style="border:1px solid ${HOUSE_PRINT_TOKENS.borderSoft};background:${HOUSE_PRINT_TOKENS.zebraBg};padding:8px 10px;font-weight:700;color:${HOUSE_BRAND.royalBlue};">Quick Lab PIN</td><td style="border:1px solid ${HOUSE_PRINT_TOKENS.borderSoft};padding:8px 10px;font-family:${HOUSE_PRINT_TOKENS.monoFamily};font-weight:800;font-size:15px;color:${HOUSE_BRAND.royalBlue};"><bdi dir="ltr">${escapePrintHtml(handoverCard.quickPin)}</bdi></td></tr>` : ''}
+              <tr><td style="border:1px solid ${HOUSE_PRINT_TOKENS.borderSoft};background:${HOUSE_PRINT_TOKENS.zebraBg};padding:8px 10px;font-weight:700;color:${HOUSE_BRAND.royalBlue};">Assigned Classes</td><td style="border:1px solid ${HOUSE_PRINT_TOKENS.borderSoft};padding:8px 10px;font-weight:700;color:${HOUSE_PRINT_TOKENS.inkPrimary};">${escapePrintHtml(handoverCard.assignedClasses.length > 0 ? handoverCard.assignedClasses.join(', ') : 'All KS2 Classes')}</td></tr>
+            </table>
+            <div class="hs-callout" style="margin:12px 0 0 0;font-size:11px;"><strong>First-Time Sign In:</strong> Open the Portal URL, choose <em>Teacher</em>, and sign in with your Email + Password (after clicking the verification link in your inbox) or enter your Quick Lab PIN.</div>
+          </div>
         </div>
       `,
     });
@@ -476,7 +485,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
       {errorMsg && (
         <div
           role="alert"
-          className="rounded-xl border border-red-300 dark:border-red-700 bg-strand-media-tint dark:bg-rose-950/40 px-4 py-2.5 text-xs font-bold text-strand-media-deep dark:text-rose-200"
+          className="rounded-xl border border-red-300 dark:border-red-700 bg-strand-media-tint dark:bg-red-950/40 px-4 py-2.5 text-xs font-bold text-strand-media-deep dark:text-red-200"
         >
           {errorMsg}
         </div>
@@ -486,7 +495,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold text-strand-systems-deep">
               <Crown className="h-3 w-3 text-strand-data-deep" />
               School Staff &amp; Admin Governance
             </span>
@@ -697,7 +706,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                   <button
                     type="button"
                     onClick={() => setSelectedClasses([])}
-                    className="text-xs font-bold text-rose-600 hover:underline"
+                    className="text-xs font-bold text-red-600 hover:underline"
                   >
                     Clear Selection
                   </button>
@@ -777,7 +786,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                         {staff.displayName}
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-extrabold uppercase ${
+                        className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
                           staff.role === 'super_admin'
                             ? 'bg-amber-100 text-amber-900 border border-amber-300'
                             : staff.role === 'admin'
@@ -990,7 +999,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                       onClick={() => setPendingRemoveStaff(staff)}
                       title="Remove teacher account"
                       aria-label={`Remove ${staff.displayName} from staff directory`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 px-2 py-1 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100"
+                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 dark:border-red-800 bg-strand-media-tint dark:bg-red-950/30 px-2 py-1 text-xs font-bold text-strand-media-deep dark:text-red-300 hover:bg-red-100"
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -1324,7 +1333,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-extrabold text-emerald-900 uppercase">
+                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-extrabold text-emerald-900">
                     {f.driveTarget === 'both'
                       ? 'School + My Drive'
                       : f.driveTarget === 'school'
@@ -1389,7 +1398,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                   dataService.deleteStaffAccount(target.id, actorName);
                   flashNotice(`Removed ${target.displayName}.`);
                 }}
-                className="inline-flex h-10 items-center justify-center rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-700"
+                className="inline-flex h-10 items-center justify-center rounded-xl bg-strand-media px-4 py-2 text-sm font-bold text-white hover:bg-red-700"
               >
                 Remove Staff
               </button>

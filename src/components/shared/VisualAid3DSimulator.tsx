@@ -2140,7 +2140,7 @@ export function VisualAid3DSimulator({
   return (
     <div className={isFullscreen ? 'flex flex-col flex-1 min-h-0 gap-2.5' : 'space-y-2.5'}>
       <div
-        className={`relative w-full overflow-hidden rounded-2xl border border-cyan-500/35 bg-gradient-to-b from-slate-950 via-blue-950 to-slate-950 shadow-lg ${
+        className={`relative w-full overflow-hidden rounded-2xl border border-blue-500/35 bg-gradient-to-b from-slate-950 via-blue-950 to-slate-950 shadow-lg ${
           isFullscreen
             ? 'flex-1 min-h-0'
             : compact
@@ -2157,8 +2157,8 @@ export function VisualAid3DSimulator({
 
         {/* Crisp solid-surface top-left drag indicator (no backdrop-blur over WebGL) */}
         {draggingLabel && (
-          <div className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-2 rounded-xl border border-cyan-400 bg-slate-950 px-3 py-1.5 text-xs font-extrabold text-cyan-200 shadow-md">
-            <Move className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
+          <div className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-2 rounded-xl border border-blue-400 bg-slate-950 px-3 py-1.5 text-xs font-extrabold text-blue-200 shadow-md">
+            <Move className="h-3.5 w-3.5 shrink-0 text-blue-400" />
             <span>Moving {draggingLabel} — drop onto another circle to swap places</span>
           </div>
         )}
@@ -2171,7 +2171,7 @@ export function VisualAid3DSimulator({
         className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas px-3 py-2 shrink-0"
       >
         <div className="flex items-center gap-1.5 text-xs font-extrabold text-ink-primary">
-          <Sparkles className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
+          <Sparkles className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
           <span>Signal Flow:</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 xl:flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
@@ -2205,8 +2205,8 @@ export function VisualAid3DSimulator({
                 }}
                 className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                   active
-                    ? 'border-cyan-600 bg-cyan-600 text-white shadow-2xs'
-                    : 'border-slate-300 dark:border-slate-700 bg-surface text-ink-primary hover:border-cyan-500'
+                    ? 'border-strand-systems bg-strand-systems text-white shadow-2xs'
+                    : 'border-slate-300 dark:border-slate-700 bg-surface text-ink-primary hover:border-blue-500'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -2286,8 +2286,8 @@ export function VisualAid3DSimulator({
               aria-pressed={isFullscreen}
               className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-extrabold transition-colors whitespace-nowrap ${
                 isFullscreen
-                  ? 'border-cyan-500 bg-cyan-600 text-white hover:bg-cyan-700'
-                  : 'border-slate-300 dark:border-slate-700 bg-surface text-ink-primary hover:border-cyan-500'
+                  ? 'border-blue-500 bg-strand-systems text-white hover:bg-blue-700'
+                  : 'border-slate-300 dark:border-slate-700 bg-surface text-ink-primary hover:border-blue-500'
               }`}
             >
               {isFullscreen ? (

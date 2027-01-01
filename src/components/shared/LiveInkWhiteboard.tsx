@@ -156,7 +156,7 @@ export function LiveInkWhiteboard({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
-        className={`w-full rounded-xl border border-slate-200 bg-[#FAF9F5] ${
+        className={`w-full rounded-xl border border-slate-200 bg-canvas ${
           readOnly ? 'h-40 sm:h-48' : 'h-48 sm:h-56 touch-none cursor-crosshair'
         }`}
         style={{

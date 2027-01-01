@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { HOUSE_BRAND, HOUSE_BRAND_RGB, HOUSE_STRANDS } from '../config/houseStyleTheme';
 import { HOUSE_STYLE_CRESTS, HOUSE_STYLE_LOGOS } from '../data/houseStyleAssets';
 import { IP_COPYRIGHT } from './ipProtection';
 
@@ -34,16 +35,16 @@ interface LoadedBrandImages {
 }
 
 const STRAND_RGB = {
-  cobalt: [37, 84, 212] as const,
-  cobaltDeep: [26, 61, 160] as const,
-  vermilion: [224, 78, 50] as const,
-  emerald: [15, 139, 109] as const,
-  emeraldDeep: [11, 102, 80] as const,
-  marigold: [217, 138, 22] as const,
-  marigoldDeep: [154, 93, 10] as const,
-  ink: [17, 24, 39] as const,
-  slate: [71, 84, 103] as const,
-};
+  cobalt: HOUSE_STRANDS.systems.rgb,
+  cobaltDeep: HOUSE_BRAND_RGB.royalBlue,
+  vermilion: HOUSE_STRANDS.media.rgb,
+  emerald: HOUSE_STRANDS.programming.rgb,
+  emeraldDeep: HOUSE_STRANDS.programming.deepRgb,
+  marigold: HOUSE_BRAND_RGB.warmGold,
+  marigoldDeep: HOUSE_BRAND_RGB.warmGoldDeep,
+  ink: HOUSE_BRAND_RGB.deepNavy,
+  slate: HOUSE_BRAND_RGB.inkSecondary,
+} as const;
 
 let cachedImages: LoadedBrandImages | null = null;
 let inflightLoad: Promise<LoadedBrandImages> | null = null;
@@ -209,8 +210,8 @@ function drawFormalCornerOrnament(
 }
 
 function drawGoldEmbossedSeal(doc: jsPDF, cx: number, cy: number, radius = 12.2): void {
-  // Subtle parchment halo
-  doc.setFillColor(255, 248, 235);
+  // Subtle Warm Gold tint halo (#FFFBEB)
+  doc.setFillColor(...HOUSE_STRANDS.data.tintRgb);
   doc.setDrawColor(...STRAND_RGB.marigold);
   doc.setLineWidth(0.85);
   doc.circle(cx, cy, radius, 'FD');
@@ -469,7 +470,7 @@ export function drawHouseStyleCertificatePage(
         maxWidthMm: contentW - 24,
         fontSizePt: nameSize,
         bold: true,
-        colorCss: '#1A3DA0',
+        colorCss: HOUSE_BRAND.royalBlue,
         maxLines: 1,
       })
     : null;
@@ -719,11 +720,11 @@ function showCertificatePdfToast(count: number, filename: string, blobUrl: strin
     'z-index:99999',
     'max-width:92vw',
     'background:#ffffff',
-    'color:#111827',
-    'border:2px solid #1A3DA0',
+    `color:${HOUSE_BRAND.deepNavy}`,
+    `border:2px solid ${HOUSE_BRAND.royalBlue}`,
     'border-radius:14px',
     'padding:10px 14px',
-    'box-shadow:0 12px 30px rgba(17,24,39,0.25)',
+    'box-shadow:0 12px 30px rgba(15,23,42,0.25)',
     'display:flex',
     'align-items:center',
     'gap:10px',
@@ -744,7 +745,7 @@ function showCertificatePdfToast(count: number, filename: string, blobUrl: strin
   link.download = filename;
   link.textContent = 'Download Again';
   link.style.cssText = [
-    'background:#2554D4',
+    `background:${HOUSE_BRAND.royalBlue}`,
     'color:#ffffff',
     'padding:5px 10px',
     'border-radius:8px',

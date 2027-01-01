@@ -36,15 +36,15 @@ const QUADRANT_META: Record<
   'conceptual-gap': {
     label: 'Conceptual Gap',
     shortDesc: 'Good attendance (≥85%) & Attainment <65% — Guided Table support',
-    cardClass: 'border-rose-300 bg-rose-50/70 text-rose-950',
-    badgeClass: 'border-rose-300 bg-rose-100 text-rose-950',
+    cardClass: 'border-red-300 bg-red-50/70 text-strand-media-deep',
+    badgeClass: 'border-red-300 bg-red-100 text-strand-media-deep',
     icon: AlertTriangle,
   },
   'resilient-strong': {
     label: 'Resilient Strong',
     shortDesc: 'Missed lessons yet Attainment ≥65% — check strand vocab',
     cardClass: 'border-blue-300 bg-strand-systems-tint text-strand-systems-deep',
-    badgeClass: 'border-blue-300 bg-[#E0EAFF] text-strand-systems-deep',
+    badgeClass: 'border-blue-300 bg-strand-systems-tint text-strand-systems-deep',
     icon: Sparkles,
   },
   'on-track': {
@@ -107,7 +107,7 @@ export function AttendanceCorrelationPanel() {
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+          <span className="font-mono text-xs font-extrabold text-strand-systems">
             Diagnostic Intervention Matrix · Attendance vs. Attainment
           </span>
           <h3 className="mt-0.5 font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
@@ -171,7 +171,7 @@ export function AttendanceCorrelationPanel() {
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-extrabold uppercase tracking-wide">
+                <span className="text-xs font-extrabold">
                   {meta.label}
                 </span>
                 <Icon className="h-4 w-4 shrink-0" />
@@ -214,7 +214,7 @@ export function AttendanceCorrelationPanel() {
       {/* Pupil Diagnostic Table */}
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 bg-canvas text-xs font-extrabold uppercase tracking-wider text-slate-600">
+          <thead className="border-b border-slate-200 bg-canvas text-xs font-extrabold text-slate-600">
             <tr>
               <th className="px-3.5 py-2.5">Pupil</th>
               <th className="px-3.5 py-2.5">Class</th>
@@ -265,7 +265,7 @@ export function AttendanceCorrelationPanel() {
                       ) : (
                         <span
                           className={
-                            row.attainmentPct < 65 ? 'text-rose-700' : 'text-emerald-700'
+                            row.attainmentPct < 65 ? 'text-strand-media-deep' : 'text-emerald-700'
                           }
                         >
                           {row.attainmentPct}%

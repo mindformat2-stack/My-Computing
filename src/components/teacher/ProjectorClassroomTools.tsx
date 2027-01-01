@@ -118,7 +118,7 @@ export function ProjectorFocusBanner({ selectedClass }: { selectedClass?: string
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 shadow-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+          <span className="text-xs font-extrabold text-slate-700">
             Classroom Focus Signal
           </span>
           {pushedSignal && (
@@ -269,7 +269,7 @@ export function ProjectorStepsAndVocabPanel({
       <section className="lg:col-span-7 rounded-2xl border-2 border-slate-900 bg-white p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
+            <p className="text-xs font-bold text-strand-systems-deep">
               Practical Lesson Checklist
             </p>
             <h3 className="font-display text-lg font-extrabold text-slate-950">
@@ -313,7 +313,7 @@ export function ProjectorStepsAndVocabPanel({
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                    <span className="text-xs font-extrabold text-slate-500">
                       Step {idx + 1} {isNext ? '· Current Step' : ''}
                     </span>
                     <p
@@ -490,7 +490,7 @@ export function ProjectorExitPollPanel({
             <BarChart3 className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
+            <p className="text-xs font-bold text-strand-systems-deep">
               Anonymous Live Exit Ticket · Class {selectedClass}
             </p>
             <h3 className="font-display text-lg font-extrabold text-slate-950">
@@ -768,7 +768,7 @@ export function ProjectorHouseTallyPanel({
               <Users className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-strand-systems">
+              <p className="text-xs font-bold text-strand-systems">
                 Teacher Class Points · Team Cup
               </p>
               <h3 className="font-display text-lg font-extrabold text-slate-950">
@@ -840,7 +840,7 @@ export function ProjectorHouseTallyPanel({
             <Trophy className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            <p className="text-xs font-bold text-slate-600">
               House Computing Challenge · Bell · Wright · Edison · Curie
             </p>
             <h3 className="font-display text-lg font-extrabold text-slate-950">
@@ -892,7 +892,7 @@ export function ProjectorHouseTallyPanel({
                   <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-black/15 font-mono text-xs font-extrabold">
                     #{rankIdx + 1}
                   </span>
-                  <h4 className="font-display text-lg font-black uppercase tracking-wide flex items-center gap-1.5">
+                  <h4 className="font-display text-lg font-black flex items-center gap-1.5">
                     <Shield className="h-4 w-4" />
                     {meta.name}
                   </h4>

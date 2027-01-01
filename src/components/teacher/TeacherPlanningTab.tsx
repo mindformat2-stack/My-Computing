@@ -504,7 +504,7 @@ export function TeacherPlanningTab({
 
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep break-words">
+            <p className="text-xs font-bold text-strand-systems-deep break-words">
               Curriculum Planning Suite · Long Term, Medium Term &amp; Short Term Plans
             </p>
             <h1 className="mt-0.5 font-display text-xl sm:text-2xl font-extrabold text-slate-900 break-words">

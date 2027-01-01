@@ -124,7 +124,7 @@ test('Fix 4: Certificates and printouts strictly follow NIS West Bay House Style
     ],
   });
   assert.match(cert, /print-certificate-page/);
-  assert.match(cert, /#1A3DA0/);
+  assert.match(cert, /#1E3A8A/);
   assert.match(cert, /#2554D4/);
   assert.match(cert, /hs-cert-table/);
 
@@ -140,7 +140,7 @@ test('Fix 4: Certificates and printouts strictly follow NIS West Bay House Style
     signedBy: 'Mr. Tariq',
   });
   assert.match(parentCert, /print-certificate-page/);
-  assert.match(parentCert, /#1A3DA0/);
+  assert.match(parentCert, /#1E3A8A/);
   assert.doesNotMatch(parentCert, /#312e81|#1e1b4b/i);
 
   const passport = buildPrintableSkillPassportHtml(seedDb, sampleStudent);

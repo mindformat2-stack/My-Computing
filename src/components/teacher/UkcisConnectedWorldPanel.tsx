@@ -242,7 +242,7 @@ export function UkcisConnectedWorldPanel({
       <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-blue-700">
+            <p className="text-xs font-extrabold text-blue-700">
               Editing {selectedYear} · {activeStrandDef.title}
             </p>
             <p className="text-xs font-semibold text-slate-800 mt-0.5">

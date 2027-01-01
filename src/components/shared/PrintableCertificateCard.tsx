@@ -102,7 +102,7 @@ export function PrintableCertificateCard({
                     <span className="block font-display text-sm font-extrabold tracking-tight text-ink-primary">
                       {SCHOOL_INFO.platformName}
                     </span>
-                    <span className="block font-mono text-xs font-bold tracking-wider text-ink-secondary uppercase">
+                    <span className="block font-mono text-xs font-bold tracking-wider text-ink-secondary">
                       Think · Code · Create
                     </span>
                   </div>
@@ -127,7 +127,7 @@ export function PrintableCertificateCard({
                 </div>
 
                 <div className="text-center sm:text-right">
-                  <p className="font-mono text-xs font-bold tracking-wider text-strand-systems-deep uppercase tabular-nums">
+                  <p className="font-mono text-xs font-bold tracking-wider text-strand-systems-deep tabular-nums">
                     {spec.yearGroup}
                     {spec.className ? ` · Class ${spec.className}` : ''}
                   </p>
@@ -139,14 +139,14 @@ export function PrintableCertificateCard({
 
               {/* Ceremonial School & Diploma Masthead */}
               <div className="mt-3 text-center">
-                <p className="text-xs font-extrabold tracking-[0.16em] text-strand-systems-deep uppercase">
+                <p className="text-xs font-extrabold tracking-[0.16em] text-strand-systems-deep">
                   {SCHOOL_INFO.schoolName} · Doha, Qatar
                 </p>
-                <p className="mt-0.5 font-mono text-xs font-bold tracking-[0.14em] text-ink-secondary uppercase">
+                <p className="mt-0.5 font-mono text-xs font-bold tracking-[0.14em] text-ink-secondary">
                   Key Stage 2 Computing Department
                 </p>
                 <h2
-                  className="mt-2.5 text-2xl sm:text-3xl font-bold tracking-wide text-ink-primary uppercase"
+                  className="mt-2.5 text-2xl sm:text-3xl font-bold tracking-wide text-ink-primary"
                   style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
                 >
                   {formalHeading}
@@ -274,7 +274,7 @@ export function PrintableCertificateCard({
                 <div className="flex justify-center">
                   <div className="flex h-24 w-24 flex-col items-center justify-center rounded-full border-[3px] border-strand-data bg-strand-data-tint p-1 text-center shadow-xs">
                     <div className="flex h-full w-full flex-col items-center justify-center rounded-full border border-strand-systems-deep/70 px-1.5">
-                      <span className="font-mono text-xs font-bold uppercase tracking-wider text-strand-data-deep">
+                      <span className="font-mono text-xs font-bold text-strand-data-deep">
                         Official Seal
                       </span>
                       <span
@@ -283,7 +283,7 @@ export function PrintableCertificateCard({
                       >
                         NIS WEST BAY
                       </span>
-                      <span className="text-xs font-extrabold text-strand-programming-deep uppercase tracking-wide">
+                      <span className="text-xs font-extrabold text-strand-programming-deep">
                         KS2 Computing
                       </span>
                       <span className="font-mono text-xs font-bold text-strand-data-deep">

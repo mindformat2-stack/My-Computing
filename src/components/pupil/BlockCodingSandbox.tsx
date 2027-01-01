@@ -255,7 +255,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
     <section className="studio-card p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
+          <p className="font-mono text-xs font-extrabold text-strand-programming-deep">
             Built-In KS2 Block-Coding Lab · No External Login Needed
           </p>
           <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
@@ -347,7 +347,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
           <>
             {/* Column 1: Block Palette */}
             <div className="lg:col-span-3 rounded-xl border border-slate-200 bg-canvas p-3 space-y-2">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+              <div className="text-xs font-extrabold text-slate-600">
                 1. Add Blocks
               </div>
               <div className="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
@@ -368,7 +368,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
             {/* Column 2: Script Workspace + Live Python Preview */}
             <div className="lg:col-span-4 rounded-xl border border-slate-200 bg-white p-3 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                <span className="text-xs font-extrabold text-slate-600">
                   2. Your Algorithm ({blocks.length} blocks)
                 </span>
                 <button
@@ -456,7 +456,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
               {/* Live Transpiled Python Preview (KS2 -> KS3 Bridge) */}
               <div className="rounded-lg border border-slate-800 bg-slate-900 p-2.5 text-slate-100">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-mono text-xs font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1">
+                  <span className="font-mono text-xs font-bold text-emerald-300 flex items-center gap-1">
                     <Terminal className="h-3 w-3" />
                     Live Python Code
                   </span>
@@ -509,7 +509,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
                 setPythonDraft(e.target.value);
                 setHasRun(true);
               }}
-              className="w-full rounded-lg border border-slate-700 bg-[#020617] p-3 font-mono text-xs leading-relaxed text-emerald-200 focus:border-emerald-400 focus:outline-none"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 font-mono text-xs leading-relaxed text-emerald-200 focus:border-emerald-400 focus:outline-none"
             />
             {parsedPython && parsedPython.errors.length > 0 && (
               <div className="rounded-lg border border-amber-400/50 bg-amber-950/60 px-3 py-2 text-xs text-amber-200 space-y-0.5">
@@ -524,7 +524,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
         {/* Column 3: Live Sprite Stage */}
         <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+            <span className="text-xs font-extrabold text-slate-600">
               3. Live Sprite Stage
             </span>
             <div className="flex items-center gap-1.5">

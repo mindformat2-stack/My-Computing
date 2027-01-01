@@ -247,7 +247,7 @@ export const INTERACTIVE_VISUAL_AIDS: VisualAidBoardDefinition[] = [
     backdropImage: '/assets/unit-visuals/y3-u4.jpg',
     items: [
       item('y3-u4', 'cards', '1', 'Sorting Cards & Figurines', 'Raw Objects', 'Real items with clear attributes (legs, wings, colour, habitat) waiting to be sorted into groups.', 'Without observable attributes, you cannot write reliable Yes/No questions.', PHOTO.treeCards, 16, 48, COL.marigold),
-      item('y3-u4', 'input', '2', 'Question Entry Keyboard', 'Data Entry', 'Enters clear closed questions (for example, "Does it have feathers?") into each branch node.', 'Without question input, the database cannot split items into smaller groups.', PHOTO.kbMouse, 39, 26, COL.cobalt),
+      item('y3-u4', 'input', '2', 'Question Entry Keyboard', 'Data Entry', 'Enters clear closed questions (for example, "Does it have a hard shell?") into each branch node.', 'Without question input, the database cannot split items into smaller groups.', PHOTO.kbMouse, 39, 26, COL.cobalt),
       item('y3-u4', 'db-store', '3', 'Structured Storage Drive', 'Tree Storage', 'Saves every Yes and No branch link so the tree remembers which objects belong on each path.', 'Disconnecting storage erases the saved branching paths and answers.', PHOTO.ramSsd, 62, 72, COL.vermilion),
       item('y3-u4', 'viewer', '4', 'Interactive Screen Display', 'Tree Output', 'Shows each branch clearly so classmates can test the database and spot dead ends.', 'Without a display, users cannot follow the Yes/No questions to identify an object.', PHOTO.monitor, 85, 42, COL.emerald),
     ],

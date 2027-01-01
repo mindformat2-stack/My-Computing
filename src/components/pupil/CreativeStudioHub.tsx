@@ -863,7 +863,7 @@ export function CreativeStudioHub({
             <HouseStyleIcon id="digital-creator-pledge" className="h-11 w-11 mt-0.5 hidden sm:block" />
             <div>
               <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
-              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+              <p className="font-mono text-xs font-extrabold text-strand-systems">
                 Creative Studio &amp; Qatar Heritage Lab · {liveStudent.yearGroup}
               </p>
               <h1 className="mt-0.5 font-display text-2xl sm:text-3xl font-extrabold text-ink-primary">
@@ -913,7 +913,7 @@ export function CreativeStudioHub({
                   label: 'Digital Sadu Loom',
                   desc: 'Weave Qatari geometric banners with REPEAT loops.',
                   badge: 'Qatar Heritage',
-                  accent: 'border-qatar-maroon/35 bg-[#FFF5F7] text-qatar-maroon',
+                  accent: 'border-qatar-maroon/35 bg-strand-media-tint/60 text-qatar-maroon',
                   iconBg: 'bg-qatar-maroon text-white',
                   icon: Layers,
                 },
@@ -947,7 +947,7 @@ export function CreativeStudioHub({
                 {
                   id: 'aidetective' as const,
                   label: 'AI Detective Lab',
-                  desc: 'Craft great prompts & spot AI hallucinations.',
+                  desc: 'Write clear prompts and spot mistakes in AI answers.',
                   badge: profile.aiFactCheckerEarned ? 'Badge Earned ✓' : 'Fact-Check',
                   accent: 'border-blue-300 bg-strand-systems-tint/80 text-strand-systems-deep',
                   iconBg: 'bg-strand-systems text-white',
@@ -1114,7 +1114,7 @@ export function CreativeStudioHub({
           )}
 
           {/* Live Loom Preview */}
-          <div className="overflow-hidden rounded-2xl border-2 border-qatar-maroon/35 bg-[#FAF7F0] p-3 shadow-inner">
+          <div className="overflow-hidden rounded-2xl border-2 border-qatar-maroon/35 bg-canvas p-3 shadow-inner">
             <img
               src={saduDataUrl}
               alt="Woven Digital Sadu Pattern preview"
@@ -1249,8 +1249,8 @@ export function CreativeStudioHub({
           ================================================================== */}
       {activeSubTab === 'quest2027' && (
         <section className="studio-card overflow-hidden">
-          <div className="bg-gradient-to-r from-[#8A1538] via-strand-systems-deep to-strand-programming p-6 text-white space-y-3">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-mono text-xs font-bold uppercase tracking-wider">
+          <div className="bg-gradient-to-r from-qatar-maroon via-strand-systems-deep to-strand-programming p-6 text-white space-y-3">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-mono text-xs font-bold">
               <Trophy className="h-3.5 w-3.5 text-amber-300" />
               2027 Competition Corner · NIS West Bay
             </div>
@@ -1408,7 +1408,7 @@ export function CreativeStudioHub({
           ) : (
             <div className="space-y-4">
               <div className="rounded-2xl border-2 border-strand-systems bg-blue-50/40 p-5 text-center space-y-2">
-                <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+                <span className="font-mono text-xs font-extrabold text-strand-systems">
                   Incoming Packet {packetIdx + 1} of {PACKET_DECK.length}
                 </span>
                 <h3 className="font-display text-xl font-extrabold text-ink-primary">
@@ -1534,7 +1534,7 @@ export function CreativeStudioHub({
             </div>
 
             <div className="space-y-2.5">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+              <div className="text-xs font-extrabold text-slate-500">
                 Choose the Right Cure:
               </div>
               {activeDoctorCase.options.map((opt, idx) => {
@@ -1623,12 +1623,12 @@ export function CreativeStudioHub({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="rounded-xl border border-red-200 bg-strand-media-tint/60 p-4 space-y-1">
-                <div className="text-xs font-extrabold uppercase text-strand-media-deep">Vague Prompt (Weak)</div>
+                <div className="text-xs font-extrabold text-strand-media-deep">Vague Prompt (Weak)</div>
                 <p className="font-mono text-xs text-strand-media-deep">“tell me loops”</p>
                 <p className="text-xs text-strand-media-deep">Missing context, age level, and format — AI has to guess!</p>
               </div>
               <div className="rounded-xl border-2 border-strand-programming bg-emerald-50/70 p-4 space-y-1">
-                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase text-emerald-900">
+                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
                   <Wand2 className="h-3.5 w-3.5" />
                   Chef-Grade Structured Prompt (Strong)
                 </div>
@@ -1752,7 +1752,7 @@ export function CreativeStudioHub({
                       >
                         <Gem className="h-4 w-4" />
                       </span>
-                      <span className="font-mono text-xs font-extrabold uppercase text-slate-500">
+                      <span className="font-mono text-xs font-extrabold text-slate-500">
                         {found ? 'Unearthed ✓' : 'Tap to Dig'}
                       </span>
                     </div>

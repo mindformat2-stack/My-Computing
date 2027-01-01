@@ -93,7 +93,7 @@ export function GovernorsExecutiveBriefingPanel({
     <section className="studio-card p-5 space-y-5 dark:bg-slate-900 dark:border-slate-700">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-400">
+          <span className="font-mono text-xs font-extrabold text-strand-systems dark:text-blue-400">
             Executive Governance · 1-Click 2-Page A4 PDF · {selectedTerm}
           </span>
           <h3 className="mt-0.5 font-display text-lg font-extrabold text-ink-primary dark:text-slate-100 flex items-center gap-2">
@@ -147,7 +147,7 @@ export function GovernorsExecutiveBriefingPanel({
       {/* 4 Live Executive KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/80 p-3.5">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
             <span>Expected+ Attainment</span>
             <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           </div>
@@ -161,7 +161,7 @@ export function GovernorsExecutiveBriefingPanel({
         </div>
 
         <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/80 p-3.5">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
             <span>DfE KS2 Coverage</span>
             <CheckCircle2 className="h-4 w-4 text-strand-systems dark:text-blue-400" />
           </div>
@@ -175,7 +175,7 @@ export function GovernorsExecutiveBriefingPanel({
         </div>
 
         <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/80 p-3.5">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
             <span>E-Safety Compliance</span>
             <ShieldCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
           </div>
@@ -188,7 +188,7 @@ export function GovernorsExecutiveBriefingPanel({
         </div>
 
         <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/80 p-3.5">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
             <span>Lab Readiness</span>
             <HardDrive className="h-4 w-4 text-amber-600 dark:text-amber-400" />
           </div>
@@ -205,7 +205,7 @@ export function GovernorsExecutiveBriefingPanel({
 
       {/* Official M/WD/P/C/D Term Distribution Strip */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/60 px-3.5 py-2 text-xs">
-        <span className="font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
+        <span className="font-bold text-slate-600 dark:text-slate-300">
           {selectedTerm} Achievement Distribution:
         </span>
         {(['M', 'WD', 'P', 'C', 'D'] as const).map((code) => (
@@ -221,7 +221,7 @@ export function GovernorsExecutiveBriefingPanel({
       {/* Year 3 - Year 6 Summary Table */}
       <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800 text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+          <thead className="border-b border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800 text-xs font-extrabold text-slate-600 dark:text-slate-300">
             <tr>
               <th className="px-3.5 py-2.5">Year Group</th>
               <th className="px-3.5 py-2.5 text-right">Assessed / Active</th>

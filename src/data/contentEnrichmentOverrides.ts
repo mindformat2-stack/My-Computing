@@ -132,11 +132,11 @@ export const UNIT_DEFAULT_VISUAL_PREVIEWS: Record<string, VisualPreview> = {
   'y3-u4-branching': {
     kind: 'database',
     title: 'Yes/No Branching Classification',
-    queryLabel: 'Has Wings? = NO → Lives in Water? = YES',
+    queryLabel: 'Has Horns? = NO → Lives in Water? = YES',
     caption: 'Every Yes/No attribute splits the remaining group cleanly until only one object matches.',
-    columns: ['Animal', 'Has Wings?', 'Lives in Water?', 'Hard Shell?'],
+    columns: ['Animal', 'Has Horns?', 'Lives in Water?', 'Hard Shell?'],
     rows: [
-      { cells: ['Desert Falcon', 'Yes', 'No', 'No'], matched: false },
+      { cells: ['Arabian Oryx', 'Yes', 'No', 'No'], matched: false },
       { cells: ['Sea Turtle', 'No', 'Yes', 'Yes'], matched: true },
       { cells: ['Arabian Camel', 'No', 'No', 'No'], matched: false },
     ],
@@ -282,7 +282,7 @@ export const UNIT_DEFAULT_VISUAL_PREVIEWS: Record<string, VisualPreview> = {
     rows: [
       { cells: ['Arabian Oryx', 'Desert', '60 km/h', 'Herbivore'], matched: true },
       { cells: ['Sand Cat', 'Desert', '40 km/h', 'Carnivore'], matched: false },
-      { cells: ['Peregrine Falcon', 'Sky / Coast', '320 km/h', 'Carnivore'], matched: false },
+      { cells: ['Sailfish', 'Ocean', '110 km/h', 'Carnivore'], matched: false },
     ],
   },
   'y5-u5-vector': {

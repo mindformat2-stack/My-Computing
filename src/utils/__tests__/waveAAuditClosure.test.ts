@@ -166,7 +166,7 @@ test('Wave A P1 #9 & #10: WCAG 2.1 AA contrast, dark-mode surfaces, and mobile p
   assertHas(deckSrc, /dark:bg-slate-100 dark:text-slate-950/, 'InteractiveVisualAidsDeck dark active button');
   assertHas(deckSrc, /bg-strand-data text-slate-950/, 'InteractiveVisualAidsDeck Hide Names slate-950 dark contrast');
 
-  assertHas(cssSrc, /\.studio-input\s*\{[\s\S]{0,260}placeholder:text-\[#667085\]/, 'studio-input placeholder contrast');
+  assertHas(cssSrc, /\.studio-input\s*\{[\s\S]{0,260}placeholder:text-ink-secondary/, 'studio-input placeholder contrast');
   assertHas(
     loginSrc,
     /bg-emerald-800[\s\S]{0,120}dark:bg-emerald-400 dark:text-slate-950/,
@@ -352,7 +352,7 @@ test('Wave B Polish: Pupil submit lock, Parent AudioControlPill & Arabic badges,
   assertHas(todaySrc, /Club paused \(Ramadan\)/, 'TeacherTodayDashboard Ramadan club pause');
   assertHas(rotaSrc, /mobile weekly club day/, 'MasterBreakDutyRotaPanel mobile Weekly Club controls');
   assertHas(intelSrc, /'AdNo',\s*'UPN',\s*'Surname',\s*'Forename'/, 'SIMS CSV AdNo/UPN/Surname/Forename columns');
-  assertHas(inviteSrc, /'Noto Sans Arabic'/, 'Bilingual invite sheet Noto Sans Arabic font');
+  assertHas(inviteSrc, /HOUSE_PRINT_TOKENS\.fontFamilyRtl/, 'Bilingual invite sheet Noto Sans Arabic font token');
   assertHas(yearbookSrc, /omitDefaultHeader: true/, 'Yearbook omitDefaultHeader');
   assertHas(serverSrc, /broadcastStaffSseEvent\('silent-hand', payload, className\)/, 'class-scoped staff-only silent-hand SSE');
   assertHas(syncSrc, /deps\.broadcastStaffSseEvent\('pupil-message', record, record\.className\)/, 'class-scoped pupil-message SSE');
@@ -423,7 +423,7 @@ test('Final Polish #2: Repo-wide Marigold AAA contrast (0 bg-strand-data + text-
   const inviteSrc = readSource('src/utils/parentSuitePrintEngine.ts');
   assertHas(inviteSrc, /امسح الرمز لفتح بوابة ولي الأمر للطالب\/ة/, 'Family Invite bilingual Arabic QR strip title');
   assertHas(inviteSrc, /دخول خاص للقراءة فقط/, 'Family Invite bilingual Arabic QR privacy line');
-  assertHas(inviteSrc, /\.qr-strip\s*\{[^}]*break-inside:\s*avoid;\s*page-break-inside:\s*avoid;/, 'Family Invite .qr-strip avoids page breaks');
+  assertHas(inviteSrc, /\.qr-strip\s*\{[^\n]*break-inside:\s*avoid;\s*page-break-inside:\s*avoid;/, 'Family Invite .qr-strip avoids page breaks');
 });
 
 test('Final Polish #3: Ramadan club parity, dynamic gate/club windows, fail-closed SSE, roster-resolved silent-hand, and Arabic-aware SIMS CSV', () => {

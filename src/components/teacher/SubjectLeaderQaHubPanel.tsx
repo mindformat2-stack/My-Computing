@@ -213,7 +213,7 @@ export function SubjectLeaderQaHubPanel({
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+          <p className="font-mono text-xs font-extrabold text-strand-systems">
             Computing Subject Leadership · Deep-Dive Evidence
           </p>
           <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
@@ -462,7 +462,7 @@ export function SubjectLeaderQaHubPanel({
                       type="button"
                       onClick={() => dataService.deleteSubjectLeaderQaRecord(rec.id)}
                       aria-label="Delete QA record"
-                      className="rounded-lg border border-rose-200 bg-rose-50 p-1 text-rose-700 hover:bg-rose-100"
+                      className="rounded-lg border border-red-200 bg-strand-media-tint p-1 text-strand-media-deep hover:bg-red-100"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

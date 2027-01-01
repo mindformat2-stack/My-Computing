@@ -5,6 +5,7 @@ import {
   COMPANION_RIG_FPS,
   computeGroundedRoverKinematics,
   renderArticulatedCompanionFrame,
+  renderInterpolatedSpriteFrame,
 } from '../../utils/companionRigEngine';
 import {
   COMPANION_CHEER_EVENT,
@@ -76,147 +77,147 @@ export const CHARACTER_MOVEMENT_PROFILES: Readonly<
 > = {
   robot: {
     type: 'robot',
-    label: 'Crisp servo step',
-    strideCycles: 8,
-    walkBobPx: 5.5,
-    walkTiltDeg: 3.0,
-    peekBobPx: 3.5,
-    peekTiltDeg: 2.5,
+    label: 'Smooth servo stride',
+    strideCycles: 7,
+    walkBobPx: 0,
+    walkTiltDeg: 0,
+    peekBobPx: 0.6,
+    peekTiltDeg: 1.0,
     grappleApexScale: 1.0,
     grappleBankScale: 1.0,
     jetpackLiftScale: 1.0,
-    jetpackHoverPx: 3.0,
+    jetpackHoverPx: 1.8,
     hoverFloorOffsetPx: 0,
     walkStyle: 'step',
-    sequenceWeights: { walk: 1.2, grapple: 1.0, jetpack: 1.0, peek: 0.9 },
+    sequenceWeights: { walk: 1.45, grapple: 0.85, jetpack: 0.9, peek: 0.9 },
   },
   fox: {
     type: 'fox',
-    label: 'Agile fox-trot hops',
-    strideCycles: 10,
-    walkBobPx: 9.0,
-    walkTiltDeg: 5.5,
-    peekBobPx: 5.0,
-    peekTiltDeg: 4.0,
-    grappleApexScale: 1.12,
-    grappleBankScale: 1.35,
+    label: 'Smooth agile stride',
+    strideCycles: 8,
+    walkBobPx: 0,
+    walkTiltDeg: 0,
+    peekBobPx: 0.7,
+    peekTiltDeg: 1.2,
+    grappleApexScale: 1.08,
+    grappleBankScale: 1.12,
     jetpackLiftScale: 1.04,
-    jetpackHoverPx: 4.5,
+    jetpackHoverPx: 2.2,
     hoverFloorOffsetPx: 0,
-    walkStyle: 'hop',
-    sequenceWeights: { walk: 1.25, grapple: 1.35, jetpack: 0.95, peek: 0.8 },
+    walkStyle: 'step',
+    sequenceWeights: { walk: 1.45, grapple: 1.0, jetpack: 0.9, peek: 0.85 },
   },
   panda: {
     type: 'panda',
-    label: 'Gentle cushioned waddle',
+    label: 'Calm cushioned stroll',
     strideCycles: 6,
-    walkBobPx: 3.8,
-    walkTiltDeg: 4.8,
-    peekBobPx: 2.8,
-    peekTiltDeg: 2.2,
+    walkBobPx: 0,
+    walkTiltDeg: 0.7,
+    peekBobPx: 0.5,
+    peekTiltDeg: 1.0,
     grappleApexScale: 0.84,
     grappleBankScale: 0.78,
     jetpackLiftScale: 0.86,
-    jetpackHoverPx: 2.2,
+    jetpackHoverPx: 1.4,
     hoverFloorOffsetPx: 0,
     walkStyle: 'waddle',
-    sequenceWeights: { walk: 1.5, grapple: 0.65, jetpack: 0.7, peek: 1.35 },
+    sequenceWeights: { walk: 1.6, grapple: 0.65, jetpack: 0.7, peek: 1.35 },
   },
   creative: {
     type: 'creative',
-    label: 'Light skipping sway',
-    strideCycles: 9,
-    walkBobPx: 7.2,
-    walkTiltDeg: 4.2,
-    peekBobPx: 4.5,
-    peekTiltDeg: 3.6,
-    grappleApexScale: 1.06,
-    grappleBankScale: 1.15,
+    label: 'Graceful natural stride',
+    strideCycles: 7,
+    walkBobPx: 0,
+    walkTiltDeg: 0,
+    peekBobPx: 0.6,
+    peekTiltDeg: 1.1,
+    grappleApexScale: 1.04,
+    grappleBankScale: 1.06,
     jetpackLiftScale: 1.02,
-    jetpackHoverPx: 5.0,
-    hoverFloorOffsetPx: 2,
-    walkStyle: 'skip',
-    sequenceWeights: { walk: 1.2, grapple: 1.1, jetpack: 1.15, peek: 1.0 },
+    jetpackHoverPx: 2.2,
+    hoverFloorOffsetPx: 0,
+    walkStyle: 'step',
+    sequenceWeights: { walk: 1.45, grapple: 0.95, jetpack: 1.0, peek: 1.0 },
   },
   chip: {
     type: 'chip',
-    label: 'Energetic electric zip',
-    strideCycles: 12,
-    walkBobPx: 6.4,
-    walkTiltDeg: 4.4,
-    peekBobPx: 4.0,
-    peekTiltDeg: 3.5,
-    grappleApexScale: 1.08,
-    grappleBankScale: 1.2,
+    label: 'Brisk steady stride',
+    strideCycles: 9,
+    walkBobPx: 0,
+    walkTiltDeg: 0,
+    peekBobPx: 0.6,
+    peekTiltDeg: 1.1,
+    grappleApexScale: 1.05,
+    grappleBankScale: 1.08,
     jetpackLiftScale: 1.06,
-    jetpackHoverPx: 4.2,
-    hoverFloorOffsetPx: 2,
+    jetpackHoverPx: 2.0,
+    hoverFloorOffsetPx: 0,
     walkStyle: 'zip',
-    sequenceWeights: { walk: 1.15, grapple: 1.1, jetpack: 1.3, peek: 0.9 },
+    sequenceWeights: { walk: 1.45, grapple: 0.95, jetpack: 1.1, peek: 0.9 },
   },
   space: {
     type: 'space',
-    label: 'Zero-gravity buoyant float',
-    strideCycles: 5,
-    walkBobPx: 6.8,
-    walkTiltDeg: 3.2,
-    peekBobPx: 5.5,
-    peekTiltDeg: 2.6,
-    grappleApexScale: 1.18,
+    label: 'Smooth low-gravity stride',
+    strideCycles: 6,
+    walkBobPx: 0.9,
+    walkTiltDeg: 0.8,
+    peekBobPx: 0.8,
+    peekTiltDeg: 1.1,
+    grappleApexScale: 1.14,
     grappleBankScale: 0.95,
     jetpackLiftScale: 1.14,
-    jetpackHoverPx: 7.5,
-    hoverFloorOffsetPx: 6,
+    jetpackHoverPx: 3.0,
+    hoverFloorOffsetPx: 2,
     walkStyle: 'float',
-    sequenceWeights: { walk: 0.85, grapple: 1.2, jetpack: 1.55, peek: 0.85 },
+    sequenceWeights: { walk: 1.25, grapple: 1.05, jetpack: 1.35, peek: 0.85 },
   },
   coder: {
     type: 'coder',
-    label: 'Cheerful natural stride',
-    strideCycles: 8,
-    walkBobPx: 5.8,
-    walkTiltDeg: 2.8,
-    peekBobPx: 3.2,
-    peekTiltDeg: 2.4,
+    label: 'Natural walking stride',
+    strideCycles: 7,
+    walkBobPx: 0,
+    walkTiltDeg: 0,
+    peekBobPx: 0.6,
+    peekTiltDeg: 1.0,
     grappleApexScale: 1.0,
     grappleBankScale: 1.0,
     jetpackLiftScale: 1.0,
-    jetpackHoverPx: 3.0,
+    jetpackHoverPx: 1.8,
     hoverFloorOffsetPx: 0,
     walkStyle: 'step',
-    sequenceWeights: { walk: 1.3, grapple: 0.95, jetpack: 0.95, peek: 1.1 },
+    sequenceWeights: { walk: 1.5, grapple: 0.85, jetpack: 0.9, peek: 1.1 },
   },
   rover: {
     type: 'rover',
     label: 'Smooth tracked roll',
-    strideCycles: 10,
-    walkBobPx: 0.9,
-    walkTiltDeg: 1.8,
-    peekBobPx: 1.2,
-    peekTiltDeg: 1.6,
+    strideCycles: 8,
+    walkBobPx: 0,
+    walkTiltDeg: 0.45,
+    peekBobPx: 0.25,
+    peekTiltDeg: 0.6,
     grappleApexScale: 0.88,
     grappleBankScale: 0.72,
     jetpackLiftScale: 0.9,
-    jetpackHoverPx: 2.0,
+    jetpackHoverPx: 1.0,
     hoverFloorOffsetPx: 0,
     walkStyle: 'roll',
-    sequenceWeights: { walk: 1.65, grapple: 0.75, jetpack: 0.8, peek: 0.9 },
+    sequenceWeights: { walk: 1.8, grapple: 0.7, jetpack: 0.75, peek: 0.9 },
   },
   flyer: {
     type: 'flyer',
-    label: 'Hoverboard skim cruise',
-    strideCycles: 6,
-    walkBobPx: 4.5,
-    walkTiltDeg: 5.2,
-    peekBobPx: 5.0,
-    peekTiltDeg: 3.2,
-    grappleApexScale: 1.16,
-    grappleBankScale: 1.3,
+    label: 'Smooth hoverboard cruise',
+    strideCycles: 5,
+    walkBobPx: 1.1,
+    walkTiltDeg: 1.8,
+    peekBobPx: 0.9,
+    peekTiltDeg: 1.2,
+    grappleApexScale: 1.14,
+    grappleBankScale: 1.15,
     jetpackLiftScale: 1.16,
-    jetpackHoverPx: 8.0,
-    hoverFloorOffsetPx: 10,
+    jetpackHoverPx: 3.2,
+    hoverFloorOffsetPx: 9,
     walkStyle: 'hover',
-    sequenceWeights: { walk: 1.0, grapple: 1.15, jetpack: 1.65, peek: 0.75 },
+    sequenceWeights: { walk: 1.2, grapple: 1.05, jetpack: 1.45, peek: 0.75 },
   },
 };
 
@@ -472,27 +473,27 @@ const WELCOME_CLOSERS_GENERAL: readonly string[] = [
 
 const PERSONALISED_PRAISES: readonly string[] = [
   'Great focus, {name}!',
-  'Brilliant work, {name}!',
+  'Lovely work, {name}!',
   'Keep debugging, {name}!',
-  'Top effort today, {name}!',
-  'Super thinking, {name}!',
-  'Step by step, {name}!',
+  'Good effort today, {name}!',
+  'Nice thinking, {name}!',
+  'One step at a time, {name}!',
   'Well done, {name}!',
-  'You have got this, {name}!',
-  'Smart coding, {name}!',
-  'Curious mind, {name}!',
-  'Awesome progress, {name}!',
-  'Keep shining, {name}!',
+  'Keep going, {name}!',
+  'Neat coding, {name}!',
+  'Good checking, {name}!',
+  'Steady progress, {name}!',
+  'Nice try, {name}!',
 ];
 
 const GENERAL_PRAISES: readonly string[] = [
   'Great focus today!',
-  'Try, test, and shine!',
+  'Try, test, and check!',
   'Keep debugging step by step!',
-  'Curious minds build great things!',
-  'Brilliant computing effort!',
-  'Stay safe and smart online!',
-  'You have got this!',
+  'Take your time and check!',
+  'Good computing work today!',
+  'Stay safe and kind online!',
+  'Keep going, you can do it!',
 ];
 
 function extractFirstName(studentName?: string): string {
@@ -702,9 +703,9 @@ export function computeCharacterMovementPose(
       const velocityPitch = Math.sin(clamped * Math.PI) * profile.walkTiltDeg * dir;
       return {
         x,
-        liftY: profile.hoverFloorOffsetPx,
-        bobY: Math.abs(Math.sin(phase)) * profile.walkBobPx,
-        tiltDeg: velocityPitch + Math.sin(phase * 0.5) * 0.6,
+        liftY: 0,
+        bobY: 0,
+        tiltDeg: velocityPitch,
       };
     }
 
@@ -715,52 +716,26 @@ export function computeCharacterMovementPose(
         bobY: (0.5 + 0.5 * Math.sin(phase)) * profile.walkBobPx,
         tiltDeg:
           profile.walkStyle === 'hover'
-            ? dir * 4.2 + Math.sin(phase * 0.5) * (profile.walkTiltDeg * 0.45)
+            ? dir * 1.9 + Math.sin(phase * 0.5) * (profile.walkTiltDeg * 0.4)
             : Math.sin(phase) * profile.walkTiltDeg,
       };
     }
 
-    if (profile.walkStyle === 'waddle') {
-      return {
-        x,
-        liftY: 0,
-        bobY: Math.abs(Math.sin(phase)) * profile.walkBobPx,
-        tiltDeg: Math.sin(phase) * profile.walkTiltDeg,
-      };
-    }
-
-    if (profile.walkStyle === 'hop' || profile.walkStyle === 'skip') {
-      const arc = Math.abs(Math.sin(phase));
-      return {
-        x,
-        liftY: 0,
-        bobY: Math.pow(arc, 0.72) * profile.walkBobPx,
-        tiltDeg: Math.cos(phase) * profile.walkTiltDeg * dir,
-      };
-    }
-
-    if (profile.walkStyle === 'zip') {
-      return {
-        x,
-        liftY: profile.hoverFloorOffsetPx,
-        bobY: Math.abs(Math.sin(phase)) * profile.walkBobPx,
-        tiltDeg: Math.sin(phase * 1.1) * profile.walkTiltDeg,
-      };
-    }
-
+    // All grounded bipedal walkers glide strictly level along the floor (bobY === 0)
+    // while their articulated legs perform the real 60-FPS walking stride on canvas!
     return {
       x,
       liftY: 0,
-      bobY: Math.abs(Math.sin(phase)) * profile.walkBobPx,
-      tiltDeg: Math.sin(phase) * profile.walkTiltDeg,
+      bobY: 0,
+      tiltDeg: profile.walkTiltDeg > 0 ? Math.sin(phase) * profile.walkTiltDeg : 0,
     };
   }
 
   return {
     x: startX,
     liftY: profile.hoverFloorOffsetPx,
-    bobY: Math.sin(clamped * Math.PI * 3) * profile.peekBobPx,
-    tiltDeg: Math.sin(clamped * Math.PI * 3) * profile.peekTiltDeg,
+    bobY: (0.5 - 0.5 * Math.cos(clamped * Math.PI * 2)) * profile.peekBobPx,
+    tiltDeg: Math.sin(clamped * Math.PI * 2) * profile.peekTiltDeg,
   };
 }
 
@@ -835,6 +810,7 @@ export function BitBotBottomWalker({
   const imgRef = useRef<HTMLImageElement | null>(null);
   const rigCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const companionImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const bitBotSeqImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const lastRigFrameRef = useRef<number>(-1);
   const lastCharIdRef = useRef<string>('');
   const distanceTravelledRef = useRef<number>(0);
@@ -894,13 +870,14 @@ export function BitBotBottomWalker({
     setCallout((prev) => ({ ...prev, visible: false }));
   }, []);
 
-  // Preload BitBot sprite frames & all platform character portraits when active
+  // Preload BitBot 24-frame sequences & all platform character cutouts for 60-FPS canvas rendering
   useEffect(() => {
     if (!enabled || highContrast) return;
     BITBOT_SEQUENCES.forEach((seq) => {
       for (let i = 0; i < BITBOT_FRAME_COUNT; i += 1) {
         const pre = new Image();
         pre.src = bitBotSeqSrc(seq, i);
+        bitBotSeqImagesRef.current.set(`${seq}-${i}`, pre);
       }
     });
     BITBOT_FULL_FRAMES.forEach((f) => {
@@ -1052,6 +1029,9 @@ export function BitBotBottomWalker({
         stateRef.current.bobY = 0;
         stateRef.current.scale = 0.82;
         stateRef.current.dir = fromLeft ? 1 : -1;
+        distanceTravelledRef.current = 0;
+        prevXRef.current = startX;
+        lastRigFrameRef.current = -1;
         stateRef.current.routine = {
           kind: 'roam',
           seq,
@@ -1123,6 +1103,9 @@ export function BitBotBottomWalker({
       stateRef.current.scale = 0.8;
       stateRef.current.dir = -1;
       stateRef.current.opacity = 0.02;
+      distanceTravelledRef.current = 0;
+      prevXRef.current = startX;
+      lastRigFrameRef.current = -1;
       syncMotionMode('peek');
       stateRef.current.routine = {
         kind: 'welcome',
@@ -1163,14 +1146,14 @@ export function BitBotBottomWalker({
       magicSoundFx.playCompanionCheer();
       stateRef.current.x = anchorX;
       stateRef.current.liftY = 0;
-      stateRef.current.bobY = Math.round(14 * moveMeta.hopBoost);
-      stateRef.current.tiltDeg = detail.kind === 'xp' ? -4 : 3;
-      stateRef.current.scale = Math.min(1.16, 1.02 + 0.04 * moveMeta.hopBoost);
+      stateRef.current.bobY = 0;
+      stateRef.current.tiltDeg = detail.kind === 'xp' ? -1.8 : 1.5;
+      stateRef.current.scale = 1.04;
       stateRef.current.dir = anchorX > vw * 0.5 ? -1 : 1;
       stateRef.current.opacity = 0.98;
       syncMotionMode('peek');
       if (chosenChar.usesSpriteFrames) {
-        setFrameSrc(bitBotFullSrc('jump'));
+        setFrameSrc(bitBotFullSrc('wave'));
       }
       showBubble(detail.message || `${moveMeta.label}!`, Math.max(COMPANION_MESSAGE_DISPLAY_MS, 4600));
 
@@ -1192,6 +1175,9 @@ export function BitBotBottomWalker({
         prefs.celebrationMoveId === 'turbo-sprint'
           ? Math.max(minX, Math.min(maxX, anchorX - Math.round(span * 0.55)))
           : anchorX;
+      distanceTravelledRef.current = 0;
+      prevXRef.current = anchorX;
+      lastRigFrameRef.current = -1;
       stateRef.current.routine = {
         kind: 'roam',
         seq:
@@ -1290,12 +1276,16 @@ export function BitBotBottomWalker({
         let rigSeq: BitBotSequenceId = 'peek';
         let rigElapsed = t;
         let rigProgress = 0;
+        let rigSpeedNorm = 0;
+        let bitBotFrameFloat = 0;
+        let bitBotWrapLoop = false;
 
         if (t < 3.6) {
           const p = t / 3.6;
           rigSeq = 'peek';
           rigElapsed = t;
           rigProgress = p;
+          rigSpeedNorm = 0;
           syncMotionMode('peek');
           const pose = isGroundedChassis
             ? computeGroundedRoverKinematics('peek', p, r.startX, r.startX, -1, rigElapsed)
@@ -1315,14 +1305,16 @@ export function BitBotBottomWalker({
           st.tiltDeg = pose.tiltDeg;
           st.scale = 0.8 + Math.min(1, p * 2.2) * 0.2;
           st.dir = -1;
-          const idx = Math.min(BITBOT_FRAME_COUNT - 1, Math.floor(p * BITBOT_FRAME_COUNT));
-          setFrameSrc(bitBotSeqSrc('peek', idx));
+          bitBotFrameFloat = Math.min(BITBOT_FRAME_COUNT - 1, p * (BITBOT_FRAME_COUNT - 1));
+          bitBotWrapLoop = false;
+          setFrameSrc(bitBotSeqSrc('peek', Math.floor(bitBotFrameFloat)));
           st.opacity = Math.min(0.97, p * 2.8);
         } else if (t < 9.4) {
           const p = (t - 3.6) / 5.8;
           rigSeq = 'walk';
           rigElapsed = t - 3.6;
           rigProgress = p;
+          rigSpeedNorm = Math.min(1, Math.sin(p * Math.PI) * 2.6);
           syncMotionMode('walk');
           const walkDir: 1 | -1 = r.leftX >= r.startX ? 1 : -1;
           const pose = isGroundedChassis
@@ -1343,14 +1335,17 @@ export function BitBotBottomWalker({
           st.tiltDeg = pose.tiltDeg;
           st.scale = 1;
           st.dir = walkDir;
-          const idx = Math.floor(((p * 1.9) % 1) * BITBOT_FRAME_COUNT) % BITBOT_FRAME_COUNT;
-          setFrameSrc(bitBotSeqSrc('walk', idx));
+          const stridePx = Math.max(44, m.sizePx * 0.72);
+          bitBotFrameFloat = ((Math.abs(st.x - r.startX) / stridePx) % 1) * BITBOT_FRAME_COUNT;
+          bitBotWrapLoop = true;
+          setFrameSrc(bitBotSeqSrc('walk', Math.floor(bitBotFrameFloat) % BITBOT_FRAME_COUNT));
           st.opacity = 0.97;
         } else if (t < 15.4) {
           const p = (t - 9.4) / 6.0;
           rigSeq = 'walk';
           rigElapsed = t - 9.4;
           rigProgress = p;
+          rigSpeedNorm = Math.min(1, Math.sin(p * Math.PI) * 2.6);
           syncMotionMode('walk');
           st.dir = 1;
           const pose = isGroundedChassis
@@ -1370,14 +1365,17 @@ export function BitBotBottomWalker({
           st.bobY = pose.bobY;
           st.tiltDeg = pose.tiltDeg;
           st.scale = 1.0;
-          const idx = Math.floor(((p * 1.9) % 1) * BITBOT_FRAME_COUNT) % BITBOT_FRAME_COUNT;
-          setFrameSrc(bitBotSeqSrc('walk', idx));
+          const stridePx = Math.max(44, m.sizePx * 0.72);
+          bitBotFrameFloat = ((Math.abs(st.x - r.leftX) / stridePx) % 1) * BITBOT_FRAME_COUNT;
+          bitBotWrapLoop = true;
+          setFrameSrc(bitBotSeqSrc('walk', Math.floor(bitBotFrameFloat) % BITBOT_FRAME_COUNT));
           st.opacity = 0.97;
         } else if (t < 21.0) {
           const p = (t - 15.4) / 5.6;
           rigSeq = 'jetpack';
           rigElapsed = t - 15.4;
           rigProgress = p;
+          rigSpeedNorm = 1;
           syncMotionMode('jetpack');
           st.dir = -1;
           const pose = isGroundedChassis
@@ -1397,14 +1395,16 @@ export function BitBotBottomWalker({
           st.bobY = pose.bobY;
           st.tiltDeg = pose.tiltDeg;
           st.scale = 1.02;
-          const idx = Math.floor(((p * 1.35) % 1) * BITBOT_FRAME_COUNT) % BITBOT_FRAME_COUNT;
-          setFrameSrc(bitBotSeqSrc('jetpack', idx));
+          bitBotFrameFloat = ((rigElapsed * 1.1) % 1) * BITBOT_FRAME_COUNT;
+          bitBotWrapLoop = true;
+          setFrameSrc(bitBotSeqSrc('jetpack', Math.floor(bitBotFrameFloat) % BITBOT_FRAME_COUNT));
           st.opacity = 0.97;
         } else if (t < r.duration) {
           const p = (t - 21.0) / (r.duration - 21.0);
           rigSeq = 'peek';
           rigElapsed = t - 21.0;
           rigProgress = p;
+          rigSpeedNorm = 0;
           syncMotionMode('peek');
           st.x = r.leftX;
           st.liftY = 0;
@@ -1412,11 +1412,12 @@ export function BitBotBottomWalker({
           st.tiltDeg = 0;
           st.scale = 1 - p * 0.16;
           st.dir = 1;
-          const idx = Math.min(
+          bitBotFrameFloat = Math.min(
             BITBOT_FRAME_COUNT - 1,
-            Math.floor((0.45 + p * 0.55) * BITBOT_FRAME_COUNT)
+            (0.45 + p * 0.55) * (BITBOT_FRAME_COUNT - 1)
           );
-          setFrameSrc(bitBotSeqSrc('peek', idx));
+          bitBotWrapLoop = false;
+          setFrameSrc(bitBotSeqSrc('peek', Math.floor(bitBotFrameFloat)));
           st.opacity = Math.max(0, 0.97 * (1 - p));
         } else {
           st.routine = null;
@@ -1430,10 +1431,10 @@ export function BitBotBottomWalker({
           scheduleRandomAppearance();
         }
 
-        if (!activeCharacterRef.current.usesSpriteFrames && rigCanvasRef.current && st.opacity > 0.01) {
+        if (rigCanvasRef.current && st.opacity > 0.01) {
           distanceTravelledRef.current += Math.abs(st.x - prevXRef.current);
           prevXRef.current = st.x;
-          const frameIdx = Math.floor(rigElapsed * COMPANION_RIG_FPS);
+          const frameIdx = Math.floor((now * COMPANION_RIG_FPS) / 1000);
           if (frameIdx !== lastRigFrameRef.current || charId !== lastCharIdRef.current) {
             lastRigFrameRef.current = frameIdx;
             lastCharIdRef.current = charId;
@@ -1445,20 +1446,43 @@ export function BitBotBottomWalker({
               canvas.height = targetPx;
             }
             const ctx = canvas.getContext('2d');
-            const img = companionImagesRef.current.get(charId);
-            if (ctx && img) {
-              renderArticulatedCompanionFrame({
-                ctx,
-                image: img,
-                canvasSize: targetPx,
-                characterId: charId,
-                seq: rigSeq,
-                elapsedSec: rigElapsed,
-                progress: rigProgress,
-                distancePx: distanceTravelledRef.current * dpr,
-                dir: st.dir,
-                liftRatio: Math.min(1, st.liftY / Math.max(1, maxTopFlightLift)),
-              });
+            if (ctx) {
+              if (activeCharacterRef.current.usesSpriteFrames) {
+                const idxA = Math.floor(bitBotFrameFloat) % BITBOT_FRAME_COUNT;
+                const idxB = bitBotWrapLoop
+                  ? (idxA + 1) % BITBOT_FRAME_COUNT
+                  : Math.min(BITBOT_FRAME_COUNT - 1, idxA + 1);
+                const frac = bitBotFrameFloat - Math.floor(bitBotFrameFloat);
+                const seqKey = rigSeq;
+                const drawn = renderInterpolatedSpriteFrame(
+                  ctx,
+                  bitBotSeqImagesRef.current.get(`${seqKey}-${idxA}`),
+                  bitBotSeqImagesRef.current.get(`${seqKey}-${idxB}`),
+                  frac,
+                  targetPx
+                );
+                if (!drawn) ctx.clearRect(0, 0, targetPx, targetPx);
+                if (imgRef.current) {
+                  imgRef.current.style.opacity = drawn ? '0' : '1';
+                }
+              } else {
+                const img = companionImagesRef.current.get(charId);
+                if (img) {
+                  renderArticulatedCompanionFrame({
+                    ctx,
+                    image: img,
+                    canvasSize: targetPx,
+                    characterId: charId,
+                    seq: rigSeq,
+                    elapsedSec: rigElapsed,
+                    progress: rigProgress,
+                    distancePx: distanceTravelledRef.current * dpr,
+                    dir: st.dir,
+                    liftRatio: Math.min(1, st.liftY / Math.max(1, maxTopFlightLift)),
+                    speedNorm: rigSpeedNorm,
+                  });
+                }
+              }
             }
           }
         }
@@ -1491,15 +1515,28 @@ export function BitBotBottomWalker({
         st.bobY = pose.bobY;
         st.tiltDeg = pose.tiltDeg;
 
-        const loops = r.seq === 'walk' ? 2.0 : r.seq === 'peek' ? 0.85 : 1.3;
-        const framePos = (p * loops) % 1;
-        const idx = Math.floor(framePos * BITBOT_FRAME_COUNT) % BITBOT_FRAME_COUNT;
+        const stridePx = Math.max(44, m.sizePx * 0.72);
+        const framePos =
+          r.seq === 'walk'
+            ? (Math.abs(st.x - r.startX) / stridePx) % 1
+            : r.seq === 'peek'
+              ? (r.elapsed * 0.45) % 1
+              : (r.elapsed * 1.1) % 1;
+        const bitBotFrameFloat = framePos * BITBOT_FRAME_COUNT;
+        const idx = Math.floor(bitBotFrameFloat) % BITBOT_FRAME_COUNT;
         setFrameSrc(bitBotSeqSrc(r.seq, idx));
 
-        if (!activeCharacterRef.current.usesSpriteFrames && rigCanvasRef.current && st.opacity > 0.01) {
+        const rigSpeedNorm =
+          r.seq === 'walk'
+            ? Math.min(1, Math.sin(p * Math.PI) * 2.6)
+            : r.seq === 'peek'
+              ? 0
+              : 1;
+
+        if (rigCanvasRef.current && st.opacity > 0.01) {
           distanceTravelledRef.current += Math.abs(st.x - prevXRef.current);
           prevXRef.current = st.x;
-          const frameIdx = Math.floor(r.elapsed * COMPANION_RIG_FPS);
+          const frameIdx = Math.floor((now * COMPANION_RIG_FPS) / 1000);
           if (frameIdx !== lastRigFrameRef.current || charId !== lastCharIdRef.current) {
             lastRigFrameRef.current = frameIdx;
             lastCharIdRef.current = charId;
@@ -1511,20 +1548,41 @@ export function BitBotBottomWalker({
               canvas.height = targetPx;
             }
             const ctx = canvas.getContext('2d');
-            const img = companionImagesRef.current.get(charId);
-            if (ctx && img) {
-              renderArticulatedCompanionFrame({
-                ctx,
-                image: img,
-                canvasSize: targetPx,
-                characterId: charId,
-                seq: r.seq,
-                elapsedSec: r.elapsed,
-                progress: p,
-                distancePx: distanceTravelledRef.current * dpr,
-                dir: st.dir,
-                liftRatio: Math.min(1, st.liftY / Math.max(1, maxTopFlightLift)),
-              });
+            if (ctx) {
+              if (activeCharacterRef.current.usesSpriteFrames) {
+                const idxA = Math.floor(bitBotFrameFloat) % BITBOT_FRAME_COUNT;
+                const idxB = (idxA + 1) % BITBOT_FRAME_COUNT;
+                const frac = bitBotFrameFloat - Math.floor(bitBotFrameFloat);
+                const seqKey = r.seq === 'grapple' ? 'walk' : r.seq;
+                const drawn = renderInterpolatedSpriteFrame(
+                  ctx,
+                  bitBotSeqImagesRef.current.get(`${seqKey}-${idxA}`),
+                  bitBotSeqImagesRef.current.get(`${seqKey}-${idxB}`),
+                  frac,
+                  targetPx
+                );
+                if (!drawn) ctx.clearRect(0, 0, targetPx, targetPx);
+                if (imgRef.current) {
+                  imgRef.current.style.opacity = drawn ? '0' : '1';
+                }
+              } else {
+                const img = companionImagesRef.current.get(charId);
+                if (img) {
+                  renderArticulatedCompanionFrame({
+                    ctx,
+                    image: img,
+                    canvasSize: targetPx,
+                    characterId: charId,
+                    seq: r.seq,
+                    elapsedSec: r.elapsed,
+                    progress: p,
+                    distancePx: distanceTravelledRef.current * dpr,
+                    dir: st.dir,
+                    liftRatio: Math.min(1, st.liftY / Math.max(1, maxTopFlightLift)),
+                    speedNorm: rigSpeedNorm,
+                  });
+                }
+              }
             }
           }
         }
@@ -1665,7 +1723,7 @@ export function BitBotBottomWalker({
         }}
       />
 
-      {/* Cinematic full-body roaming stage — 24-FPS articulated body rigs for ALL 12 characters */}
+      {/* Cinematic full-body roaming stage — 60-FPS natural grounded rigs for ALL 12 characters */}
       <div
         ref={actorRef}
         className="pointer-events-none absolute left-0 aspect-square origin-center will-change-transform drop-shadow-lg"
@@ -1707,21 +1765,20 @@ export function BitBotBottomWalker({
               <div className="companion-jet-plume" aria-hidden="true" />
             )}
 
-          {activeCharacter.usesSpriteFrames ? (
+          {activeCharacter.usesSpriteFrames && (
             <img
               ref={imgRef}
               src={bitBotFullSrc('wave')}
               alt=""
               draggable={false}
-              className="companion-fullbody-sprite companion-type-robot pointer-events-none relative z-10 aspect-square h-full w-full object-contain object-bottom"
-            />
-          ) : (
-            <canvas
-              ref={rigCanvasRef}
-              aria-hidden="true"
-              className="companion-rig-canvas pointer-events-none relative z-10 aspect-square h-full w-full object-contain object-bottom"
+              className="companion-fullbody-sprite companion-type-robot pointer-events-none absolute inset-0 z-10 aspect-square h-full w-full object-contain object-bottom"
             />
           )}
+          <canvas
+            ref={rigCanvasRef}
+            aria-hidden="true"
+            className="companion-rig-canvas pointer-events-none relative z-10 aspect-square h-full w-full object-contain object-bottom"
+          />
         </div>
       </div>
     </div>

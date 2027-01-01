@@ -152,7 +152,7 @@ export function HomeModePanel({
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-md bg-strand-programming/15 dark:bg-emerald-900/60 px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep dark:text-emerald-200">
+              <span className="inline-flex items-center gap-1 rounded-md bg-strand-programming/15 dark:bg-emerald-900/60 px-2 py-0.5 text-xs font-extrabold text-strand-programming-deep dark:text-emerald-200">
                 <Moon className="h-3 w-3" />
                 {reasonText}
               </span>
@@ -186,7 +186,7 @@ export function HomeModePanel({
             <ShieldCheck className="h-4.5 w-4.5" />
           </div>
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-300">
+            <p className="text-xs font-extrabold text-amber-900 dark:text-amber-300">
               Required E-Safety Check Before Home Practice
             </p>
             <h3 className="font-display text-sm font-extrabold text-ink-primary">

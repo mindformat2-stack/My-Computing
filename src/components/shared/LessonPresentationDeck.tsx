@@ -1090,7 +1090,7 @@ export function LessonPresentationDeck({
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent flex items-end justify-between p-3.5 text-white">
                           <div>
-                            <p className="font-mono text-xs font-bold uppercase text-amber-300">
+                            <p className="font-mono text-xs font-bold text-amber-300">
                               Walkthrough Video
                             </p>
                             <p className="text-xs font-extrabold">Watch Step-by-Step Clip</p>
@@ -1101,7 +1101,7 @@ export function LessonPresentationDeck({
                     )}
 
                     <div className="unit-deck-spotlight flex-1 flex flex-col justify-center rounded-2xl border-2 p-4">
-                      <div className="text-xs font-extrabold uppercase tracking-wide opacity-85">
+                      <div className="text-xs font-extrabold opacity-85">
                         {currentSlide.spotlightLabel}
                       </div>
                       <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-800 dark:text-slate-100">
@@ -1140,17 +1140,17 @@ export function LessonPresentationDeck({
                 {/* Slide 5: Illustrated Common Trap vs Smart Fix Visual Comparison */}
                 {currentSlide.theme === 'detective' && (
                   <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-                    <div className="rounded-2xl border-2 border-rose-300 bg-rose-50/80 p-4 space-y-1.5">
-                      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-rose-900">
+                    <div className="rounded-2xl border-2 border-red-300 bg-red-50/80 p-4 space-y-1.5">
+                      <div className="flex items-center gap-2 text-xs font-extrabold text-strand-media-deep">
                         <AlertTriangle className="h-4 w-4 shrink-0" />
                         <span>Common Trap to Spot</span>
                       </div>
-                      <p className="text-sm font-semibold text-rose-950 leading-relaxed">
+                      <p className="text-sm font-semibold text-strand-media-deep leading-relaxed">
                         {firstMisconception?.misconception ?? firstRescue?.problem ?? 'Skipping testing or rushing through steps without checking output.'}
                       </p>
                     </div>
                     <div className="rounded-2xl border-2 border-emerald-300 bg-emerald-50/80 p-4 space-y-1.5">
-                      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-900">
+                      <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-900">
                         <CheckCircle2 className="h-4 w-4 shrink-0" />
                         <span>Smart Debugging Fix</span>
                       </div>

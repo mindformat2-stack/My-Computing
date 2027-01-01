@@ -116,7 +116,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-strand-systems">
             <ClipboardCheck className="h-4 w-4" />
             <span>In-App Online Assessment Runner (Auto-Graded)</span>
           </div>
@@ -246,7 +246,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
       {/* Published Online Exams List */}
       {publishedExams.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+          <h3 className="text-xs font-extrabold text-slate-500">
             Published Online Assessments ({publishedExams.length})
           </h3>
           <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
@@ -260,7 +260,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span
-                        className={`rounded-md px-1.5 py-0.5 text-xs font-extrabold uppercase ${
+                        className={`rounded-md px-1.5 py-0.5 text-xs font-extrabold ${
                           ex.examKind === 'baseline'
                             ? 'bg-amber-50 text-amber-900 border border-amber-200'
                             : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
@@ -298,7 +298,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
 
       {/* Baseline -> End-of-Unit Progress Delta Table */}
       <div className="space-y-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
+        <div className="flex items-center gap-2 text-xs font-extrabold text-strand-programming-deep">
           <TrendingUp className="h-4 w-4" />
           <span>Baseline → End-of-Unit Progress Delta ({progressDeltas.length} pupils)</span>
         </div>
@@ -309,7 +309,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
         ) : (
           <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full text-left text-xs">
-              <thead className="bg-canvas text-xs font-extrabold uppercase text-slate-600">
+              <thead className="bg-canvas text-xs font-extrabold text-slate-600">
                 <tr>
                   <th className="px-3 py-2">Pupil</th>
                   <th className="px-3 py-2">Class</th>

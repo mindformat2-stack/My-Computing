@@ -421,7 +421,7 @@ export function LabSeatingPlanPanel({
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="min-w-0">
             {!compactHeader && (
-              <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-systems">
+              <p className="font-mono text-xs font-semibold text-strand-systems">
                 25-PC Computing Lab · {SCHOOL_INFO.schoolName}
               </p>
             )}
@@ -599,7 +599,7 @@ export function LabSeatingPlanPanel({
           </div>
 
           {statusMsg && (
-            <div className="flex items-center gap-2 rounded-xl border border-strand-programming/40 bg-strand-programming/10 px-3.5 py-2 text-xs font-semibold text-[#0B664F] no-print">
+            <div className="flex items-center gap-2 rounded-xl border border-strand-programming/40 bg-strand-programming/10 px-3.5 py-2 text-xs font-semibold text-strand-programming-deep no-print">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>{statusMsg}</span>
             </div>
@@ -623,7 +623,7 @@ export function LabSeatingPlanPanel({
 
           {/* Unassigned Pupils Quick-Assign Strip */}
           {unassignedPupils.length > 0 && (
-            <div className="rounded-xl border border-strand-data/35 bg-[#FFF9ED] p-3.5 space-y-2 no-print">
+            <div className="rounded-xl border border-strand-data/35 bg-strand-data-tint p-3.5 space-y-2 no-print">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-bold text-ink-primary">
                   Unassigned Pupils in Class {selectedClass} ({unassignedPupils.length})
@@ -672,7 +672,7 @@ export function LabSeatingPlanPanel({
 
             {showAfLOverlay && (
               <div className="no-print flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-600">
-                <span className="font-extrabold uppercase tracking-wider text-slate-700">
+                <span className="font-extrabold text-slate-700">
                   Live AfL Desk Overlay:
                 </span>
                 <span className="inline-flex items-center gap-1.5">
@@ -727,7 +727,7 @@ export function LabSeatingPlanPanel({
 
             {/* Front of Lab Banner */}
             <div className="rounded-xl border border-strand-systems-deep bg-ink-primary px-4 py-2.5 text-center text-white">
-              <p className="font-display text-xs sm:text-sm font-extrabold tracking-wide uppercase">
+              <p className="font-display text-xs sm:text-sm font-extrabold tracking-wide">
                 Front of Computing Lab · Interactive Whiteboard &amp; Teacher Desk ({SCHOOL_INFO.teacherName})
               </p>
             </div>
@@ -736,7 +736,7 @@ export function LabSeatingPlanPanel({
             <div className="space-y-3.5">
               {[0, 1, 2, 3, 4].map((rowIdx) => (
                 <div key={rowIdx} className="space-y-1.5">
-                  <p className="font-mono text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+                  <p className="font-mono text-xs font-semibold text-ink-secondary">
                     {ROW_LABELS[rowIdx]}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5 items-stretch">
@@ -933,7 +933,7 @@ export function LabSeatingPlanPanel({
                                       })()}
                                     {liveStatus?.worstRag && (
                                       <span
-                                        className={`no-print rounded px-1.5 py-0.5 text-xs font-extrabold uppercase ${
+                                        className={`no-print rounded px-1.5 py-0.5 text-xs font-extrabold ${
                                           liveStatus.worstRag === 'red'
                                             ? 'bg-strand-media-tint text-strand-media-deep'
                                             : liveStatus.worstRag === 'amber'
@@ -1117,7 +1117,7 @@ export function LabSeatingPlanPanel({
           >
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
-                <p className="text-xs font-extrabold uppercase tracking-wider text-strand-programming">
+                <p className="text-xs font-extrabold text-strand-programming">
                   Walk-Around Lab Observation · PC {String(observeTarget.pcNumber).padStart(2, '0')}
                 </p>
                 <h3 className="font-display text-lg font-extrabold text-ink-primary">
@@ -1142,7 +1142,7 @@ export function LabSeatingPlanPanel({
 
             {/* 8 One-Tap Observation Chips */}
             <div className="space-y-1.5">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+              <div className="text-xs font-extrabold text-slate-500">
                 1-Tap Observation Chips
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -1171,7 +1171,7 @@ export function LabSeatingPlanPanel({
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="walk-around-obs-note"
-                  className="text-xs font-extrabold uppercase tracking-wider text-slate-500"
+                  className="text-xs font-extrabold text-slate-500"
                 >
                   Quick Note or Voice Dictation
                 </label>
@@ -1216,7 +1216,7 @@ export function LabSeatingPlanPanel({
               if (recent.length === 0) return null;
               return (
                 <div className="space-y-1.5 rounded-xl border border-slate-200 bg-canvas p-3">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                  <div className="text-xs font-extrabold text-slate-500">
                     Recent Saved Observations ({recent.length})
                   </div>
                   {recent.map((r) => (

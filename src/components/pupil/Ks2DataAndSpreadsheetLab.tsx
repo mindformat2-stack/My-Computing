@@ -319,7 +319,7 @@ export function Ks2DataAndSpreadsheetLab({ student }: Ks2DataAndSpreadsheetLabPr
                                 : isHeader
                                 ? 'bg-slate-50 dark:bg-slate-800 font-extrabold text-slate-800 dark:text-slate-100'
                                 : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800'
-                            } ${evaluated.error ? 'text-red-700 dark:text-rose-300 font-bold' : isFormula ? 'text-blue-800 dark:text-blue-300 font-bold' : 'text-slate-900 dark:text-slate-100'}`}
+                            } ${evaluated.error ? 'text-red-700 dark:text-red-300 font-bold' : isFormula ? 'text-blue-800 dark:text-blue-300 font-bold' : 'text-slate-900 dark:text-slate-100'}`}
                           >
                             {evaluated.display}
                           </td>

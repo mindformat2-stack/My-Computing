@@ -48,7 +48,7 @@ export function RecycleBinPanel() {
     <section className="studio-card p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-media-deep">
+          <p className="font-mono text-xs font-extrabold text-strand-media-deep">
             Safeguard Against Accidental Deletion · 30-Day Retention
           </p>
           <h3 className="font-display text-base font-extrabold text-ink-primary flex items-center gap-2">

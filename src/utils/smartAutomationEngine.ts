@@ -43,8 +43,8 @@ export const BEHAVIOUR_LEVEL_META: Record<
     code: 1,
     label: 'Level 1 — Exemplary Role Model',
     shortLabel: 'L1 Exemplary',
-    pillCls: 'border-[#0F8B6D]/40 bg-[#ECFBF6] text-[#0B6650]',
-    dotCls: 'bg-[#0F8B6D]',
+    pillCls: 'border-strand-programming/40 bg-strand-programming-tint text-strand-programming-deep',
+    dotCls: 'bg-strand-programming',
     isConcern: false,
     parentTone: 'Positive Commendation',
   },
@@ -52,8 +52,8 @@ export const BEHAVIOUR_LEVEL_META: Record<
     code: 2,
     label: 'Level 2 — Good / Ready to Learn',
     shortLabel: 'L2 Good',
-    pillCls: 'border-[#2554D4]/35 bg-[#EEF3FF] text-[#1A3DA0]',
-    dotCls: 'bg-[#2554D4]',
+    pillCls: 'border-strand-systems/35 bg-strand-systems-tint text-strand-systems-deep',
+    dotCls: 'bg-strand-systems',
     isConcern: false,
     parentTone: 'Positive Progress',
   },
@@ -61,8 +61,8 @@ export const BEHAVIOUR_LEVEL_META: Record<
     code: 3,
     label: 'Level 3 — Amber Reminder Given',
     shortLabel: 'L3 Reminder',
-    pillCls: 'border-[#D98A16]/45 bg-[#FFF8EB] text-[#9A5D0A]',
-    dotCls: 'bg-[#D98A16]',
+    pillCls: 'border-strand-data/45 bg-strand-data-tint text-strand-data-deep',
+    dotCls: 'bg-strand-data',
     isConcern: true,
     parentTone: 'Supportive Home-School Reminder',
   },
@@ -70,8 +70,8 @@ export const BEHAVIOUR_LEVEL_META: Record<
     code: 4,
     label: 'Level 4 — Pastoral / Lab Concern',
     shortLabel: 'L4 Concern',
-    pillCls: 'border-[#E04E32]/45 bg-[#FFF1EE] text-[#B2361F]',
-    dotCls: 'bg-[#E04E32]',
+    pillCls: 'border-strand-media/45 bg-strand-media-tint text-strand-media-deep',
+    dotCls: 'bg-strand-media',
     isConcern: true,
     parentTone: 'Pastoral & Behaviour Follow-Up',
   },
@@ -308,8 +308,8 @@ export function buildRagAdaptivePack(params: {
           : `Flip 3 flashcards in the Word Wall to lock in today's Computing vocabulary.`,
         `Complete the Brain Boost memory question & Parsons Code Puzzle below your Check-In.`,
         lesson.quickTip
-          ? `Quick Pro Tip: ${lesson.quickTip}`
-          : `Re-test your solution in the simulator, then upgrade your Amber check-in to Green!`,
+          ? `Helpful Tip: ${lesson.quickTip}`
+          : `Test your changes again in the simulator, then update your Amber check-in to Green when you feel ready!`,
       ],
       recommendedAction: 'wordwall',
       createdAt: new Date().toISOString(),
@@ -324,13 +324,13 @@ export function buildRagAdaptivePack(params: {
     unitId: unit.id,
     lessonId: lesson.id,
     rag: 'green',
-    explanation: `Superb mastery, ${firstName}! You rated Green on "${lesson.title}". Ready to push into Greater Depth?`,
-    activityTitle: `Greater Depth Stretch Mission — ${unit.title}`,
+    explanation: `Well done, ${firstName}! You rated Green on "${lesson.title}". Ready for an extra challenge?`,
+    activityTitle: `Greater Depth Challenge — ${unit.title}`,
     activitySteps: [
-      `Tackle the Lesson ${lesson.lessonNumber} Prove-Your-Green Mini-Game & Boss Diamond Challenge.`,
+      `Try the Lesson ${lesson.lessonNumber} Prove-Your-Green Mini-Game & Boss Diamond Challenge.`,
       lesson.homePack?.tryAtHome?.instructions ||
-        `Experiment with an extension build in the ${unit.softwareTool || 'interactive'} simulator and explain WHY your design works.`,
-      `Visit Creative Studio (Binary Lab, Cyber Escape, or Sadu Loom) and save a creation to your Computing Evidence Portfolio!`,
+        `Try an extension idea in the ${unit.softwareTool || 'interactive'} simulator and explain why your design works.`,
+      `Open Creative Studio (Binary Lab, Cyber Escape, or Sadu Loom) and save your work to your Computing Evidence Portfolio.`,
     ],
     recommendedAction: 'studio',
     createdAt: new Date().toISOString(),
@@ -355,30 +355,30 @@ export function suggestLessonFeedback(params: {
   const wwwParts: string[] = [];
   if (rag === 'green' || (bestQuizPct !== null && bestQuizPct >= 80)) {
     wwwParts.push(
-      `${firstName} demonstrated confident mastery of "${lesson.title}" (${unit.title})${
-        bestQuizPct !== null ? ` achieving ${bestQuizPct}% in the check-in challenge` : ''
+      `${firstName} showed strong understanding in "${lesson.title}" (${unit.title})${
+        bestQuizPct !== null ? `, scoring ${bestQuizPct}% on the check-in quiz` : ''
       }.`
     );
   } else if (rag === 'amber') {
     wwwParts.push(
-      `${firstName} showed steady progress in "${lesson.title}" and thoughtfully self-assessed their learning.`
+      `${firstName} made steady progress in "${lesson.title}" and reflected honestly on their learning.`
     );
   } else {
     wwwParts.push(
-      `${firstName} persevered with "${lesson.title}" and asked for timely support when needed.`
+      `${firstName} kept trying with "${lesson.title}" and asked for help when stuck.`
     );
   }
   if (behaviourLevel === 'exemplary') {
-    wwwParts.push('Role-model focus and helpful teamwork in the Computing Lab!');
+    wwwParts.push('Great focus and helpful teamwork in the Computing Lab.');
   }
 
-  let ebi = `Next step: practise using "${unit.wordWall[0]?.term ?? 'key Computing terms'}" when explaining your solution aloud.`;
+  let ebi = `Next step: practise using "${unit.wordWall[0]?.term ?? 'key Computing terms'}" when explaining your work out loud.`;
   if (rag === 'red') {
-    ebi = `Next step: work through the Starter Scaffold steps in the simulator and re-test one small change at a time.`;
+    ebi = `Next step: follow the Starter Scaffold steps in the simulator and test one small change at a time.`;
   } else if (rag === 'green') {
-    ebi = `Next step: stretch into Greater Depth by completing the Boss Diamond challenge and archiving a creation in your Evidence Portfolio.`;
+    ebi = `Next step: try the Boss Diamond challenge and save a piece of work to your Evidence Portfolio.`;
   } else if (behaviourLevel === 'reminder' || behaviourLevel === 'concern') {
-    ebi = `Next step: keep full focus during "Eyes on Board" instructions so you have maximum time for hands-on building.`;
+    ebi = `Next step: keep listening during "Eyes on Board" instructions so you have plenty of time for practical work.`;
   }
 
   return { www: wwwParts.join(' '), ebi };
@@ -419,15 +419,15 @@ export function buildBehaviourParentMessages(student: Student, record: Behaviour
     : [
         `Dear Parent/Carer of ${student.displayName},`,
         '',
-        `I am delighted to share positive news from Computing at ${SCHOOL_INFO.schoolName} (${dateLabel})!`,
+        `I wanted to share some lovely news from Computing at ${SCHOOL_INFO.schoolName} (${dateLabel}).`,
         '',
         `• Behaviour & Attitude: ${meta.label}`,
         `• Highlight: ${record.category}`,
-        `• Teacher Note: ${record.comment || `${firstName} set a wonderful example for Class ${student.className} today.`}`,
+        `• Teacher Note: ${record.comment || `${firstName} set a great example for Class ${student.className} today.`}`,
         '',
         `Well done, ${firstName}!`,
         '',
-        'Warm regards,',
+        'Kind regards,',
         `${SCHOOL_INFO.teacherName}`,
         `KS2 Computing Specialist — ${SCHOOL_INFO.schoolName}`,
       ];
@@ -706,15 +706,15 @@ export function buildEndOfTermReportData(
 
   const behaviourSentence =
     behaviourLevel === 'exemplary'
-      ? 'In the Computing Lab, they demonstrate exemplary digital citizenship, leadership, and care for equipment.'
+      ? 'In the Computing Lab, they are a thoughtful role model who helps others and looks after equipment.'
       : behaviourLevel === 'good'
-        ? 'They consistently follow lab expectations, listen carefully, and collaborate respectfully.'
-        : 'Next term, maintaining focused attention during whole-class demonstrations will help them achieve even stronger practical outcomes.';
+        ? 'They follow lab expectations well, listen carefully, and work kindly with classmates.'
+        : 'Next term, keeping steady focus during whole-class demonstrations will help them get even more from practical lessons.';
 
   const targetSentence =
     attainmentBand === 'Exceeding'
-      ? 'Next-term target: apply debugging and logical reasoning to independent creative Computing projects.'
-      : 'Next-term target: practise explaining Computing key terms aloud and reviewing Step-by-Step guides before each check-in.';
+      ? 'Next-term target: use debugging and logical thinking to build independent Computing projects.'
+      : 'Next-term target: practise explaining key Computing words aloud and checking the Step-by-Step guide before each quiz.';
 
   const reportComment = `${bandSentence} ${effortSentence} Practical assessment: ${computedMark}/25${
     quizAvgPct !== null ? ` with a ${quizAvgPct}% check-in quiz average` : ''

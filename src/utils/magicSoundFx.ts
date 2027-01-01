@@ -308,7 +308,7 @@ class MagicSoundEngine {
       busInput.gain.value = 1;
 
       const dryGain = ctx.createGain();
-      dryGain.gain.value = 0.85;
+      dryGain.gain.value = 0.72;
 
       // Dual-tap Spatial Glass Shimmer delay
       const delayA = ctx.createDelay(0.5);
@@ -316,7 +316,7 @@ class MagicSoundEngine {
       const delayB = ctx.createDelay(0.5);
       delayB.delayTime.value = 0.175;
       const feedbackA = ctx.createGain();
-      feedbackA.gain.value = 0.16;
+      feedbackA.gain.value = 0.14;
 
       const wetFilter = ctx.createBiquadFilter();
       wetFilter.type = 'lowpass';
@@ -324,22 +324,22 @@ class MagicSoundEngine {
       wetFilter.Q.value = 0.7;
 
       const wetGain = ctx.createGain();
-      wetGain.gain.value = 0.18;
+      wetGain.gain.value = 0.14;
 
       const warmLowpass = ctx.createBiquadFilter();
       warmLowpass.type = 'lowpass';
-      warmLowpass.frequency.value = 6200;
+      warmLowpass.frequency.value = 5800;
       warmLowpass.Q.value = 0.65;
 
       const compressor = ctx.createDynamicsCompressor();
-      compressor.threshold.value = -16;
-      compressor.knee.value = 18;
-      compressor.ratio.value = 4;
-      compressor.attack.value = 0.008;
-      compressor.release.value = 0.18;
+      compressor.threshold.value = -18;
+      compressor.knee.value = 20;
+      compressor.ratio.value = 6;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.16;
 
       const masterGain = ctx.createGain();
-      masterGain.gain.value = this.isMuted() ? 0 : this.volume;
+      masterGain.gain.value = this.isMuted() ? 0 : Math.min(0.75, this.volume);
 
       // Routing
       busInput.connect(dryGain);
@@ -925,6 +925,51 @@ class MagicSoundEngine {
       this.playGlassBell(n, 0.24, idx * 0.055, 0.056, { overtoneRatio: 2.0, overtoneGain: 0.18 });
     });
     this.vibrate([12, 18, 16]);
+  }
+
+  /** Rising fibre-optic packet-send pulse for the Packet Routing & Wi-Fi Simulator */
+  public playPacketPulse(packetIndex = 0): void {
+    const note = LYDIAN_SCALE[Math.abs(packetIndex) % LYDIAN_SCALE.length];
+    this.playAirPulse(0.03, 0, 2400, 1.8, 0.014);
+    this.playGlassBell(note, 0.16, 0.01, 0.044, { overtoneRatio: 2.0, overtoneGain: 0.12 });
+    this.vibrate(8);
+  }
+
+  /** Crisp rhythmic step tick for the Code & Variable Trace Lab */
+  public playLoopTick(stepIndex = 0): void {
+    const note = stepIndex % 4 === 0 ? NOTE.A5 : NOTE.Fs5;
+    this.playGlassBell(note, 0.09, 0, 0.038, { overtoneRatio: 2.5, overtoneGain: 0.08 });
+    this.vibrate(6);
+  }
+
+  /** Reassuring hexagonal shield deflection chime for the Phishing & Privacy Detective */
+  public playShieldDeflect(): void {
+    this.playHoloSwell(NOTE.D5, NOTE.A5, 0.22, 0, 0.04, {
+      filterStart: 900,
+      filterEnd: 2600,
+      q: 1.8,
+    });
+    this.playGlassBell(NOTE.D6, 0.24, 0.05, 0.046, { overtoneRatio: 2.0, overtoneGain: 0.15 });
+    this.vibrate([10, 14]);
+  }
+
+  /** Tactile pixel snap chime for the Bitmap Pixel & RGB Colour Mixer */
+  public playPixelSnap(channelBias = 0): void {
+    const idx = Math.max(0, Math.min(LYDIAN_SCALE.length - 1, Math.round(channelBias)));
+    this.playGlassBell(LYDIAN_SCALE[idx], 0.1, 0, 0.036, { overtoneRatio: 1.5, overtoneGain: 0.1 });
+    this.vibrate(5);
+  }
+
+  /** Gentle telemetry pulse for the Smart Classroom Sensor & Branching Database Simulator */
+  public playSensorChime(optimal = true): void {
+    if (optimal) {
+      this.playGlassBell(NOTE.Fs5, 0.16, 0, 0.04);
+      this.playGlassBell(NOTE.A5, 0.2, 0.06, 0.044);
+    } else {
+      this.playGlassBell(NOTE.E5, 0.14, 0, 0.038);
+      this.playGlassBell(NOTE.D5, 0.18, 0.06, 0.036);
+    }
+    this.vibrate(7);
   }
 }
 

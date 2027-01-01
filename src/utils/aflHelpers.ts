@@ -87,13 +87,26 @@ export function getPreferredBritishVoice(): SpeechSynthesisVoice | null {
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
 
+  const isGb = (v: SpeechSynthesisVoice) =>
+    v.lang.toLowerCase() === 'en-gb' || v.lang.toLowerCase().startsWith('en-gb');
+
+  const neuralGb = voices.find(
+    (v) => isGb(v) && /natural|neural|enhanced|premium|online/i.test(v.name)
+  );
+  if (neuralGb) return neuralGb;
+
   const exactGb = voices.find(
-    (v) => v.lang.toLowerCase() === 'en-gb' && /google|daniel|serena|martha|arthur|libby|sonia/i.test(v.name)
+    (v) => isGb(v) && /google|libby|sonia|ryan|maisie|serena|kate|martha|arthur|daniel/i.test(v.name)
   );
   if (exactGb) return exactGb;
 
-  const anyGb = voices.find((v) => v.lang.toLowerCase().startsWith('en-gb'));
+  const anyGb = voices.find((v) => isGb(v));
   if (anyGb) return anyGb;
+
+  const neuralEn = voices.find(
+    (v) => v.lang.toLowerCase().startsWith('en') && /natural|neural|enhanced|premium/i.test(v.name)
+  );
+  if (neuralEn) return neuralEn;
 
   const anyEn = voices.find((v) => v.lang.toLowerCase().startsWith('en'));
   return anyEn ?? null;

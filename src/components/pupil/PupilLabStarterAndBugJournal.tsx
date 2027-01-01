@@ -332,7 +332,7 @@ export function PupilLabStarterAndBugJournal({
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+              <p className="text-xs font-extrabold text-strand-systems">
                 Spaced Retrieval Warm-Up · 3 Recall Questions
               </p>
               <h3 className="font-display text-base font-extrabold text-ink-primary">
@@ -449,7 +449,7 @@ export function PupilLabStarterAndBugJournal({
         >
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
             <div className="min-w-0">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-strand-media">
+              <p className="text-xs font-extrabold text-strand-media">
                 Fix-It Notebook
               </p>
               <h3 className="font-display text-base font-extrabold text-ink-primary">

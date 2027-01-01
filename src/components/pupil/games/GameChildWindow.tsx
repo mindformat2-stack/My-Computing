@@ -30,10 +30,10 @@ const ACCENT_STYLE: Record<
     dot: 'bg-amber-400',
   },
   red: {
-    border: 'border-rose-400/40',
+    border: 'border-red-400/40',
     stripe: 'bg-strand-media',
-    badgeBg: 'text-rose-300',
-    dot: 'bg-rose-400',
+    badgeBg: 'text-red-300',
+    dot: 'bg-red-400',
   },
 };
 
@@ -110,13 +110,13 @@ export function GameChildWindow({
       role="dialog"
       aria-modal="true"
       aria-label={`${title} Game Window`}
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#060B18]/95 ${
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-arcade-stage/95 ${
         isFullscreen || isNativeFs ? 'p-0' : 'p-2 sm:p-4'
       }`}
     >
       <div
         ref={containerRef}
-        className={`relative flex flex-col overflow-hidden bg-[#060B18] shadow-[0_32px_90px_rgba(2,6,23,0.9)] transition-all ${
+        className={`relative flex flex-col overflow-hidden bg-arcade-stage shadow-[0_32px_90px_rgba(2,6,23,0.9)] transition-all ${
           isFullscreen || isNativeFs
             ? 'h-full w-full rounded-none border-0'
             : `h-[96vh] w-full max-w-7xl rounded-2xl border-2 ${style.border}`
@@ -126,7 +126,7 @@ export function GameChildWindow({
         <div className={`h-1 w-full shrink-0 ${style.stripe}`} />
 
         {/* Slim Single Arcade Stage Header Bar — maximizes viewport height for the game */}
-        <header className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0B1224] px-3 sm:px-4 py-1.5 text-white">
+        <header className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-house-navy px-3 sm:px-4 py-1.5 text-white">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
               className={`h-2.5 w-2.5 shrink-0 rounded-full ${style.dot} shadow-[0_0_10px_currentColor]`}
@@ -138,7 +138,7 @@ export function GameChildWindow({
                   {title}
                 </h2>
                 <span
-                  className={`hidden md:inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-wider ${style.badgeBg} shrink-0`}
+                  className={`hidden md:inline-flex items-center gap-1 font-mono text-xs font-bold ${style.badgeBg} shrink-0`}
                 >
                   <Sparkles className="h-3 w-3" aria-hidden="true" />
                   Arcade
@@ -195,7 +195,7 @@ export function GameChildWindow({
               <button
                 type="button"
                 onClick={onClose}
-                className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 text-xs font-extrabold text-white hover:bg-rose-500 shadow-sm"
+                className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg bg-strand-media px-3 text-xs font-extrabold text-white hover:bg-red-500 shadow-sm"
               >
                 <X className="h-3.5 w-3.5" />
                 <span>Close</span>
@@ -205,7 +205,7 @@ export function GameChildWindow({
         </header>
 
         {/* Full-Viewport Game Stage Canvas */}
-        <div className="flex-1 min-h-0 overflow-y-auto bg-[#060B18] px-2 sm:px-3.5 py-2 sm:py-2.5">
+        <div className="flex-1 min-h-0 overflow-y-auto bg-arcade-stage px-2 sm:px-3.5 py-2 sm:py-2.5">
           <div className="mx-auto flex min-h-full w-full max-w-[1560px] flex-col">
             <ErrorBoundary>{children}</ErrorBoundary>
           </div>

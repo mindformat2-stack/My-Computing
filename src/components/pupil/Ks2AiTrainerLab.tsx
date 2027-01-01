@@ -354,7 +354,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
           {/* Prediction Result Card */}
           <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3.5 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-blue-700">
+              <span className="text-xs font-extrabold text-blue-700">
                 AI Decision
               </span>
               <span className="font-display text-sm font-extrabold text-slate-900">

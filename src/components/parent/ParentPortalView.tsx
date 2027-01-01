@@ -21,12 +21,21 @@ import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { apiClient } from '../../services/apiClient';
 import { dataService, useAfLDatabase } from '../../services/dataService';
+import { playAiStudioVoice, stopAiStudioAudio } from '../../services/geminiClient';
 import type { Student } from '../../types/afl';
 import { setGlobalAmbientUnit } from '../../utils/ambientUnitContext';
 import {
   buildParentCertificateHtml,
   getParentSafeAdjustments,
 } from '../../utils/ks2ExcellenceEngine';
+import {
+  createGuardianPdpplConsentRecord,
+  formatPdpplConsentStatusLabel,
+  hasValidGuardianPdpplConsent,
+  readGuardianPdpplConsentFromStorage,
+  saveGuardianPdpplConsentToStorage,
+  type GuardianPdpplConsentRecord,
+} from '../../utils/pdpplConsent';
 import { printHtmlDocument } from '../../utils/printHelper';
 import { getQatarClockParts } from '../../utils/schoolTimetableEngine';
 import {
@@ -129,6 +138,29 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
   const [activeParentTab, setActiveParentTab] = useState<ParentPortalTab>('grades');
   const [parentName, setParentName] = useState('');
   const [showPrivacyNotice, setShowPrivacyNotice] = useState(false);
+  const [pdpplConsent, setPdpplConsent] = useState<GuardianPdpplConsentRecord | null>(() => {
+    const cloudRecord = dataService.getGuardianPdpplConsent(student.code);
+    if (cloudRecord) return cloudRecord;
+    return readGuardianPdpplConsentFromStorage(
+      typeof window !== 'undefined' ? window.localStorage : null,
+      student.code
+    );
+  });
+
+  const handleAcknowledgePdpplConsent = () => {
+    const record = createGuardianPdpplConsentRecord({
+      studentCode: student.code,
+      familyCode: buildParentFamilyCode(student.code),
+      lang,
+    });
+    saveGuardianPdpplConsentToStorage(
+      typeof window !== 'undefined' ? window.localStorage : null,
+      record
+    );
+    dataService.saveGuardianPdpplConsent(record);
+    setPdpplConsent(record);
+    magicSoundFx.playSaveSuccess();
+  };
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -202,6 +234,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
 
   useEffect(() => {
     const unregisterStopper = magicSoundFx.registerNarrationStopper(() => {
+      stopAiStudioAudio();
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
@@ -209,6 +242,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
     });
     return () => {
       unregisterStopper();
+      stopAiStudioAudio();
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
@@ -379,9 +413,11 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
   }, []);
 
   const handleToggleReadAloud = () => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     if (isSpeaking) {
-      window.speechSynthesis.cancel();
+      stopAiStudioAudio();
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
       setIsSpeaking(false);
       return;
     }
@@ -392,14 +428,25 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
         : `Computing progress summary for ${student.displayName} in class ${student.className}. Secure objectives: ${stats.greenPct} percent. Check-in average: ${stats.quizPct} percent. ${
             activeUnit ? `Currently studying ${activeUnit.title}.` : ''
           }`;
-    const utter = new SpeechSynthesisUtterance(summaryText);
-    utter.lang = lang === 'ar' ? 'ar-SA' : 'en-GB';
-    utter.volume = magicSoundFx.getVolume();
-    utter.onend = () => setIsSpeaking(false);
-    utter.onerror = () => setIsSpeaking(false);
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utter);
     setIsSpeaking(true);
+    void playAiStudioVoice({
+      text: summaryText,
+      voice: 'Kore',
+      language: lang === 'ar' ? 'ar-SA' : 'en-GB',
+      onEnd: () => setIsSpeaking(false),
+    }).catch(() => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+        setIsSpeaking(false);
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(summaryText);
+      utter.lang = lang === 'ar' ? 'ar-SA' : 'en-GB';
+      utter.volume = magicSoundFx.getVolume();
+      utter.onend = () => setIsSpeaking(false);
+      utter.onerror = () => setIsSpeaking(false);
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
+    });
   };
 
   const handlePrintCertificate = () => {
@@ -456,7 +503,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
       </a>
 
       <header className="studio-header min-h-14">
-        <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6">
+        <div className="mx-auto flex h-full w-full max-w-[1400px] items-center justify-between gap-2 sm:gap-3 px-4 sm:px-6 lg:px-8">
           <div className="min-w-0 flex-1 overflow-hidden">
             <SchoolBrandMark
               compact
@@ -502,7 +549,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
 
       <main
         id="parent-main-content"
-        className="mx-auto w-full max-w-5xl flex-1 px-3.5 sm:px-6 py-5 sm:py-6 space-y-5"
+        className="mx-auto w-full max-w-[1400px] flex-1 px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5"
       >
         {/* Child Banner */}
         <section className={`${cardCls} overflow-hidden`}>
@@ -530,38 +577,39 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
             </svg>
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-extrabold text-amber-200 backdrop-blur-sm">
-                  <Home className="h-3.5 w-3.5" />
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-200">
+                  <Home className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t.badge}</span>
-                </div>
-                <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                </p>
+                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
                   {student.displayName}
                 </h1>
-                <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-blue-100">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-blue-100">
                   <span>
                     <bdi dir="ltr">{student.yearGroup}</bdi> · <bdi dir="ltr">{student.className}</bdi> ·{' '}
                     <bdi dir="ltr">{activeTerm}</bdi>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/35 bg-white/10 px-2.5 py-0.5 text-xs font-bold text-white">
-                    <span>{t.familyCodeLabel}:</span>
-                    <bdi dir="ltr" className="font-mono font-extrabold text-amber-300">{familyCode}</bdi>
+                  <span aria-hidden="true" className="text-blue-200/70">·</span>
+                  <span className="text-xs sm:text-sm text-white">
+                    {t.familyCodeLabel}:{' '}
+                    <bdi dir="ltr" className="font-mono font-bold text-amber-300">{familyCode}</bdi>
                   </span>
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/20 bg-white/95 dark:bg-slate-900/95 px-3 py-2 text-ink-primary shadow-sm">
+              <div className="rounded-xl bg-white/95 dark:bg-slate-900/95 px-3 py-2 text-ink-primary">
                 <EducatorAttribution compact />
               </div>
             </div>
           </div>
-          {/* Parent Accessibility & Printable Certificate Strip (clean 2×2 grid on mobile) */}
-          <div className="border-t border-slate-200/60 dark:border-slate-700/60 bg-white/65 dark:bg-slate-900/60 backdrop-blur-md px-3.5 sm:px-5 py-3.5 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
+          {/* Parent Accessibility & Printable Certificate Strip */}
+          <div className="border-t border-slate-200/70 dark:border-slate-700/70 bg-white dark:bg-slate-900 px-4 sm:px-5 py-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
             <button
               type="button"
               onClick={handleToggleReadAloud}
-              className={`inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 px-3 sm:px-4 text-xs sm:text-sm font-extrabold transition-all duration-150 active:border-b-0 active:translate-y-[3px] ${
+              className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border px-3 sm:px-3.5 text-xs sm:text-sm font-semibold transition-colors ${
                 isSpeaking
                   ? 'border-strand-systems-deep bg-strand-systems-deep text-white'
-                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700'
               }`}
             >
               {isSpeaking ? <VolumeX className="h-4 w-4 shrink-0" /> : <Volume2 className="h-4 w-4 shrink-0" />}
@@ -579,10 +627,10 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
               type="button"
               onClick={() => setLargeText((v) => !v)}
               aria-pressed={largeText}
-              className={`inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 px-3 sm:px-4 text-xs sm:text-sm font-extrabold transition-all duration-150 active:border-b-0 active:translate-y-[3px] ${
+              className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border px-3 sm:px-3.5 text-xs sm:text-sm font-semibold transition-colors ${
                 largeText
-                  ? 'border-slate-950 bg-slate-900 text-white'
-                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700'
+                  ? 'border-slate-900 bg-slate-900 text-white'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700'
               }`}
             >
               <Type className="h-4 w-4 shrink-0" />
@@ -592,10 +640,10 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
               type="button"
               onClick={() => setHighContrast((v) => !v)}
               aria-pressed={highContrast}
-              className={`inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 px-3 sm:px-4 text-xs sm:text-sm font-extrabold transition-all duration-150 active:border-b-0 active:translate-y-[3px] ${
+              className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border px-3 sm:px-3.5 text-xs sm:text-sm font-semibold transition-colors ${
                 highContrast
-                  ? 'border-slate-950 bg-slate-900 text-white'
-                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700'
+                  ? 'border-slate-900 bg-slate-900 text-white'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700'
               }`}
             >
               <Contrast className="h-4 w-4 shrink-0" />
@@ -604,7 +652,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
             <button
               type="button"
               onClick={handlePrintCertificate}
-              className="tactile-btn-primary w-full sm:w-auto justify-center px-3.5 sm:px-5 text-xs sm:text-sm font-extrabold sm:ms-auto"
+              className="tactile-btn-primary w-full sm:w-auto justify-center px-3.5 sm:px-5 text-xs sm:text-sm font-bold sm:ms-auto"
             >
               <Printer className="h-4 w-4 shrink-0" />
               <span className="sm:hidden truncate">
@@ -617,17 +665,17 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
           </div>
         </section>
 
-        {/* This Week in Computing — Bilingual Parent Weekly Digest Hero */}
+        {/* This Week in Computing — Bilingual Parent Weekly Digest */}
         <section
           aria-label={lang === 'ar' ? 'ملخص الأسبوع في الحوسبة' : 'This Week in Computing Digest'}
-          className="surface-elevated overflow-hidden border-strand-systems/25 bg-strand-systems-tint/45 dark:bg-slate-900/90 p-4 sm:p-5 space-y-3"
+          className="surface-elevated overflow-hidden rounded-2xl p-5 sm:p-6 space-y-4"
         >
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200/75 dark:border-slate-800">
             <div className="space-y-0.5 min-w-0">
-              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
-                {lang === 'ar' ? 'ملخص هذا الأسبوع في الحوسبة' : 'This Week in Computing · Family Digest'}
+              <p className="text-xs font-semibold text-strand-systems-deep dark:text-blue-300">
+                {lang === 'ar' ? 'ملخص هذا الأسبوع في الحوسبة' : 'This week in Computing · Family digest'}
               </p>
-              <h2 className="font-display text-base sm:text-lg font-extrabold tracking-tight text-ink-primary leading-snug">
+              <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-ink-primary leading-snug">
                 {activeLesson
                   ? lang === 'ar'
                     ? `الدرس الحالي: ${activeLesson.title}`
@@ -648,14 +696,14 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs sm:text-sm">
-            <div className="rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3.5 space-y-1 shadow-2xs">
-              <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0 sm:divide-x sm:divide-slate-200/80 dark:sm:divide-slate-800 rtl:sm:divide-x-reverse text-xs sm:text-sm">
+            <div className="sm:pe-5 space-y-1">
+              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 {lang === 'ar' ? 'مسار التقدم الحالي' : 'Term Trajectory'}
               </div>
-              <div className="font-mono text-lg font-black text-strand-systems-deep dark:text-blue-300 tabular-nums">
+              <div className="font-mono text-xl font-bold text-strand-systems-deep dark:text-blue-300 tabular-nums">
                 <bdi dir="ltr">{stats.quizPct > 0 ? `${stats.quizPct}%` : `${stats.greenPct}%`}</bdi>{' '}
-                <span className="font-sans text-xs font-bold text-slate-600 dark:text-slate-300">
+                <span className="font-sans text-xs font-medium text-slate-600 dark:text-slate-300">
                   {stats.quizPct > 0
                     ? lang === 'ar'
                       ? 'متوسط الاختبارات'
@@ -666,11 +714,11 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                 </span>
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3.5 space-y-1 shadow-2xs">
-              <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
+            <div className="pt-3 border-t border-slate-200/75 dark:border-slate-800 sm:pt-0 sm:border-t-0 sm:px-5 space-y-1">
+              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 {lang === 'ar' ? 'أبرز إنجاز مؤخراً' : 'Recent Highlight'}
               </div>
-              <div className="font-bold text-ink-primary leading-snug">
+              <div className="font-semibold text-ink-primary leading-snug">
                 {stats.awards[0]
                   ? stats.awards[0].title
                   : stats.submissions[0]
@@ -680,11 +728,11 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                       : `${stats.greens} secure objectives this term`}
               </div>
             </div>
-            <div className="rounded-xl border border-strand-programming/30 dark:border-emerald-700 bg-emerald-50/80 dark:bg-emerald-950/45 p-3.5 space-y-1 shadow-2xs">
-              <div className="text-xs font-bold text-strand-programming-deep dark:text-emerald-300">
+            <div className="pt-3 border-t border-slate-200/75 dark:border-slate-800 sm:pt-0 sm:border-t-0 sm:ps-5 space-y-1">
+              <div className="text-xs font-semibold text-strand-programming-deep dark:text-emerald-300">
                 {lang === 'ar' ? 'سؤال نقاش منزلي (دقيقتان)' : '2-Minute Home Question'}
               </div>
-              <div className="font-semibold text-ink-primary leading-relaxed">
+              <div className="font-medium text-ink-primary leading-relaxed">
                 {lang === 'ar' ? familyMission.promptAr || t.homeTips[0] : familyMission.promptEn || t.homeTips[0]}
               </div>
             </div>
@@ -754,9 +802,9 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                       buttons?.[nextIdx]?.focus();
                     }
                   }}
-                  className={`flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border-2 border-b-4 px-2 sm:px-3 py-2 text-xs sm:text-sm font-extrabold transition-all duration-150 active:border-b-0 active:translate-y-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/50 ${
+                  className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border px-2 sm:px-3 py-2 text-xs sm:text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/50 ${
                     isSelected
-                      ? 'border-strand-systems-deep border-b-blue-950 bg-strand-systems text-white shadow-sm'
+                      ? 'border-strand-systems bg-strand-systems text-white'
                       : 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-slate-50 dark:bg-slate-800/90 text-ink-primary hover:border-strand-systems/40 hover:bg-blue-50/70 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -783,7 +831,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
           >
             {/* Opt-In Parent-Safe Classroom Support Summary (NEVER exposes private staff SEND notes) */}
             {stats.safeAdjustments.length > 0 && (
-              <section className="studio-card surface-elevated p-5 space-y-2.5 border-blue-200 dark:border-blue-800 bg-blue-50/40 dark:bg-blue-950/30">
+              <section className="studio-card surface-elevated lesson-frame-cobalt p-5 sm:p-6 space-y-3">
                 <div className="flex items-center gap-2 text-xs font-extrabold text-strand-systems-deep dark:text-blue-200">
                   <HeartHandshake className="h-4 w-4" />
                   <span>
@@ -792,16 +840,16 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                       : 'Active Classroom Learning Supports in Computing'}
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
                   {lang === 'ar'
                     ? 'هذه التسهيلات الإيجابية مفعّلة لمساعدة طفلكم على التألق بثقة خلال حصص الحوسبة:'
                     : 'Our Computing department provides these helpful classroom adjustments so your child can learn comfortably and confidently:'}
                 </p>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {stats.safeAdjustments.map((adj) => (
                     <li
                       key={adj.key}
-                      className="rounded-xl border border-blue-200/80 dark:border-blue-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-start gap-2"
+                      className="rounded-xl border border-slate-200/70 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/55 px-3.5 py-2.5 text-xs font-semibold text-ink-primary flex items-start gap-2"
                     >
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-strand-systems-deep dark:text-blue-400 mt-0.5" />
                       <span>{lang === 'ar' ? adj.ar : adj.en}</span>
@@ -841,7 +889,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                     t.awardsLabel
                   )}
                 </p>
-                <p className="mt-1 font-mono text-2xl font-black text-strand-media-deep dark:text-rose-400 tabular-nums">
+                <p className="mt-1 font-mono text-2xl font-black text-strand-media-deep dark:text-red-300 tabular-nums">
                   <bdi dir="ltr">{stats.termMark !== null ? `${stats.termMark}/25` : stats.awards.length}</bdi>
                 </p>
               </div>
@@ -875,7 +923,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
-                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/70 p-3.5">
+                <div className="rounded-2xl border border-slate-200/70 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/55 p-3.5">
                   <div className="font-bold text-ink-secondary">
                     {lang === 'ar' ? 'التحصيل الأكاديمي والتطور' : 'Academic Achievement & Development'}
                   </div>
@@ -893,7 +941,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                     )}
                   </div>
                 </div>
-                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/70 p-3.5">
+                <div className="rounded-2xl border border-slate-200/70 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/55 p-3.5">
                   <div className="font-bold text-ink-secondary">
                     {lang === 'ar' ? 'الجهد والمثابرة' : 'Effort'}
                   </div>
@@ -950,7 +998,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
             {/* Bilingual School & Computing Noticeboard */}
             {stats.notices.length > 0 && (
               <section className="studio-card surface-elevated p-5 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep dark:text-emerald-300">
+                <div className="flex items-center gap-2 text-xs font-bold text-strand-programming-deep dark:text-emerald-300">
                   <Megaphone className="h-4 w-4" />
                   <span>{t.noticesHeading}</span>
                 </div>
@@ -961,7 +1009,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                     return (
                       <article
                         key={notice.id}
-                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas/75 dark:bg-slate-800/75 p-3.5 space-y-1.5"
+                        className="rounded-2xl border border-slate-200/70 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/55 p-4 space-y-1.5"
                       >
                         <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-slate-500 dark:text-slate-400">
                           <span className="inline-flex items-center gap-1 text-strand-systems dark:text-blue-400">
@@ -991,7 +1039,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
             {/* This Week in Computing */}
             {activeUnit && (
               <section className="studio-card surface-elevated p-5 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-300">
+                <div className="flex items-center gap-2 text-xs font-bold text-strand-systems dark:text-blue-300">
                   <BookOpen className="h-4 w-4" />
                   <span>{t.thisWeek}</span>
                 </div>
@@ -1015,7 +1063,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               {/* Portfolio Highlights */}
               <section className="studio-card surface-elevated p-5 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
+                <div className="flex items-center gap-2 text-xs font-bold text-strand-systems-deep dark:text-blue-300">
                   <Award className="h-4 w-4" />
                   <span>{t.portfolioHeading}</span>
                 </div>
@@ -1026,7 +1074,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                     {stats.submissions.map((sub) => (
                       <div
                         key={sub.id}
-                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas/70 dark:bg-slate-800/70 p-3 space-y-2"
+                        className="rounded-2xl border border-slate-200/70 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/55 p-3.5 space-y-2"
                       >
                         {sub.snapshotDataUrl && (
                           <img
@@ -1051,7 +1099,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
 
               {/* Teacher Feedback */}
               <section className="studio-card surface-elevated p-5 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep dark:text-emerald-300">
+                <div className="flex items-center gap-2 text-xs font-bold text-strand-programming-deep dark:text-emerald-300">
                   <MessageCircleHeart className="h-4 w-4" />
                   <span>{t.feedbackHeading}</span>
                 </div>
@@ -1084,11 +1132,11 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <section className={`${cardCls} p-5 space-y-3`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-data-deep dark:text-amber-300">
+                  <div className="flex items-center gap-2 text-xs font-bold text-strand-data-deep dark:text-amber-300">
                     <ShieldCheck className="h-4 w-4" />
                     <span>{t.homeTipsHeading}</span>
                   </div>
-                  <span className="rounded-full border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-0.5 text-xs font-extrabold text-amber-900 dark:text-amber-200">
+                  <span className="text-xs font-semibold text-amber-900 dark:text-amber-200">
                     <bdi dir="ltr">{familyMission.minutes} min</bdi> · {lang === 'ar' ? familyMission.strandLabelAr : familyMission.strandLabelEn}
                   </span>
                 </div>
@@ -1096,10 +1144,10 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                 <div className="rounded-2xl border border-strand-systems/20 dark:border-blue-700/50 bg-strand-systems-tint/60 dark:bg-slate-800/80 p-4 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-0.5">
-                      <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-400">
-                        {lang === 'ar' ? 'مهمة منزلية لهذا الأسبوع' : 'This Week’s Family Micro-Mission'}
+                      <p className="text-xs font-semibold text-strand-systems dark:text-blue-400">
+                        {lang === 'ar' ? 'مهمة منزلية لهذا الأسبوع' : 'This week’s family micro-mission'}
                       </p>
-                      <h3 className="font-display text-sm sm:text-base font-black text-ink-primary">
+                      <h3 className="font-display text-sm sm:text-base font-bold text-ink-primary">
                         {lang === 'ar' ? familyMission.titleAr : familyMission.titleEn}
                       </h3>
                     </div>
@@ -1114,16 +1162,16 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                     {lang === 'ar' ? familyMission.promptAr : familyMission.promptEn}
                   </p>
                   {familyMission.keywords.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                      {familyMission.keywords.map((kw) => (
-                        <span
-                          key={kw.en}
-                          className="rounded-full border border-strand-systems/25 dark:border-blue-600/50 bg-white dark:bg-slate-900 px-2.5 py-0.5 text-xs font-bold text-strand-systems-deep dark:text-blue-200"
-                        >
-                          {lang === 'ar' ? `${kw.ar} (${kw.en})` : kw.en}
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs font-semibold text-strand-systems-deep dark:text-blue-200">
+                      {familyMission.keywords.map((kw, kwIdx) => (
+                        <span key={kw.en} className="inline-flex items-center gap-2">
+                          {kwIdx > 0 && (
+                            <span aria-hidden="true" className="text-slate-400">·</span>
+                          )}
+                          <span>{lang === 'ar' ? `${kw.ar} (${kw.en})` : kw.en}</span>
                         </span>
                       ))}
-                    </div>
+                    </p>
                   )}
                 </div>
 
@@ -1133,7 +1181,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
               </section>
 
               <section className={`${cardCls} p-5 space-y-3`}>
-                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-300">
+                <div className="flex items-center gap-2 text-xs font-bold text-strand-systems dark:text-blue-300">
                   <CheckCircle2 className="h-4 w-4" />
                   <span>{t.receiptHeading}</span>
                 </div>
@@ -1233,7 +1281,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
             </section>
 
             <section className="studio-card surface-elevated p-5 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-data-deep dark:text-amber-300">
+              <div className="flex items-center gap-2 text-xs font-bold text-strand-data-deep dark:text-amber-300">
                 <ShieldCheck className="h-4 w-4" />
                 <span>{t.homeTipsHeading}</span>
               </div>
@@ -1249,12 +1297,54 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                 ))}
               </ul>
             </section>
+            {/* Qatar PDPPL Bilingual Guardian Privacy & Consent Card */}
+            <section className="studio-card surface-elevated p-5 space-y-3 border border-blue-200 dark:border-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-blue-900 dark:text-amber-300">
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>
+                    {lang === 'ar'
+                      ? 'إقرار خصوصية بيانات الطلبة (قانون رقم 13 لسنة 2016)'
+                      : 'Qatar PDPPL Guardian Privacy & Consent Record'}
+                  </span>
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-extrabold ${
+                    hasValidGuardianPdpplConsent(pdpplConsent)
+                      ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200'
+                      : 'bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200'
+                  }`}
+                >
+                  {formatPdpplConsentStatusLabel(pdpplConsent, lang)}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed max-w-2xl">
+                  {lang === 'ar'
+                    ? 'نلتزم بمبدأ تقليل البيانات في منصة MyComputing: تُحفظ السجلات التعليمية والتقديرات الرسمية فقط دون أي تتبع إعلاني أو تجاري.'
+                    : 'MyComputing follows strict Qatar PDPPL data minimisation: only KS2 Computing educational records and official grades are stored, with zero ad trackers or commercial profiling.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowPrivacyNotice(true)}
+                  className="min-h-[48px] shrink-0 rounded-xl border-b-2 border-blue-950 active:border-b active:translate-y-[1px] bg-blue-900 px-4 py-2 text-xs font-extrabold text-white hover:bg-blue-800 transition-all duration-150"
+                >
+                  {hasValidGuardianPdpplConsent(pdpplConsent)
+                    ? lang === 'ar'
+                      ? 'عرض الإشعار وسجل الإقرار'
+                      : 'View Privacy Notice & Record'
+                    : lang === 'ar'
+                      ? 'مراجعة وتأكيد الإقرار'
+                      : 'Review & Acknowledge Notice'}
+                </button>
+              </div>
+            </section>
           </motion.div>
         )}
       </main>
 
       <footer className="border-t border-slate-200 dark:border-slate-800 bg-surface/80 py-4 px-4 text-center text-xs text-ink-secondary">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-4 gap-y-2">
+        <div className="mx-auto flex w-full max-w-[1400px] flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 sm:px-6 lg:px-8">
           <span>
             <bdi dir="ltr">{SCHOOL_INFO.schoolName}</bdi> · © 2026–2027 Mohammed Omar
           </span>
@@ -1273,7 +1363,13 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
         </div>
       </footer>
 
-      <PrivacyNoticeModal open={showPrivacyNotice} onClose={() => setShowPrivacyNotice(false)} lang={lang} />
+      <PrivacyNoticeModal
+        open={showPrivacyNotice}
+        onClose={() => setShowPrivacyNotice(false)}
+        lang={lang}
+        consentRecord={pdpplConsent}
+        onAcknowledgeConsent={handleAcknowledgePdpplConsent}
+      />
     </div>
   );
 }

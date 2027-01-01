@@ -116,7 +116,7 @@ export function PupilHelpHubView({
       {/* House-Style Colour Meaning Key */}
       <section className="house-card-blue bg-white p-5 sm:p-6 space-y-3.5">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+          <p className="text-xs font-extrabold text-strand-systems-deep">
             Our Four House Colours · What Each Colour Means
           </p>
           <h2 className="font-display text-lg font-extrabold text-ink-primary">
@@ -133,7 +133,7 @@ export function PupilHelpHubView({
               >
                 <div className="flex items-center gap-2">
                   <span className={`h-3 w-8 rounded-full ${c.solidBgClass}`} />
-                  <span className={`text-xs font-extrabold uppercase tracking-wider ${c.deepTextClass}`}>
+                  <span className={`text-xs font-extrabold ${c.deepTextClass}`}>
                     {c.signalName}
                   </span>
                 </div>

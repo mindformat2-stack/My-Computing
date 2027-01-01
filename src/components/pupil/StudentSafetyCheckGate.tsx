@@ -8,6 +8,7 @@ import {
 import { useMemo, useState } from 'react';
 import type { Student } from '../../types/afl';
 import { getPupilFirstName } from '../../utils/aflHelpers';
+import cardBgSafetyEmerald from '../../assets/images/card_bg_safety_emerald_1798841297211.jpg';
 import { FourStrandBar } from '../shared/SchoolBrandMark';
 import { SpeechButton } from '../shared/SpeechButton';
 
@@ -218,20 +219,31 @@ export function StudentSafetyCheckGate({
     <section
       aria-labelledby="safety-check-heading"
       dir={showArabicGlossary ? 'rtl' : 'ltr'}
-      className="mx-auto my-4 sm:my-6 w-full max-w-3xl"
+      className="mx-auto my-4 sm:my-6 w-full max-w-6xl xl:max-w-[1360px]"
     >
       <div className="surface-elevated overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-        <FourStrandBar heightClass="h-1.5" />
+        <FourStrandBar className="w-full" heightClass="h-2.5" />
 
-        <div className="p-5 sm:p-8 space-y-6">
-          {/* Header Block */}
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-strand-programming text-white shadow-sm">
+        {/* Topic-Themed House-Style Header Banner */}
+        <div className="relative overflow-hidden border-b border-emerald-200/80 dark:border-emerald-800/60 bg-gradient-to-r from-[#ECFBF6] via-[#ECFBF6] to-emerald-100/80 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/60">
+          <img
+            src={cardBgSafetyEmerald}
+            alt=""
+            aria-hidden="true"
+            referrerPolicy="no-referrer"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-95 dark:opacity-25 rtl:-scale-x-100"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#ECFBF6]/92 via-[#ECFBF6]/72 to-transparent dark:from-slate-900/95 dark:via-slate-900/82 dark:to-slate-900/45 rtl:bg-gradient-to-l"
+          />
+          <div className="relative z-10 flex flex-wrap items-start justify-between gap-4 p-5 sm:p-8">
+            <div className="flex items-start gap-3.5 min-w-0 max-w-3xl">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-strand-programming text-white shadow-sm ring-2 ring-white/80 dark:ring-slate-800">
                 <ShieldCheck className="h-6 w-6" />
               </div>
               <div className="min-w-0 space-y-1">
-                <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep dark:text-emerald-300">
+                <p className="font-mono text-xs font-extrabold text-strand-programming-deep dark:text-emerald-300">
                   {showArabicGlossary
                     ? 'فحص الأمان الرقمي · الخطوة الأولى قبل البدء'
                     : 'Computing Online Safety Check · First Step'}
@@ -248,7 +260,7 @@ export function StudentSafetyCheckGate({
                     <>Safety Check, {firstName}</>
                   )}
                 </h1>
-                <p className="text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">
+                <p className="text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-200">
                   {showArabicGlossary
                     ? 'اقرأ القواعد الأربع وأجب عن سؤال الأمان الرقمي لفتح حصتك في الحوسبة.'
                     : 'Confirm these four KS2 Computing Online Safety habits (Education for a Connected World) and answer the check below before opening your lessons.'}
@@ -256,13 +268,16 @@ export function StudentSafetyCheckGate({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 rounded-full bg-white/95 dark:bg-slate-900/95 p-0.5 shadow-sm">
               <SpeechButton
                 text={speechSummary}
                 label="Read Safety Check aloud"
               />
             </div>
           </div>
+        </div>
+
+        <div className="p-5 sm:p-8 space-y-6">
 
           {/* 4 Online Safety Commitments */}
           <div className="space-y-3">
@@ -339,7 +354,7 @@ export function StudentSafetyCheckGate({
                       selected && isRight
                         ? 'border-emerald-600 bg-emerald-100 text-emerald-950 dark:border-emerald-400 dark:bg-emerald-950/90 dark:text-emerald-100'
                         : selected && !isRight
-                          ? 'border-rose-500 bg-rose-50 text-rose-950 dark:border-rose-400 dark:bg-rose-950/90 dark:text-rose-100'
+                          ? 'border-red-500 bg-strand-media-tint text-strand-media-deep dark:border-red-400 dark:bg-red-950/90 dark:text-red-100'
                           : 'border-slate-300 bg-white text-slate-900 hover:border-strand-systems dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-blue-400'
                     }`}
                   >

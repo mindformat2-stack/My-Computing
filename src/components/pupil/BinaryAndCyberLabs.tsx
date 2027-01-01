@@ -157,7 +157,7 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
           <HouseStyleIcon id="microbit-matrix" className="h-11 w-11 mt-0.5 hidden sm:block" />
           <div>
             <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-systems px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-white">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-systems px-2.5 py-0.5 text-xs font-black text-white">
               <Binary className="h-3 w-3" />
               Binary &amp; Logic Gate Lab · KS2 Computer Science
             </span>
@@ -261,7 +261,7 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
                 >
                   {output}
                 </div>
-                <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-300">
+                <span className="font-mono text-xs font-bold text-slate-300">
                   {output === 1 ? 'LED ON' : 'LED OFF'}
                 </span>
               </div>
@@ -278,7 +278,7 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
           {/* Live Highlighted Truth Table */}
           <div className="rounded-xl border border-slate-200 overflow-hidden">
             <table className="w-full text-center font-mono text-xs">
-              <thead className="bg-slate-100 text-xs font-black uppercase text-slate-600">
+              <thead className="bg-slate-100 text-xs font-black text-slate-600">
                 <tr>
                   <th className="py-1.5">Input A</th>
                   {gate !== 'NOT' && <th className="py-1.5">Input B</th>}
@@ -446,7 +446,7 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
           <HouseStyleIcon id="cyber-smart" className="h-11 w-11 mt-0.5 hidden sm:block" />
           <div>
             <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-programming px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-white">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-programming px-2.5 py-0.5 text-xs font-black text-white">
               <ShieldCheck className="h-3 w-3" />
               Cyber-Safety Escape Room · NIS Digital Citizenship
             </span>
@@ -488,7 +488,7 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-strand-media-deep">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black text-strand-media-deep">
               <ShieldAlert className="h-4 w-4" />
               Lock 1 · Spot the Phishing Trap
             </span>
@@ -550,7 +550,7 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-strand-systems-deep">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black text-strand-systems-deep">
               <KeyRound className="h-4 w-4" />
               Lock 2 · Forge a Super-Strong Practice Passphrase
             </span>
@@ -608,7 +608,7 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-amber-800">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black text-amber-800">
               <ShieldCheck className="h-4 w-4" />
               Lock 3 · App Privacy Permissions Check
             </span>
@@ -661,7 +661,7 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-emerald-800">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black text-emerald-800">
               <Award className="h-4 w-4" />
               Lock 4 · Copyright &amp; Fair Attribution
             </span>

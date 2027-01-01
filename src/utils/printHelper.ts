@@ -1,3 +1,4 @@
+import { HOUSE_PRINT_TOKENS } from '../config/houseStyleTheme';
 import {
   buildHouseStyleFooterHtml,
   buildHouseStyleHeaderHtml,
@@ -25,6 +26,10 @@ export interface PrintDocumentOptions {
   omitDefaultHeader?: boolean;
   /** When true, strictly opens the browser print dialog and NEVER downloads a file. */
   strictPrintOnly?: boolean;
+  /** Document language for bilingual EN / AR printouts (defaults to 'en'). */
+  lang?: 'en' | 'ar';
+  /** Reading direction override (auto-defaults to 'rtl' when lang === 'ar'). */
+  dir?: 'ltr' | 'rtl';
 }
 
 export interface PrintElementOptions {
@@ -38,6 +43,10 @@ export interface PrintElementOptions {
   omitDefaultHeader?: boolean;
   /** When true, strictly opens the browser print dialog and NEVER downloads a file. */
   strictPrintOnly?: boolean;
+  /** Document language for bilingual EN / AR printouts (defaults to 'en'). */
+  lang?: 'en' | 'ar';
+  /** Reading direction override (auto-defaults to 'rtl' when lang === 'ar'). */
+  dir?: 'ltr' | 'rtl';
 }
 
 function escapeHtml(value: string): string {
@@ -47,6 +56,44 @@ function escapeHtml(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+/**
+ * Wraps an escaped grade, code, date, or numeric token in an explicit `<bdi dir="ltr">`
+ * so it never reverses or garbles inside RTL Arabic A4 printouts.
+ */
+export function wrapLtrBdi(value: string | number): string {
+  return `<bdi dir="ltr">${escapeHtml(String(value))}</bdi>`;
+}
+
+const RTL_LTR_TOKEN_PATTERN =
+  /(?<![A-Za-z0-9_-])(?:FAM-[A-Z0-9-]+|S\d{3,5}|Y[3-6](?:\s*[A-Za-z]+)?|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{2,4}|\d{1,3}(?:\.\d+)?%|\d{1,3}\/\d{1,3}|(?:M|WD|P|C|D)\s*\/\s*(?:WD|P|C|D)(?:\s*\/\s*[A-Z]+)*|Eff(?:ort)?\s*[1-5](?:\s*[–-]\s*[1-5])?)(?=$|[\s.,;:!?()[\]<>·،؛—–])/g;
+
+/**
+ * Safely wraps bare LTR codes, grades, percentages, and ISO/UK dates inside `<bdi dir="ltr">`
+ * across HTML text nodes for RTL Arabic printouts without altering tags, styles, or existing `<bdi>`.
+ */
+export function isolateLtrTokensInRtlHtml(html: string): string {
+  if (!html) return html;
+  const parts = html.split(/(<[^>]+>)/g);
+  let bdiDepth = 0;
+  let rawTagDepth = 0;
+
+  return parts
+    .map((part) => {
+      if (!part) return part;
+      if (part.startsWith('<')) {
+        const lower = part.toLowerCase();
+        if (/^<bdi\b/.test(lower) && !lower.endsWith('/>')) bdiDepth += 1;
+        else if (/^<\/bdi\b/.test(lower)) bdiDepth = Math.max(0, bdiDepth - 1);
+        else if (/^<(?:style|script)\b/.test(lower) && !lower.endsWith('/>')) rawTagDepth += 1;
+        else if (/^<\/(?:style|script)\b/.test(lower)) rawTagDepth = Math.max(0, rawTagDepth - 1);
+        return part;
+      }
+      if (bdiDepth > 0 || rawTagDepth > 0) return part;
+      return part.replace(RTL_LTR_TOKEN_PATTERN, (match) => `<bdi dir="ltr">${match}</bdi>`);
+    })
+    .join('');
 }
 
 function collectDocumentStyles(): string {
@@ -67,6 +114,8 @@ export function buildStandaloneHtml(options: {
   landscape?: boolean;
   showWatermark?: boolean;
   omitDefaultHeader?: boolean;
+  lang?: 'en' | 'ar';
+  dir?: 'ltr' | 'rtl';
 }): string {
   const {
     title,
@@ -77,16 +126,21 @@ export function buildStandaloneHtml(options: {
     landscape = false,
     showWatermark = true,
     omitDefaultHeader = false,
+    lang = 'en',
+    dir,
   } = options;
+  const resolvedDir: 'ltr' | 'rtl' = dir ?? (lang === 'ar' ? 'rtl' : 'ltr');
+  const resolvedBodyContent =
+    resolvedDir === 'rtl' ? isolateLtrTokensInRtlHtml(bodyContent) : bodyContent;
   const stylesBlock = includeAppStyles ? collectDocumentStyles() : '';
-  const isCertificateDoc = bodyContent.includes('print-certificate-page');
+  const isCertificateDoc = resolvedBodyContent.includes('print-certificate-page');
   const hasOwnHeader =
     omitDefaultHeader ||
-    /hs-doc-header|nis-stp-page|print-certificate-page|print-report-page/.test(bodyContent);
-  const hasOwnFooter = bodyContent.includes('hs-doc-footer');
+    /hs-doc-header|nis-stp-page|print-certificate-page|print-report-page/.test(resolvedBodyContent);
+  const hasOwnFooter = resolvedBodyContent.includes('hs-doc-footer');
 
   return `<!DOCTYPE html>
-<html lang="en" style="color-scheme: only light; background-color: #ffffff; color: #0f172a;">
+<html lang="${lang}" dir="${resolvedDir}" style="color-scheme: only light; background-color: #ffffff; color: ${HOUSE_PRINT_TOKENS.inkPrimary};">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -204,6 +258,17 @@ export function buildStandaloneHtml(options: {
       }
     }
 
+    html[dir="rtl"] body,
+    html[dir="rtl"] .print-container {
+      font-family: 'Noto Sans Arabic', 'Plus Jakarta Sans', sans-serif !important;
+    }
+
+    bdi[dir="ltr"] {
+      unicode-bidi: isolate;
+      direction: ltr;
+      display: inline-block;
+    }
+
     @media print {
       .no-print,
       button:not(.print-keep-btn),
@@ -222,8 +287,8 @@ export function buildStandaloneHtml(options: {
     }
   </style>
 </head>
-<body style="color-scheme: only light; background-color: #ffffff; color: #111827;">
-  ${showWatermark && !isCertificateDoc && !bodyContent.includes('hs-doc-watermark') ? buildHouseStyleWatermarkHtml() : ''}
+<body style="color-scheme: only light; background-color: #ffffff; color: ${HOUSE_PRINT_TOKENS.inkPrimary};">
+  ${showWatermark && !isCertificateDoc && !resolvedBodyContent.includes('hs-doc-watermark') ? buildHouseStyleWatermarkHtml() : ''}
   <div class="print-container hs-body" style="position:relative;z-index:1;">
     ${
       hasOwnHeader
@@ -233,9 +298,10 @@ export function buildStandaloneHtml(options: {
             title,
             subtitle,
             metaRight: [HOUSE_STYLE_TOKENS.department],
+            dir: resolvedDir,
           })
     }
-    ${bodyContent}
+    ${resolvedBodyContent}
     ${hasOwnFooter ? '' : buildHouseStyleFooterHtml()}
   </div>
 </body>
@@ -411,6 +477,8 @@ export function printHtmlDocument(options: PrintDocumentOptions): void {
     landscape: options.landscape,
     showWatermark: options.showWatermark ?? true,
     omitDefaultHeader: options.omitDefaultHeader,
+    lang: options.lang,
+    dir: options.dir,
   });
 
   if (!options.strictPrintOnly && shouldForceWhitePdfExport()) {
@@ -494,6 +562,8 @@ export function printDomElement(
     landscape: options.landscape,
     showWatermark: options.showWatermark ?? true,
     omitDefaultHeader: options.omitDefaultHeader,
+    lang: options.lang,
+    dir: options.dir,
   });
 
   if (!options.strictPrintOnly && shouldForceWhitePdfExport()) {

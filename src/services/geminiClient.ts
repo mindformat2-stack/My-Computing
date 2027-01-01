@@ -69,9 +69,16 @@ const TTS_CACHE_MAX_ENTRIES = 10;
 const ttsAudioCache = new Map<string, string>();
 
 let activeAudioEl: HTMLAudioElement | null = null;
+let activePlaySession = 0;
+const inflightTtsRequests = new Map<string, Promise<string>>();
 
 export function stopAiStudioAudio(): void {
+  activePlaySession += 1;
   if (activeAudioEl) {
+    activeAudioEl.onplay = null;
+    activeAudioEl.ontimeupdate = null;
+    activeAudioEl.onended = null;
+    activeAudioEl.onerror = null;
     activeAudioEl.pause();
     activeAudioEl.currentTime = 0;
     activeAudioEl = null;
@@ -79,6 +86,12 @@ export function stopAiStudioAudio(): void {
 }
 
 magicSoundFx.registerNarrationStopper(stopAiStudioAudio);
+
+export function updateAiStudioPlaybackRate(rate: number): void {
+  if (activeAudioEl && Number.isFinite(rate) && rate >= 0.6 && rate <= 1.6) {
+    activeAudioEl.playbackRate = rate;
+  }
+}
 
 async function postJson<T>(url: string, body: Record<string, unknown>): Promise<T> {
   const res = await fetch(url, {
@@ -161,11 +174,92 @@ export async function askAiStudyCoach(params: {
   });
 }
 
+export type StudioVoiceName = 'Kore' | 'Puck' | 'Zephyr' | 'Charon' | 'Fenrir';
+
+export const NATURAL_TEACHER_VOICE_STYLE =
+  'Warm, natural, expressive British primary school teacher speaking conversationally with gentle pauses and friendly human intonation for ages 7 to 11';
+
+export const NATURAL_ARABIC_TEACHER_VOICE_STYLE =
+  'Warm, clear, encouraging Arabic primary school teacher speaking naturally with gentle pauses for ages 7 to 11';
+
+function buildTtsCacheKey(params: {
+  text: string;
+  voice?: StudioVoiceName;
+  language?: string;
+}): string {
+  const lang = params.language?.trim() || 'en-GB';
+  return `${lang}::${params.voice ?? 'Kore'}::${params.text.trim()}`;
+}
+
+async function fetchStudioAudioDataUrl(params: {
+  text: string;
+  voice?: StudioVoiceName;
+  language?: string;
+  style?: string;
+}): Promise<string> {
+  const trimmed = params.text.trim();
+  if (!trimmed) throw new Error('Text is required for voice narration.');
+  const language = params.language?.trim() || 'en-GB';
+  const cacheKey = buildTtsCacheKey({ text: trimmed, voice: params.voice, language });
+
+  const cached = ttsAudioCache.get(cacheKey);
+  if (cached) {
+    ttsAudioCache.delete(cacheKey);
+    ttsAudioCache.set(cacheKey, cached);
+    return cached;
+  }
+
+  const inflight = inflightTtsRequests.get(cacheKey);
+  if (inflight) return inflight;
+
+  const requestPromise = postJson<{ audioBase64: string; mimeType: string }>('/api/ai/tts', {
+    text: trimmed.slice(0, 1400),
+    voice: params.voice ?? 'Kore',
+    language,
+    style:
+      params.style ??
+      (language.toLowerCase().startsWith('ar')
+        ? NATURAL_ARABIC_TEACHER_VOICE_STYLE
+        : NATURAL_TEACHER_VOICE_STYLE),
+  })
+    .then((result) => {
+      const dataUrl = `data:${result.mimeType || 'audio/wav'};base64,${result.audioBase64}`;
+      while (ttsAudioCache.size >= TTS_CACHE_MAX_ENTRIES) {
+        const oldestKey = ttsAudioCache.keys().next().value;
+        if (oldestKey === undefined) break;
+        ttsAudioCache.delete(oldestKey);
+      }
+      ttsAudioCache.set(cacheKey, dataUrl);
+      return dataUrl;
+    })
+    .finally(() => {
+      inflightTtsRequests.delete(cacheKey);
+    });
+
+  inflightTtsRequests.set(cacheKey, requestPromise);
+  return requestPromise;
+}
+
+export function prefetchAiStudioVoice(params: {
+  text: string;
+  voice?: StudioVoiceName;
+  language?: string;
+  style?: string;
+}): void {
+  if (magicSoundFx.isMuted() || !params.text.trim()) return;
+  void fetchStudioAudioDataUrl(params).catch(() => {
+    // Silent prefetch miss — live playback handles fallback gracefully
+  });
+}
+
 export async function playAiStudioVoice(params: {
   text: string;
-  voice?: 'Kore' | 'Puck' | 'Zephyr';
+  voice?: StudioVoiceName;
+  language?: string;
   style?: string;
+  playbackRate?: number;
   onStart?: () => void;
+  onProgress?: (fraction: number, currentTime: number, duration: number) => void;
   onEnd?: () => void;
 }): Promise<void> {
   stopAiStudioAudio();
@@ -173,50 +267,51 @@ export async function playAiStudioVoice(params: {
     params.onEnd?.();
     return;
   }
-  const cacheKey = `${params.voice ?? 'Kore'}::${params.text.trim()}`;
-  let dataUrl = ttsAudioCache.get(cacheKey);
+  const sessionId = activePlaySession;
+  const dataUrl = await fetchStudioAudioDataUrl({
+    text: params.text,
+    voice: params.voice,
+    language: params.language,
+    style: params.style,
+  });
 
-  if (dataUrl) {
-    // Refresh MRU position
-    ttsAudioCache.delete(cacheKey);
-    ttsAudioCache.set(cacheKey, dataUrl);
-  } else {
-    const result = await postJson<{ audioBase64: string; mimeType: string }>('/api/ai/tts', {
-      text: params.text,
-      voice: params.voice ?? 'Kore',
-      style: params.style,
-    });
-    if (magicSoundFx.isMuted()) {
-      params.onEnd?.();
-      return;
-    }
-    dataUrl = `data:${result.mimeType || 'audio/wav'};base64,${result.audioBase64}`;
-    while (ttsAudioCache.size >= TTS_CACHE_MAX_ENTRIES) {
-      const oldestKey = ttsAudioCache.keys().next().value;
-      if (oldestKey === undefined) break;
-      ttsAudioCache.delete(oldestKey);
-    }
-    ttsAudioCache.set(cacheKey, dataUrl);
+  if (sessionId !== activePlaySession || magicSoundFx.isMuted()) {
+    return;
   }
 
   return new Promise<void>((resolve, reject) => {
     const audio = new Audio(dataUrl);
-    audio.volume = magicSoundFx.getVolume();
+    audio.volume = Math.max(0, Math.min(1, magicSoundFx.getVolume()));
+    if (params.playbackRate && Number.isFinite(params.playbackRate)) {
+      audio.playbackRate = Math.max(0.6, Math.min(1.6, params.playbackRate));
+    }
     activeAudioEl = audio;
-    audio.onplay = () => params.onStart?.();
+    audio.onplay = () => {
+      if (sessionId === activePlaySession) params.onStart?.();
+    };
+    audio.ontimeupdate = () => {
+      if (sessionId !== activePlaySession) return;
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        params.onProgress?.(
+          Math.min(1, Math.max(0, audio.currentTime / audio.duration)),
+          audio.currentTime,
+          audio.duration
+        );
+      }
+    };
     audio.onended = () => {
       if (activeAudioEl === audio) activeAudioEl = null;
-      params.onEnd?.();
+      if (sessionId === activePlaySession) params.onEnd?.();
       resolve();
     };
     audio.onerror = () => {
       if (activeAudioEl === audio) activeAudioEl = null;
-      params.onEnd?.();
+      if (sessionId === activePlaySession) params.onEnd?.();
       reject(new Error('Could not play generated voice clip.'));
     };
     audio.play().catch((err) => {
       if (activeAudioEl === audio) activeAudioEl = null;
-      params.onEnd?.();
+      if (sessionId === activePlaySession) params.onEnd?.();
       reject(err);
     });
   });

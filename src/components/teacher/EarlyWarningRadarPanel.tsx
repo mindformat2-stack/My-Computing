@@ -76,7 +76,7 @@ export function EarlyWarningRadarPanel({
     <section className="studio-card p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-media-deep">
+          <p className="font-mono text-xs font-extrabold text-strand-media-deep">
             Proactive Intervention Radar · Live Diagnostics
           </p>
           <h3 className="font-display text-base font-extrabold text-ink-primary flex items-center gap-2">
@@ -166,7 +166,7 @@ export function EarlyWarningRadarPanel({
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider ${sev.badge}`}
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-extrabold ${sev.badge}`}
                     >
                       <SevIcon className="h-3 w-3" />
                       {sev.label}

@@ -596,7 +596,7 @@ export function InteractiveVisualAidsDeck({
       className={
         isFullscreen
           ? 'fixed inset-0 z-50 flex flex-col gap-2.5 bg-slate-950 text-slate-100 p-3 sm:p-4 overflow-hidden'
-          : 'liquid-glass-card rounded-2xl border border-slate-200/70 dark:border-slate-700/60 p-4 sm:p-5 space-y-4 shadow-sm'
+          : 'studio-card surface-elevated rounded-2xl p-5 space-y-4'
       }
     >
       {/* Top Header (Unit switcher strictly Teacher-Only — Pupils only use the teacher-pushed unit) */}
@@ -608,7 +608,7 @@ export function InteractiveVisualAidsDeck({
           <div className="min-w-0">
             <div
               className={`flex flex-wrap items-center gap-2 text-xs font-semibold ${
-                isFullscreen ? 'text-cyan-300' : 'text-ink-secondary'
+                isFullscreen ? 'text-blue-300' : 'text-ink-secondary'
               }`}
             >
               <span>{activeBoard.strandTag}</span>
@@ -632,8 +632,8 @@ export function InteractiveVisualAidsDeck({
             aria-pressed={isFullscreen}
             className={`studio-btn-sm min-h-[44px] rounded-xl border px-3.5 text-xs font-extrabold transition-colors shrink-0 whitespace-nowrap ${
               isFullscreen
-                ? 'border-cyan-400 bg-cyan-600 text-white hover:bg-cyan-700'
-                : 'border-cyan-500/50 bg-slate-900 text-cyan-200 hover:bg-slate-800 dark:border-cyan-400/50'
+                ? 'border-blue-400 bg-strand-systems text-white hover:bg-blue-700'
+                : 'border-blue-500/50 bg-slate-900 text-blue-200 hover:bg-slate-800 dark:border-blue-400/50'
             }`}
           >
             {isFullscreen ? (
@@ -796,7 +796,7 @@ export function InteractiveVisualAidsDeck({
             className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-colors whitespace-nowrap ${
               isSelectedDisconnected
                 ? 'border-emerald-700 bg-emerald-600 text-white'
-                : 'border-rose-300 dark:border-rose-800 bg-surface text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+                : 'border-red-300 dark:border-red-800 bg-surface text-strand-media-deep dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40'
             }`}
           >
             <Power className="h-3.5 w-3.5 shrink-0" />
@@ -810,7 +810,7 @@ export function InteractiveVisualAidsDeck({
           aria-pressed={Boolean(brokenLinkMission?.active)}
           className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-colors whitespace-nowrap ${
             brokenLinkMission?.active
-              ? 'border-rose-600 bg-rose-600 text-white shadow-xs'
+              ? 'border-red-600 bg-strand-media text-white shadow-xs'
               : 'border-amber-400 bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 hover:bg-amber-100'
           }`}
         >
@@ -858,7 +858,7 @@ export function InteractiveVisualAidsDeck({
             <button
               type="button"
               onClick={handleDisconnectAll}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-surface px-3 py-2 text-xs font-bold text-ink-primary hover:border-rose-400 transition-colors whitespace-nowrap"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-surface px-3 py-2 text-xs font-bold text-ink-primary hover:border-red-400 transition-colors whitespace-nowrap"
             >
               <Unlink2 className="h-3.5 w-3.5 shrink-0" />
               <span>Unplug All Wires</span>
@@ -894,7 +894,7 @@ export function InteractiveVisualAidsDeck({
           className={`flex flex-wrap items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-bold ${
             brokenLinkMission.solved
               ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/45 text-emerald-950 dark:text-emerald-100'
-              : 'border-rose-400 bg-rose-50 dark:bg-rose-950/45 text-rose-950 dark:text-rose-100'
+              : 'border-red-400 bg-strand-media-tint dark:bg-red-950/45 text-strand-media-deep dark:text-red-100'
           }`}
         >
           <div className="min-w-0 flex-1 space-y-0.5">
@@ -906,7 +906,7 @@ export function InteractiveVisualAidsDeck({
                 </>
               ) : (
                 <>
-                  <Wrench className="h-4 w-4 shrink-0 text-rose-700 dark:text-rose-300" />
+                  <Wrench className="h-4 w-4 shrink-0 text-strand-media-deep dark:text-red-300" />
                   <span>Debug Mission ({brokenLinkMission.faultLabel})</span>
                 </>
               )}
@@ -1005,7 +1005,7 @@ export function InteractiveVisualAidsDeck({
                 ? 'border-emerald-500/50 bg-emerald-950/80 text-emerald-100'
                 : simulation.status === 'misrouted'
                   ? 'border-amber-500/50 bg-amber-950/80 text-amber-100'
-                  : 'border-rose-500/50 bg-rose-950/80 text-rose-100'
+                  : 'border-red-500/50 bg-red-950/80 text-red-100'
             }`}
           >
             <span className="min-w-0 flex-1 truncate">
@@ -1073,10 +1073,10 @@ export function InteractiveVisualAidsDeck({
                           ? placedItem.accentColor
                           : undefined,
                 }}
-                className={`rounded-xl border bg-white/75 dark:bg-slate-900/65 px-3 py-2.5 text-left transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems min-h-[64px] ${
+                className={`rounded-2xl border bg-slate-50/85 dark:bg-slate-800/55 px-3.5 py-3 text-left transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems min-h-[64px] ${
                   isSelected || isSimSpotlight
-                    ? 'shadow-sm ring-2 ring-strand-systems/25'
-                    : 'border-slate-200 dark:border-slate-700 hover:border-strand-systems'
+                    ? 'shadow-xs ring-2 ring-strand-systems/25'
+                    : 'border-slate-200/75 dark:border-white/10 hover:border-strand-systems'
                 } ${isDimmed ? 'opacity-40 grayscale' : ''} ${
                   isDisconnected ? 'opacity-80' : ''
                 }`}
@@ -1100,7 +1100,7 @@ export function InteractiveVisualAidsDeck({
                 <p
                   className={`mt-0.5 flex items-center gap-1 text-xs font-bold truncate ${
                     isDisconnected
-                      ? 'text-rose-700 dark:text-rose-300'
+                      ? 'text-strand-media-deep dark:text-red-300'
                       : isMisplaced
                         ? 'text-amber-800 dark:text-amber-300'
                         : stepInfo?.outcome === 'unreachable'
@@ -1135,7 +1135,7 @@ export function InteractiveVisualAidsDeck({
             ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30'
             : simulation.status === 'misrouted'
               ? 'border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/30'
-              : 'border-rose-300 bg-rose-50/80 dark:border-rose-800 dark:bg-rose-950/30'
+              : 'border-red-300 bg-red-50/80 dark:border-red-800 dark:bg-red-950/30'
         }`}
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -1148,7 +1148,7 @@ export function InteractiveVisualAidsDeck({
                   className={`h-4 w-4 shrink-0 ${
                     simulation.status === 'misrouted'
                       ? 'text-amber-800 dark:text-amber-300'
-                      : 'text-rose-700 dark:text-rose-300'
+                      : 'text-strand-media-deep dark:text-red-300'
                   }`}
                 />
               )}
@@ -1197,7 +1197,7 @@ export function InteractiveVisualAidsDeck({
                         ? 'text-emerald-700 dark:text-emerald-300'
                         : step.outcome === 'misplaced'
                           ? 'text-amber-800 dark:text-amber-300'
-                          : 'text-rose-700 dark:text-rose-300'
+                          : 'text-strand-media-deep dark:text-red-300'
                     }`}
                   >
                     {step.outcome === 'pass'
@@ -1246,19 +1246,19 @@ export function InteractiveVisualAidsDeck({
                 title={`Click to unplug wire: ${conn.label}`}
                 className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors whitespace-nowrap ${
                   active
-                    ? 'border-strand-systems/40 bg-surface text-ink-primary hover:border-rose-400'
+                    ? 'border-strand-systems/40 bg-surface text-ink-primary hover:border-red-400'
                     : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-500 line-through'
                 }`}
               >
                 {active ? (
                   <Link2 className="h-3.5 w-3.5 text-strand-systems shrink-0" />
                 ) : (
-                  <Unlink2 className="h-3.5 w-3.5 text-rose-500 shrink-0" />
+                  <Unlink2 className="h-3.5 w-3.5 text-red-500 shrink-0" />
                 )}
                 <span>
                   #{fromSlot.badge} ↔ #{toSlot.badge} · {conn.label}
                 </span>
-                <X className="h-3 w-3 text-rose-500 shrink-0" aria-hidden="true" />
+                <X className="h-3 w-3 text-red-500 shrink-0" aria-hidden="true" />
               </button>
             );
           })
@@ -1269,8 +1269,8 @@ export function InteractiveVisualAidsDeck({
       {selectedSlot && selectedPlacedItem && (
         <div
           ref={detailPanelRef}
-          style={{ borderLeftColor: selectedPlacedItem.accentColor }}
-          className="scroll-mt-20 rounded-2xl border border-slate-200/70 dark:border-slate-700/60 border-l-4 bg-white/70 dark:bg-slate-900/65 p-4 space-y-3"
+          style={{ boxShadow: `inset 0 2px 0 ${selectedPlacedItem.accentColor}` }}
+          className="scroll-mt-20 rounded-2xl border border-slate-200/75 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/55 p-4 space-y-3"
         >
           {/* Object Name, Real-World Role, Swap Diagnosis & Cable Controls */}
           <div className="space-y-3 min-w-0">
@@ -1288,7 +1288,7 @@ export function InteractiveVisualAidsDeck({
                   <span
                     className={
                       isSelectedDisconnected
-                        ? 'text-rose-700 dark:text-rose-300'
+                        ? 'text-strand-media-deep dark:text-red-300'
                         : isSelectedMisplaced
                           ? 'text-amber-800 dark:text-amber-300'
                           : isSelectedConnected
@@ -1358,7 +1358,7 @@ export function InteractiveVisualAidsDeck({
                 <div
                   className={`rounded-xl border px-3 py-2.5 text-xs leading-relaxed ${
                     isSelectedDisconnected || isSelectedIsolated
-                      ? 'border-rose-400 bg-rose-50 dark:bg-rose-950/50 text-rose-950 dark:text-rose-100 font-semibold'
+                      ? 'border-red-400 bg-strand-media-tint dark:bg-red-950/50 text-strand-media-deep dark:text-red-100 font-semibold'
                       : 'border-amber-300/80 bg-amber-50/70 dark:bg-amber-950/35 text-amber-950 dark:text-amber-100'
                   }`}
                 >
@@ -1386,12 +1386,12 @@ export function InteractiveVisualAidsDeck({
                         `Unplugged wire between ${selectedPlacedItem.name} and ${otherPlaced.name}.`
                       );
                     }}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-surface px-3 py-1.5 text-xs font-bold text-ink-primary hover:border-rose-400 whitespace-nowrap"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-surface px-3 py-1.5 text-xs font-bold text-ink-primary hover:border-red-400 whitespace-nowrap"
                     title={`Unplug wire to ${otherPlaced.name}`}
                   >
                     <Link2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                     <span>{otherPlaced.name}</span>
-                    <X className="h-3.5 w-3.5 text-rose-500 shrink-0" />
+                    <X className="h-3.5 w-3.5 text-red-500 shrink-0" />
                   </button>
                 );
               })}

@@ -178,7 +178,7 @@ export function MediumTermPlanSection({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <p
-              className="text-xs font-bold uppercase tracking-wider"
+              className="text-xs font-bold"
               style={{ color: mtp.strandStyle.deepHex }}
             >
               Medium Term Plan (MTP) · {selectedYear} · {selectedTerm} · {mtp.strandStyle.canonical}
@@ -296,7 +296,7 @@ export function MediumTermPlanSection({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className="text-xs font-extrabold uppercase tracking-wider"
+                    className="text-xs font-extrabold"
                     style={{ color: unitMtp.strandStyle.deepHex }}
                   >
                     {unitMtp.strandStyle.shortLabel}
@@ -350,7 +350,7 @@ export function MediumTermPlanSection({
           style={{ backgroundColor: mtp.strandStyle.tintHex }}
         >
           <div
-            className="text-xs font-extrabold uppercase tracking-wider"
+            className="text-xs font-extrabold"
             style={{ color: mtp.strandStyle.deepHex }}
           >
             Unit Overview &amp; Big Picture
@@ -394,7 +394,7 @@ export function MediumTermPlanSection({
               Spiral Progression (Prior Learning &amp; Next Steps)
             </h3>
             <div className="space-y-1">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-bold text-slate-500">
                 Prior Learning
               </span>
               {isEditing ? (
@@ -409,7 +409,7 @@ export function MediumTermPlanSection({
               )}
             </div>
             <div className="space-y-1 border-t border-slate-100 pt-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-bold text-slate-500">
                 Next Steps
               </span>
               {isEditing ? (
@@ -663,11 +663,11 @@ export function MediumTermPlanSection({
                     )}
                     <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
                       {item.planLevel && (
-                        <span className="rounded bg-strand-systems-tint px-1.5 py-0.5 text-strand-systems-deep uppercase">
+                        <span className="rounded bg-strand-systems-tint px-1.5 py-0.5 text-strand-systems-deep">
                           {item.planLevel}
                         </span>
                       )}
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700 uppercase">
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">
                         {item.scope}
                       </span>
                       {item.uploadedFileName && (

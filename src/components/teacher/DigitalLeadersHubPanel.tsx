@@ -316,7 +316,7 @@ export function PupilDigitalLeaderBanner({ student }: { student: Student }) {
             <Shield className="h-4 w-4" />
           </span>
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-blue-700">
+            <p className="text-xs font-extrabold text-blue-700">
               Official Computing Ambassador
             </p>
             <h3 className="font-display text-sm font-extrabold text-slate-900">

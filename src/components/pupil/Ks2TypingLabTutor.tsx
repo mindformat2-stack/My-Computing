@@ -119,7 +119,7 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3.5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-strand-systems">
+          <div className="flex items-center gap-2 font-mono text-xs font-bold text-strand-systems">
             <Keyboard className="h-4 w-4" />
             <span>KS2 Touch-Typing &amp; Keyboarding Lab</span>
           </div>
@@ -289,7 +289,7 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
                   return (
                     <div
                       key={key}
-                      className={`flex h-8 w-8 sm:w-9 items-center justify-center rounded-lg border font-mono text-xs font-bold uppercase transition-all ${
+                      className={`flex h-8 w-8 sm:w-9 items-center justify-center rounded-lg border font-mono text-xs font-bold transition-all ${
                         isNext
                           ? 'border-strand-systems-deep bg-strand-systems text-white scale-105 shadow-xs'
                           : isHome
@@ -305,7 +305,7 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
             ))}
             <div className="flex justify-center pt-0.5">
               <div
-                className={`flex h-8 w-52 items-center justify-center rounded-lg border font-mono text-xs font-bold uppercase ${
+                className={`flex h-8 w-52 items-center justify-center rounded-lg border font-mono text-xs font-bold ${
                   nextExpectedChar === ' '
                     ? 'border-strand-systems-deep bg-strand-systems text-white'
                     : 'border-slate-200 bg-white text-slate-500'
@@ -321,7 +321,7 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
         <div className="lg:col-span-4 space-y-3">
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-              <div className="font-mono text-xs font-bold uppercase text-slate-500">
+              <div className="font-mono text-xs font-bold text-slate-500">
                 Live Speed
               </div>
               <div className="mt-1 font-mono text-2xl font-extrabold text-strand-systems tabular-nums">
@@ -329,7 +329,7 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
               </div>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-              <div className="font-mono text-xs font-bold uppercase text-slate-500">
+              <div className="font-mono text-xs font-bold text-slate-500">
                 Accuracy
               </div>
               <div

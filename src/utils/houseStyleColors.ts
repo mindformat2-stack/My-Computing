@@ -45,11 +45,11 @@ export const HOUSE_COLORS: Record<HouseColorKey, HouseColorSpec> = {
     tintHex: HOUSE_STRANDS.systems.tintHex, // #EEF3FF
     houseCardClass: 'house-card-cobalt',
     lessonFrameClass: 'lesson-frame-cobalt',
-    solidBgClass: 'bg-[#2554D4] text-white',
-    softBgClass: 'bg-[#EEF3FF]',
-    borderClass: 'border-[#2554D4]',
-    textClass: 'text-[#2554D4]',
-    deepTextClass: 'text-[#1E3A8A]',
+    solidBgClass: 'bg-strand-systems text-white',
+    softBgClass: 'bg-strand-systems-tint',
+    borderClass: 'border-strand-systems',
+    textClass: 'text-strand-systems',
+    deepTextClass: 'text-strand-systems-deep',
   },
   vermilion: {
     key: 'vermilion',
@@ -62,11 +62,11 @@ export const HOUSE_COLORS: Record<HouseColorKey, HouseColorSpec> = {
     tintHex: HOUSE_STRANDS.media.tintHex, // #FFF1EE
     houseCardClass: 'house-card-vermilion',
     lessonFrameClass: 'lesson-frame-vermilion',
-    solidBgClass: 'bg-[#E04E32] text-white',
-    softBgClass: 'bg-[#FFF1EE]',
-    borderClass: 'border-[#E04E32]',
-    textClass: 'text-[#E04E32]',
-    deepTextClass: 'text-[#B2361F]',
+    solidBgClass: 'bg-strand-media text-white',
+    softBgClass: 'bg-strand-media-tint',
+    borderClass: 'border-strand-media',
+    textClass: 'text-strand-media',
+    deepTextClass: 'text-strand-media-deep',
   },
   emerald: {
     key: 'emerald',
@@ -79,11 +79,11 @@ export const HOUSE_COLORS: Record<HouseColorKey, HouseColorSpec> = {
     tintHex: HOUSE_STRANDS.programming.tintHex, // #ECFBF6
     houseCardClass: 'house-card-emerald',
     lessonFrameClass: 'lesson-frame-emerald',
-    solidBgClass: 'bg-[#0F8B6D] text-white',
-    softBgClass: 'bg-[#ECFBF6]',
-    borderClass: 'border-[#0F8B6D]',
-    textClass: 'text-[#0F8B6D]',
-    deepTextClass: 'text-[#0B6650]',
+    solidBgClass: 'bg-strand-programming text-white',
+    softBgClass: 'bg-strand-programming-tint',
+    borderClass: 'border-strand-programming',
+    textClass: 'text-strand-programming',
+    deepTextClass: 'text-strand-programming-deep',
   },
   marigold: {
     key: 'marigold',
@@ -96,11 +96,11 @@ export const HOUSE_COLORS: Record<HouseColorKey, HouseColorSpec> = {
     tintHex: HOUSE_STRANDS.data.tintHex, // #FFFBEB
     houseCardClass: 'house-card-marigold',
     lessonFrameClass: 'lesson-frame-marigold',
-    solidBgClass: 'bg-[#F59E0B] text-[#0F172A]',
-    softBgClass: 'bg-[#FFFBEB]',
-    borderClass: 'border-[#F59E0B]',
-    textClass: 'text-[#92400E]',
-    deepTextClass: 'text-[#92400E]',
+    solidBgClass: 'bg-strand-data text-house-navy',
+    softBgClass: 'bg-strand-data-tint',
+    borderClass: 'border-strand-data',
+    textClass: 'text-strand-data-deep',
+    deepTextClass: 'text-strand-data-deep',
   },
 } as const;
 
@@ -113,7 +113,7 @@ export const HOUSE_COLOR_ORDER: readonly HouseColorKey[] = [
 
 export const RAG_HOUSE_HEX = {
   green: HOUSE_COLORS.emerald.hex, // #0F8B6D — Secure / Mastery
-  amber: HOUSE_COLORS.marigold.hex, // #D98A16 — Developing / Getting There
+  amber: HOUSE_COLORS.marigold.hex, // #F59E0B — Developing / Getting There
   red: HOUSE_COLORS.vermilion.hex, // #E04E32 — Needs Help / Urgent Support
 } as const;
 

@@ -422,7 +422,7 @@ export function StudentOperationsPanel({
                     value={newClass}
                     onChange={(e) => setNewClass(e.target.value.toUpperCase())}
                     placeholder="Class (e.g. 4B) *"
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold uppercase text-slate-900"
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900"
                   />
                   <PrismSelect
                     value={newHouse}
@@ -440,7 +440,7 @@ export function StudentOperationsPanel({
                     value={newCustomCode}
                     onChange={(e) => setNewCustomCode(e.target.value.toUpperCase())}
                     placeholder="Optional code"
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs font-bold uppercase text-slate-900"
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs font-bold text-slate-900"
                   />
                 </div>
                 <div className="flex justify-end gap-2">
@@ -482,7 +482,7 @@ export function StudentOperationsPanel({
                     value={bulkTargetClass}
                     onChange={(e) => setBulkTargetClass(e.target.value.toUpperCase())}
                     placeholder="Target class (e.g. 5C)"
-                    className="w-36 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold uppercase"
+                    className="w-36 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold"
                   />
                   <button
                     type="button"
@@ -538,7 +538,7 @@ export function StudentOperationsPanel({
                     value={singleTargetClass}
                     onChange={(e) => setSingleTargetClass(e.target.value.toUpperCase())}
                     placeholder="New class (e.g. 4D)"
-                    className="w-32 rounded-lg border border-blue-300 bg-white px-2.5 py-1.5 text-xs font-bold uppercase"
+                    className="w-32 rounded-lg border border-blue-300 bg-white px-2.5 py-1.5 text-xs font-bold"
                   />
                   <button
                     type="button"
@@ -706,7 +706,7 @@ export function StudentOperationsPanel({
 
             <div className="hidden sm:block overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full min-w-[640px] text-left text-xs">
-                <thead className="bg-slate-50 text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                <thead className="bg-slate-50 text-xs font-extrabold text-slate-600">
                   <tr>
                     <th className="w-10 px-3 py-2.5">
                       <input
@@ -861,7 +861,7 @@ export function StudentOperationsPanel({
 
             <div className="overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full min-w-[580px] text-left text-xs">
-                <thead className="bg-slate-50 text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                <thead className="bg-slate-50 text-xs font-extrabold text-slate-600">
                   <tr>
                     <th className="w-10 px-3 py-2.5">Run</th>
                     <th className="px-3 py-2.5">Current Class</th>
@@ -934,7 +934,7 @@ export function StudentOperationsPanel({
                               },
                             }))
                           }
-                          className="w-40 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold uppercase disabled:bg-slate-100 disabled:text-slate-500"
+                          className="w-40 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold disabled:bg-slate-100 disabled:text-slate-500"
                         />
                       </td>
                     </tr>
@@ -1067,7 +1067,7 @@ export function StudentOperationsPanel({
 
                 <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200">
                   <table className="w-full text-left text-xs">
-                    <thead className="sticky top-0 bg-slate-50 text-xs font-extrabold uppercase text-slate-600">
+                    <thead className="sticky top-0 bg-slate-50 text-xs font-extrabold text-slate-600">
                       <tr>
                         <th className="px-3 py-2">Action</th>
                         <th className="px-3 py-2">Student</th>
@@ -1078,7 +1078,7 @@ export function StudentOperationsPanel({
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {csvParsed.rows.slice(0, 50).map((row) => (
                         <tr key={`${row.lineNumber}-${row.firstName}`}>
-                          <td className="px-3 py-1.5 font-mono text-xs font-extrabold uppercase">
+                          <td className="px-3 py-1.5 font-mono text-xs font-extrabold">
                             <span
                               className={
                                 row.action === 'add'

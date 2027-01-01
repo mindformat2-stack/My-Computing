@@ -560,7 +560,7 @@ export function UnifiedStudentsHubTab({
             {/* Desktop Table */}
             <div className="hidden sm:block overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full min-w-[520px] text-left text-xs">
-                <thead className="bg-slate-50 text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                <thead className="bg-slate-50 text-xs font-extrabold text-slate-600">
                   <tr>
                     <th className="px-3 py-2.5">Student</th>
                     <th className="px-3 py-2.5">Class</th>

@@ -229,7 +229,7 @@ export const YEAR6_LESSONS: Lesson[] = [
     plenaryQuestion: 'When should you use `set Score to` and when should you use `change Score by`?',
     starterFocus: 'Create `Score`, wire `set Score to 0` on Green Flag, and `change Score by 1` on click.',
     stretchPrompt: 'Add a `Timer` variable that starts at `30`, waits 1 second, and runs `change Timer by -1` inside `repeat (30)`!',
-    parentNote: 'Ask your child to explain the crucial difference between `set` and `change` blocks in Scratch!',
+    parentNote: 'Ask your child to explain the important difference between `set` and `change` blocks in Scratch!',
   }),
   buildBeginnerLesson({
     id: 'y6-u3-l3',
@@ -375,7 +375,7 @@ export const YEAR6_LESSONS: Lesson[] = [
       explanation: 'Checking arrow keys inside `forever` (or tracking `mouse x`) eliminates the stuttery keyboard delay!',
     },
     quickTip: 'Pro Smooth-Control Secret: `forever → set x to (mouse x)` lets your catcher bowl glide silky-smooth with the mouse!',
-    bigIdea: 'Time to architect your flagship Year 6 Scratch Arcade Game! Today you draw your Stage blueprint, specify every variable’s Name, Initial Value, and Change Rule, and map your Win/Lose conditions.',
+    bigIdea: 'Time to plan your Year 6 Scratch Arcade Game! Today you draw your Stage plan, write down each variable’s Name, Starting Value, and Change Rule, and map out your Win and Lose rules.',
     stepByStep: [
       'Choose your catching-game theme (e.g., Space Debris Collector, Desert Dates Catcher, or Football Keeper).',
       'Sketch your Stage with 1 Player Catcher, 2 Good Collectables (+1 and +3), and 1 Hazard (-1 Life or -2 Score).',
@@ -541,7 +541,7 @@ export const YEAR6_LESSONS: Lesson[] = [
           'Give every player 100 free points at the start',
         ],
         correctIndex: 2,
-        hint: 'Good game tuning aims for a fair challenge—neither impossible nor effortless.',
+        hint: 'Good game balance gives players a fair challenge — neither impossible nor too easy.',
         explanation: 'Adjusting numeric parameters like falling speed based on playtest data balances fun and challenge.',
       },
     ],
@@ -629,7 +629,7 @@ export const YEAR6_LESSONS: Lesson[] = [
       explanation: 'Pure numbers let maths work cleanly while Currency or Number Formatting displays symbols and decimals visually!',
     },
     quickTip: 'Column Letter FIRST, Row Number SECOND (`B4`, never `4B`)—just like Battleship coordinates!',
-    bigIdea: 'Spreadsheets (Google Sheets & Microsoft Excel) are the mathematical powerhouse used by schools, scientists, and businesses worldwide! Every box has a Battleship-style address (`B4`) and loves clean, pure numbers.',
+    bigIdea: 'Spreadsheets like Google Sheets and Microsoft Excel are everyday maths tools used by schools, scientists, and businesses around the world! Every box has a Battleship-style address (`B4`) and works best with clean numbers.',
     stepByStep: [
       'Open Google Sheets (or Excel) and click cells `A1`, `C3`, and `B5`—watch the Name Box confirm each cell reference.',
       'Type clear Column Headers across Row 1: `Item`, `Unit Price`, `Quantity`.',
@@ -639,7 +639,7 @@ export const YEAR6_LESSONS: Lesson[] = [
     workedExample: {
       title: 'Battleship Cell Grid',
       walkthrough: 'Cell `A2` = "Notebooks" (Text). Cell `B2` = `12` (Pure Number). Cell `C2` = `4` (Pure Number). Clean structure ready for formulas!',
-      takeaway: 'Clean columns and pure numbers unlock automated spreadsheet maths.',
+      takeaway: 'Clean columns and pure numbers let the spreadsheet do the maths automatically.',
     },
     tryAtHome: {
       title: 'Mini Shopping Table',
@@ -689,7 +689,7 @@ export const YEAR6_LESSONS: Lesson[] = [
         id: 'y6u4l2-q2',
         prompt: 'Why should headings in Row 1 be bold with a subtle fill colour while data rows stay clean white?',
         options: [
-          'It visually separates labels from numbers so readers scan tables effortlessly',
+          'It visually separates labels from numbers so readers can scan tables easily',
           'Bold text makes numbers bigger mathematically',
           'Spreadsheets refuse to save without rainbow colours',
           'White cells cannot hold formulas',
@@ -733,7 +733,7 @@ export const YEAR6_LESSONS: Lesson[] = [
     workedExample: {
       title: 'Before & After Table Polish',
       walkthrough: 'Before: cramped unformatted numbers (`12`, `8.5`). After: bold navy header bar, aligned decimals (`12.00`, `8.50`), crisp borders.',
-      takeaway: 'Good formatting makes errors easy to spot and numbers effortless to trust.',
+      takeaway: 'Good formatting makes mistakes easy to spot and numbers easy to read and trust.',
     },
     tryAtHome: {
       title: 'Executive Table Makeover',
@@ -837,7 +837,7 @@ export const YEAR6_LESSONS: Lesson[] = [
     plenaryQuestion: 'Why is `=B2*C2` much smarter than typing `=35*4` in a spreadsheet?',
     starterFocus: 'Write one clean `=B2*C2` formula by typing `=` and clicking the two cells.',
     stretchPrompt: 'Calculate a 10% discount column using `=D2*0.9` and test how it recalculates live!',
-    parentNote: 'Ask your child to demonstrate the magic of dynamic recalculation in Google Sheets using `=B2*C2`!',
+    parentNote: 'Ask your child to show you how automatic recalculation works in Google Sheets using `=B2*C2`!',
   }),
   buildBeginnerLesson({
     id: 'y6-u4-l4',
@@ -877,7 +877,7 @@ export const YEAR6_LESSONS: Lesson[] = [
       explanation: 'Spreadsheets intelligently shift row numbers as you drag down—saving hours of repetitive typing!',
     },
     quickTip: 'Hover over the tiny blue square dot at the bottom-right of your formula cell until your cursor turns into a thin `+` crosshair, then drag straight down!',
-    bigIdea: 'Imagine writing 100 formulas one by one—no thanks! Today you unlock two huge spreadsheet shortcuts: the **Fill Handle** (copies a formula down 100 rows in 1 second) and **`=SUM( )`** (adds an entire range cleanly).',
+    bigIdea: 'Imagine typing 100 formulas one by one — no thanks! Today you learn two big spreadsheet shortcuts: the **Fill Handle** (copies a formula down 100 rows in a second) and **`=SUM( )`** (adds an entire range neatly).',
     stepByStep: [
       'Click your working formula cell `D2` (`=B2*C2`).',
       'Grab the tiny square Fill Handle dot at its bottom-right corner and drag down to the last item row.',
@@ -1403,7 +1403,7 @@ export const YEAR6_LESSONS: Lesson[] = [
       correctIndex: 0,
       explanation: 'Every great 3D print starts from a sturdy, flat foundation on `Z = 0mm`!',
     },
-    quickTip: 'Architect’s Secret: Sketch TWO views on paper—**Top View** (bird’s eye) and **Front View**—with millimetre dimensions labelled!',
+    quickTip: 'Architect’s Secret: Sketch TWO views on paper—**Top View** (overhead plan) and **Front View**—with millimetre dimensions labelled!',
     bigIdea: 'Real architects plan iconic towers with Top and Front elevation drawings before touching 3D CAD! Today you plan your final Year 6 3D Model with dimensions, Solid/Hole lists, and stability checks.',
     stepByStep: [
       'Choose your Year 6 3D Finale: Eco-House, Mini Stadium/Tower, or Personalised Desk Stand.',
@@ -1716,7 +1716,7 @@ export const YEAR6_LESSONS: Lesson[] = [
         ],
         correctIndex: 0,
         hint: 'Think of tilting a phone steering wheel in a racing game!',
-        explanation: 'Motion events turn a tiny circuit board into an intuitive tilt controller.',
+        explanation: 'Motion events turn a tiny circuit board into a natural tilt controller.',
       },
       {
         id: 'y6u6l3-q3',
@@ -1743,7 +1743,7 @@ export const YEAR6_LESSONS: Lesson[] = [
       explanation: 'Threshold filtering separates real footsteps from tiny accidental wrist twitches!',
     },
     quickTip: 'In MakeCode Simulator, simply hover your mouse gently across the left and right sides of the virtual micro:bit to tilt it!',
-    bigIdea: 'How does a smartwatch count your steps or a tablet rotate when you turn it sideways? Inside is a microscopic **Accelerometer** sensing movement and tilt! Today you harness the micro:bit’s accelerometer to react to motion.',
+    bigIdea: 'How does a smartwatch count your steps or a tablet rotate when you turn it sideways? Inside is a tiny **Accelerometer** that senses movement and tilt! Today you use the micro:bit’s accelerometer to react to motion.',
     stepByStep: [
       'Open MakeCode and drag 3 `on [shake]` blocks from Input—change them to `tilt left`, `tilt right`, and `screen up`.',
       'Show a West arrow on `tilt left`, an East arrow on `tilt right`, and a flat line on `screen up`.',
@@ -1968,7 +1968,7 @@ export const YEAR6_LESSONS: Lesson[] = [
     visualPreview: {
       kind: 'scratch',
       title: 'Complete micro:bit Step Counter',
-      caption: 'Sequence, Events, Variables, and Selection working in seamless harmony!',
+      caption: 'Sequence, Events, Variables, and Selection all working together smoothly!',
       blocks: [
         { label: 'on start → set [steps v] to (0)', category: 'event' },
         { label: 'on [shake]', category: 'event' },

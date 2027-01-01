@@ -95,6 +95,12 @@ export default defineConfig(() => {
               if (/[\\/]node_modules[\\/](?:motion|framer-motion)[\\/]/.test(id)) return 'vendor-motion';
               if (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id)) return 'vendor-icons';
             }
+            if (
+              id.includes('/src/components/shared/FlagshipRealWorldSimulations') ||
+              id.includes('/src/components/shared/AnimatedConceptWalkthrough')
+            ) {
+              return 'ks2-simulators';
+            }
             if (id.includes('/src/data/curriculumY3')) return 'data-curriculum-y3';
             if (id.includes('/src/data/curriculumY4')) return 'data-curriculum-y4';
             if (id.includes('/src/data/curriculumY5')) return 'data-curriculum-y5';

@@ -672,7 +672,7 @@ export function LoginScreen({
         <button
           type="submit"
           disabled={verifyingPupil}
-          className="studio-btn-primary sm:col-span-8 w-full min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 py-3 text-base disabled:opacity-60"
+          className="studio-btn-primary sm:col-span-8 w-full min-h-[48px] border-b-2 active:border-b active:translate-y-[1px] transition-all duration-150 py-3 text-base disabled:opacity-60"
         >
           {verifyingPupil ? 'Opening…' : 'Open My Lesson'}
           <ArrowRight className="h-4 w-4" />
@@ -681,7 +681,7 @@ export function LoginScreen({
           type="button"
           onClick={() => setShowQrScanner(true)}
           aria-label="Scan my Computing QR login card with camera"
-          className="studio-btn-secondary sm:col-span-4 w-full min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 justify-center px-3 py-3 text-xs font-extrabold whitespace-nowrap"
+          className="studio-btn-secondary sm:col-span-4 w-full min-h-[48px] border-b-2 active:border-b active:translate-y-[1px] transition-all duration-150 justify-center px-3 py-3 text-xs font-extrabold whitespace-nowrap"
         >
           <QrCode className="h-4 w-4 text-strand-systems shrink-0" />
           <span>Scan QR Card</span>
@@ -750,7 +750,7 @@ export function LoginScreen({
             className="w-full space-y-5 sm:space-y-6"
           >
             {/* Clean Modern Hero Identity */}
-            <div className="flex flex-col items-center text-center space-y-2">
+            <div className="flex flex-col items-center text-center space-y-2.5">
               <a
                 href="#/"
                 onClick={(e) => {
@@ -763,19 +763,19 @@ export function LoginScreen({
                 <LogicPrismLogo
                   variant="emblem"
                   size="lg"
-                  className="h-14 w-14 sm:h-16 sm:w-16 drop-shadow-[0_10px_22px_rgba(37,84,212,0.18)]"
+                  className="h-14 w-14 sm:h-16 sm:w-16"
                 />
               </a>
-              <h1 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-ink-primary leading-tight">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink-primary leading-tight">
                 {SCHOOL_INFO.platformName}
               </h1>
-              <p className="text-xs sm:text-sm font-medium text-ink-secondary">
+              <p className="text-sm font-medium text-ink-secondary">
                 {SCHOOL_INFO.schoolName} · KS2 Computing Studio
               </p>
             </div>
 
-            {/* Single Focused Daylight Liquid Glass Auth Card */}
-            <div className="modern-bento-tile overflow-hidden p-5 sm:p-6 space-y-5">
+            {/* Single Focused Daylight Auth Card */}
+            <div className="studio-card overflow-hidden p-5 sm:p-7 space-y-5">
               <PrismSegmentedTabs
                 items={[
                   { id: 'student', label: 'Student', icon: KeyRound },
@@ -891,7 +891,7 @@ export function LoginScreen({
                   <button
                     type="submit"
                     disabled={verifyingFamily}
-                    className="inline-flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl border-b-4 border-b-emerald-950 active:border-b-0 active:translate-y-[3px] bg-emerald-800 px-4 py-3 text-sm font-extrabold text-white shadow-xs transition-all duration-150 hover:bg-emerald-900 dark:bg-emerald-400 dark:border-b-emerald-700 dark:text-slate-950 dark:hover:bg-emerald-300 disabled:opacity-60"
+                    className="inline-flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl border border-b-2 border-b-emerald-950 active:border-b active:translate-y-[1px] bg-emerald-800 px-4 py-3 text-sm font-extrabold text-white shadow-xs transition-all duration-150 hover:bg-emerald-900 dark:bg-emerald-400 dark:border-b-emerald-700 dark:text-slate-950 dark:hover:bg-emerald-300 disabled:opacity-60"
                   >
                     {loginLang === 'ar'
                       ? verifyingFamily
@@ -1278,8 +1278,8 @@ export function LoginScreen({
                 <div className="font-display text-3xl sm:text-4xl font-black tracking-tight text-ink-primary leading-none">
                   {SCHOOL_INFO.platformName}
                 </div>
-                <p className="font-mono text-xs font-extrabold uppercase tracking-[0.2em] text-strand-systems">
-                  THINK · CODE · CREATE
+                <p className="text-xs font-semibold text-strand-systems">
+                  Think · Code · Create
                 </p>
                 <p className="font-display text-sm font-bold text-ink-primary">
                   KS2 Computing Studio · Years 3–6
@@ -1491,8 +1491,8 @@ export function LoginScreen({
               <span className="h-1 rounded-full bg-strand-programming" />
               <span className="h-1 rounded-full bg-strand-data" />
             </div>
-            <p className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-ink-secondary">
-              Four Computing Strands · Key Stage 2 (Years 3–6)
+            <p className="text-xs font-semibold text-ink-secondary">
+              Four Computing strands · Key Stage 2 (Years 3–6)
             </p>
           </div>
 
@@ -1511,7 +1511,7 @@ export function LoginScreen({
                   <span className="font-display text-xs sm:text-sm font-extrabold text-ink-primary leading-snug">
                     {spec.strandLabel}
                   </span>
-                  <span className={`mt-1 font-mono text-xs font-bold uppercase tracking-wider ${spec.deepTextClass}`}>
+                  <span className={`mt-1 text-xs font-semibold ${spec.deepTextClass}`}>
                     {spec.signalName}
                   </span>
                 </div>
@@ -1722,8 +1722,8 @@ export function LoginScreen({
             ) : (
               <form onSubmit={(e) => void handleTeacherSubmit(e)} className="mt-4 space-y-4">
                 <div>
-                  <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                    Quick Access Role
+                  <span className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                    Quick access role
                   </span>
                   <div className="grid grid-cols-3 gap-1.5">
                     {(

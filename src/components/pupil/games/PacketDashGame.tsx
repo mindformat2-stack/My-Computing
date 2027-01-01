@@ -74,7 +74,7 @@ const PORT_META: Record<
     short: 'MEDIA',
     color: '#FB7185',
     bg: 'bg-strand-media/30',
-    border: 'border-rose-400',
+    border: 'border-red-400',
     glow: 'shadow-[0_0_20px_rgba(251,113,133,0.55)]',
   },
   code: {
@@ -546,7 +546,7 @@ export function PacketDashGame({
                     <Heart
                       key={i}
                       className={`h-3.5 w-3.5 ${
-                        i < shields ? 'fill-rose-500 text-rose-400' : 'text-slate-700'
+                        i < shields ? 'fill-red-500 text-red-400' : 'text-slate-700'
                       }`}
                     />
                   ))}
@@ -610,7 +610,7 @@ export function PacketDashGame({
       {/* Live Fibre-Optic Switchboard Arena */}
       <section
         className={`relative flex-1 flex flex-col overflow-hidden rounded-2xl border-2 bg-slate-950 p-3 sm:p-4 text-white shadow-2xl gap-3 transition-colors ${
-          hitFlash ? 'border-rose-500' : 'border-blue-400/50'
+          hitFlash ? 'border-red-500' : 'border-blue-400/50'
         }`}
       >
         <CinematicVfxCanvas
@@ -724,7 +724,7 @@ export function PacketDashGame({
             style={{ left: `${JUNCTION_X}%` }}
             className={`absolute inset-y-4 -translate-x-1/2 w-16 sm:w-20 rounded-2xl border-2 flex flex-col items-center justify-center gap-1.5 z-10 transition-all ${
               firewallArmed
-                ? 'border-rose-400 bg-strand-media/35 shadow-[0_0_28px_rgba(244,63,94,0.6)]'
+                ? 'border-red-400 bg-strand-media/35 shadow-[0_0_28px_rgba(244,63,94,0.6)]'
                 : 'border-amber-300/70 bg-slate-900/92 shadow-[0_0_22px_rgba(250,204,21,0.3)]'
             }`}
           >
@@ -738,7 +738,7 @@ export function PacketDashGame({
                 firewallArmed={firewallArmed}
                 activeColor={activePortMeta.color}
               />
-              <span className="font-mono text-xs font-black uppercase leading-tight text-white">
+              <span className="font-mono text-xs font-black leading-tight text-white">
                 {firewallArmed ? 'TRAP' : 'CORE'}
               </span>
               <span className="font-mono text-xs font-bold text-amber-200/90">[SPACE]</span>
@@ -772,7 +772,7 @@ export function PacketDashGame({
                 }
                 className={`absolute z-20 ${useGpuTransform ? '' : '-translate-x-1/2 -translate-y-1/2'} flex h-11 sm:h-12 min-w-[62px] items-center justify-center gap-1 rounded-xl border-2 px-2.5 font-mono text-xs font-black transition-transform active:scale-90 ${
                   isMalware
-                    ? 'border-rose-300 bg-gradient-to-br from-strand-media to-red-900 text-white shadow-[0_0_18px_rgba(244,63,94,0.85)] cursor-crosshair animate-pulse'
+                    ? 'border-red-300 bg-gradient-to-br from-strand-media to-red-900 text-white shadow-[0_0_18px_rgba(244,63,94,0.85)] cursor-crosshair animate-pulse'
                     : `${meta!.border} bg-slate-900/95 text-white ${meta!.glow}`
                 }`}
                 title={
@@ -905,7 +905,7 @@ export function PacketDashGame({
             onClick={toggleFirewall}
             className={`studio-btn-lg rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
               firewallArmed
-                ? 'border-rose-400 bg-strand-media/40 text-white shadow-[0_0_16px_rgba(244,63,94,0.5)]'
+                ? 'border-red-400 bg-strand-media/40 text-white shadow-[0_0_16px_rgba(244,63,94,0.5)]'
                 : 'border-amber-400/60 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
             }`}
           >

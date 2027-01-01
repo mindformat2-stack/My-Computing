@@ -1348,7 +1348,7 @@ export const KS2_FLAT_FILE_DATASETS: FlatFileDataset[] = [
     title: 'Arabian & UK Wildlife Database',
     yearTag: 'Year 5 · Query & Sort',
     questPrompt: 'Detective Quest: Filter Habitat = "Desert" and sort by Top Speed (High to Low). Which desert animal is fastest?',
-    questAnswerName: 'Peregrine Falcon',
+    questAnswerName: 'Arabian Gazelle',
     fields: [
       { key: 'name', label: 'Animal', type: 'text' },
       { key: 'habitat', label: 'Habitat', type: 'category' },
@@ -1357,10 +1357,10 @@ export const KS2_FLAT_FILE_DATASETS: FlatFileDataset[] = [
     ],
     records: [
       { name: 'Arabian Oryx', habitat: 'Desert', speedKmh: 60, diet: 'Herbivore' },
-      { name: 'Peregrine Falcon', habitat: 'Desert', speedKmh: 320, diet: 'Carnivore' },
+      { name: 'Arabian Gazelle', habitat: 'Desert', speedKmh: 80, diet: 'Herbivore' },
       { name: 'Sand Cat', habitat: 'Desert', speedKmh: 40, diet: 'Carnivore' },
       { name: 'Red Fox', habitat: 'Woodland', speedKmh: 50, diet: 'Omnivore' },
-      { name: 'Barn Owl', habitat: 'Woodland', speedKmh: 32, diet: 'Carnivore' },
+      { name: 'Hedgehog', habitat: 'Woodland', speedKmh: 10, diet: 'Omnivore' },
       { name: 'Green Sea Turtle', habitat: 'Ocean', speedKmh: 35, diet: 'Herbivore' },
       { name: 'Dugong', habitat: 'Ocean', speedKmh: 22, diet: 'Herbivore' },
     ],

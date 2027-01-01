@@ -468,7 +468,7 @@ export function TeacherMessagesModal({
                                 : 'border border-slate-200 bg-white text-slate-900 rounded-bl-sm'
                             }`}
                           >
-                            <p className="text-xs font-bold uppercase tracking-wider opacity-80 mb-0.5">
+                            <p className="text-xs font-bold opacity-80 mb-0.5">
                               {isTeacher ? 'You' : msg.studentName}
                               {msg.lessonTitle ? ` · ${msg.lessonTitle}` : ''}
                             </p>

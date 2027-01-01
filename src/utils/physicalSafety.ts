@@ -297,8 +297,59 @@ export function recordWellnessBreakComplete(
 export function subscribeWellnessUpdates(listener: () => void): () => void {
   if (typeof window === 'undefined') return () => {};
   const handler = () => listener();
+  const storageHandler = (e: StorageEvent) => {
+    if (!e.key || e.key.startsWith(WELLNESS_STORAGE_PREFIX)) {
+      listener();
+    }
+  };
   window.addEventListener(WELLNESS_EVENT_NAME, handler);
-  return () => window.removeEventListener(WELLNESS_EVENT_NAME, handler);
+  window.addEventListener('storage', storageHandler);
+  return () => {
+    window.removeEventListener(WELLNESS_EVENT_NAME, handler);
+    window.removeEventListener('storage', storageHandler);
+  };
+}
+
+/**
+ * Merges device-local wellness stats with cloud-synced "Healthy Coder Bonus" reward logs
+ * so pupils keep their Screen-Smart badge tier when switching lab PCs or iPads.
+ */
+export function mergeWellnessStatsWithCloud(
+  localStats: WellnessStats,
+  cloudRewards?: ReadonlyArray<{ label?: string; createdAt?: string }> | null,
+  now = new Date()
+): WellnessStats {
+  const wellnessRewards = Array.isArray(cloudRewards)
+    ? cloudRewards.filter((r) => typeof r?.label === 'string' && /healthy coder/i.test(r.label))
+    : [];
+  if (wellnessRewards.length === 0) return localStats;
+
+  const todayKey = getTodayDateKey(now);
+  const cloudTodayCount = wellnessRewards.filter(
+    (r) => typeof r.createdAt === 'string' && r.createdAt.slice(0, 10) === todayKey
+  ).length;
+  const latestCloudIso = wellnessRewards
+    .map((r) => r.createdAt)
+    .filter((ts): ts is string => typeof ts === 'string' && ts.length >= 10)
+    .sort()
+    .pop() ?? null;
+
+  const totalBreaksCompleted = Math.max(localStats.totalBreaksCompleted, wellnessRewards.length);
+  const streakDays = Math.max(localStats.streakDays, totalBreaksCompleted > 0 ? 1 : 0);
+  const lastCompletedAt =
+    localStats.lastCompletedAt && latestCloudIso
+      ? localStats.lastCompletedAt >= latestCloudIso
+        ? localStats.lastCompletedAt
+        : latestCloudIso
+      : localStats.lastCompletedAt ?? latestCloudIso;
+
+  return {
+    totalBreaksCompleted,
+    streakDays,
+    lastCompletedDate: lastCompletedAt ? lastCompletedAt.slice(0, 10) : localStats.lastCompletedDate,
+    lastCompletedAt,
+    todayCount: Math.max(localStats.todayCount, cloudTodayCount),
+  };
 }
 
 export function getScreenSmartBadgeTier(totalBreaks: number): {

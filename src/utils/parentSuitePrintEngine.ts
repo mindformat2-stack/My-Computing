@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+import { HOUSE_BRAND, HOUSE_PRINT_TOKENS, HOUSE_STRANDS } from '../config/houseStyleTheme';
 import { SCHOOL_INFO } from '../components/shared/SchoolBrandMark';
 import type { AfLDatabase, Student, TermId } from '../types/afl';
 import {
@@ -143,29 +144,29 @@ export async function printBilingualFamilyInviteLetters(
   );
 
   const styleBlock = `<style>
-    .invite-sheet { font-family: 'Plus Jakarta Sans', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif; color: #0F172A; }
+    .invite-sheet { font-family: ${HOUSE_PRINT_TOKENS.fontFamilyLtr}; color: ${HOUSE_PRINT_TOKENS.inkPrimary}; }
     .invite-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-    .invite-col { border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 14px 16px; background: #FFFFFF; font-size: 11.5px; line-height: 1.55; }
-    .en-col { border-top: 4px solid #1E3A8A; }
-    .ar-col { border-top: 4px solid #F59E0B; }
-    .inv-eyebrow { font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #1E3A8A; margin: 0 0 4px 0; }
-    .ar-col .inv-eyebrow { color: #92400E; letter-spacing: 0; }
-    .invite-col h2 { font-size: 15px; margin: 0 0 8px 0; color: #0F172A; }
+    .invite-col { border: 1.5px solid ${HOUSE_PRINT_TOKENS.borderSoft}; border-radius: 12px; padding: 14px 16px; background: #FFFFFF; font-size: 11.5px; line-height: 1.55; }
+    .en-col { border-top: 4px solid ${HOUSE_BRAND.royalBlue}; }
+    .ar-col { border-top: 4px solid ${HOUSE_BRAND.warmGold}; font-family: ${HOUSE_PRINT_TOKENS.fontFamilyRtl}; }
+    .inv-eyebrow { font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: ${HOUSE_BRAND.royalBlue}; margin: 0 0 4px 0; }
+    .ar-col .inv-eyebrow { color: ${HOUSE_BRAND.warmGoldDeep}; letter-spacing: 0; }
+    .invite-col h2 { font-size: 15px; margin: 0 0 8px 0; color: ${HOUSE_PRINT_TOKENS.inkPrimary}; }
     .inv-steps { padding-left: 18px; margin: 8px 0; }
     .ar-col .inv-steps { padding-left: 0; padding-right: 18px; }
     .inv-steps li { margin-bottom: 5px; }
-    .fam-pill { display: inline-block; font-family: 'IBM Plex Mono', ui-monospace, monospace; background: #EEF3FF; border: 1px solid #BFDBFE; color: #1E3A8A; padding: 1px 6px; border-radius: 6px; font-size: 12px; }
-    .mono-url { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 10px; color: #1E3A8A; word-break: break-all; }
-    .inv-sign { margin-top: 10px; color: #334155; }
-    .qr-strip { display: flex; align-items: center; gap: 16px; border: 2px dashed #1E3A8A; border-radius: 12px; background: #F8FAFC; padding: 12px 16px; break-inside: avoid; page-break-inside: avoid; }
-    .qr-box { width: 116px; height: 116px; flex-shrink: 0; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 6px; }
+    .fam-pill { display: inline-block; font-family: ${HOUSE_PRINT_TOKENS.monoFamily}; background: ${HOUSE_STRANDS.systems.tintHex}; border: 1px solid #BFDBFE; color: ${HOUSE_BRAND.royalBlue}; padding: 1px 6px; border-radius: 6px; font-size: 12px; }
+    .mono-url { font-family: ${HOUSE_PRINT_TOKENS.monoFamily}; font-size: 10px; color: ${HOUSE_BRAND.royalBlue}; word-break: break-all; }
+    .inv-sign { margin-top: 10px; color: ${HOUSE_PRINT_TOKENS.borderStrong}; }
+    .qr-strip { display: flex; align-items: center; gap: 16px; border: 2px dashed ${HOUSE_BRAND.royalBlue}; border-radius: 12px; background: ${HOUSE_PRINT_TOKENS.zebraBg}; padding: 12px 16px; break-inside: avoid; page-break-inside: avoid; }
+    .qr-box { width: 116px; height: 116px; flex-shrink: 0; background: #FFFFFF; border: 1px solid ${HOUSE_PRINT_TOKENS.borderSoft}; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 6px; }
     .qr-img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .qr-fallback { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 800; color: #1E3A8A; }
+    .qr-fallback { font-family: ${HOUSE_PRINT_TOKENS.monoFamily}; font-size: 12px; font-weight: 800; color: ${HOUSE_BRAND.royalBlue}; }
     .qr-meta { flex: 1; }
-    .qr-title { font-size: 13px; font-weight: 800; color: #0F172A; margin-bottom: 4px; }
+    .qr-title { font-size: 13px; font-weight: 800; color: ${HOUSE_PRINT_TOKENS.inkPrimary}; margin-bottom: 4px; }
     .qr-code-line { font-size: 12px; margin-bottom: 4px; }
-    .qr-url { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 10.5px; color: #334155; word-break: break-all; margin-bottom: 4px; }
-    .qr-privacy { font-size: 10px; color: #475569; }
+    .qr-url { font-family: ${HOUSE_PRINT_TOKENS.monoFamily}; font-size: 10.5px; color: ${HOUSE_PRINT_TOKENS.borderStrong}; word-break: break-all; margin-bottom: 4px; }
+    .qr-privacy { font-size: 10px; color: ${HOUSE_PRINT_TOKENS.inkSecondary}; }
   </style>`;
 
   printHtmlDocument({
@@ -253,23 +254,23 @@ export function buildParentsEveningPrepSheetHtml(db: AfLDatabase, student: Stude
 
   return `<div class="pe-sheet">
   <style>
-    .pe-sheet { font-family: 'Plus Jakarta Sans', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif; color: #111827; font-size: 11.5px; line-height: 1.5; }
-    .pe-top { border: 2px solid #1E3A8A; border-radius: 12px; padding: 12px 16px; background: #F8FAFC; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .pe-top h1 { margin: 2px 0; font-size: 18px; color: #0F172A; }
-    .pe-eyebrow { font-size: 9.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #2554D4; margin: 0; }
+    .pe-sheet { font-family: ${HOUSE_PRINT_TOKENS.fontFamilyLtr}; color: ${HOUSE_PRINT_TOKENS.inkPrimary}; font-size: 11.5px; line-height: 1.5; }
+    .pe-top { border: 2px solid ${HOUSE_BRAND.royalBlue}; border-top: 5px solid ${HOUSE_BRAND.warmGold}; border-radius: 12px; padding: 12px 16px; background: ${HOUSE_PRINT_TOKENS.zebraBg}; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .pe-top h1 { font-family: ${HOUSE_PRINT_TOKENS.displayFamily}; margin: 2px 0; font-size: 18px; color: ${HOUSE_PRINT_TOKENS.inkPrimary}; }
+    .pe-eyebrow { font-size: 9.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: ${HOUSE_STRANDS.systems.hex}; margin: 0; }
     .pe-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
-    .pe-kpi { border: 1px solid #CBD5E1; border-radius: 10px; padding: 8px; text-align: center; background: #FFFFFF; break-inside: avoid; page-break-inside: avoid; }
-    .pe-kpi-lbl { font-size: 9px; font-weight: 800; text-transform: uppercase; color: #64748B; }
-    .pe-kpi-val { font-size: 15px; font-weight: 800; color: #1E3A8A; margin: 2px 0; }
-    .pe-kpi-sub { font-size: 9.5px; color: #475569; }
-    .pe-grade-pill { display: inline-block; margin-top: 3px; padding: 1px 6px; border-radius: 6px; font-size: 9.5px; font-weight: 800; background: #EEF3FF; color: #1E3A8A; border: 1px solid #BFDBFE; }
+    .pe-kpi { border: 1px solid ${HOUSE_PRINT_TOKENS.borderSoft}; border-radius: 10px; padding: 8px; text-align: center; background: #FFFFFF; break-inside: avoid; page-break-inside: avoid; }
+    .pe-kpi-lbl { font-size: 9px; font-weight: 800; text-transform: uppercase; color: ${HOUSE_PRINT_TOKENS.inkSecondary}; }
+    .pe-kpi-val { font-family: ${HOUSE_PRINT_TOKENS.monoFamily}; font-size: 15px; font-weight: 800; color: ${HOUSE_BRAND.royalBlue}; margin: 2px 0; }
+    .pe-kpi-sub { font-size: 9.5px; color: ${HOUSE_PRINT_TOKENS.inkSecondary}; }
+    .pe-grade-pill { display: inline-block; margin-top: 3px; padding: 1px 6px; border-radius: 6px; font-family: ${HOUSE_PRINT_TOKENS.monoFamily}; font-size: 9.5px; font-weight: 800; background: ${HOUSE_STRANDS.systems.tintHex}; color: ${HOUSE_BRAND.royalBlue}; border: 1px solid #BFDBFE; }
     .pe-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-    .pe-box { border: 1px solid #CBD5E1; border-radius: 10px; padding: 12px; background: #FFFFFF; break-inside: avoid; page-break-inside: avoid; }
-    .pe-box h2 { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #0B6650; margin: 0 0 8px 0; border-bottom: 1px solid #E2E8F0; padding-bottom: 4px; }
+    .pe-box { border: 1px solid ${HOUSE_PRINT_TOKENS.borderSoft}; border-radius: 10px; padding: 12px; background: #FFFFFF; break-inside: avoid; page-break-inside: avoid; }
+    .pe-box h2 { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em; color: ${HOUSE_STRANDS.programming.deepHex}; margin: 0 0 8px 0; border-bottom: 1px solid ${HOUSE_PRINT_TOKENS.borderLight}; padding-bottom: 4px; }
     .pe-box ul { margin: 0; padding-left: 16px; }
     .pe-box li { margin-bottom: 5px; }
-    .pe-notes { border: 1.5px dashed #94A3B8; border-radius: 10px; padding: 12px; min-height: 70px; background: #FAFBFD; margin-bottom: 12px; break-inside: avoid; page-break-inside: avoid; }
-    .pe-notes-title { font-size: 10px; font-weight: 800; text-transform: uppercase; color: #475569; margin-bottom: 6px; }
+    .pe-notes { border: 1.5px dashed #94A3B8; border-radius: 10px; padding: 12px; min-height: 70px; background: ${HOUSE_PRINT_TOKENS.zebraBg}; margin-bottom: 12px; break-inside: avoid; page-break-inside: avoid; }
+    .pe-notes-title { font-size: 10px; font-weight: 800; text-transform: uppercase; color: ${HOUSE_PRINT_TOKENS.inkSecondary}; margin-bottom: 6px; }
   </style>
 
   <div class="pe-top hs-keep-together">

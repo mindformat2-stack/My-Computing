@@ -6,8 +6,6 @@
 import { MotionConfig } from 'motion/react';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { LoginScreen } from './components/auth/LoginScreen';
-import PupilHintDrawer from './components/PupilHintDrawer';
-import TeacherSuperAgentDrawer from './components/TeacherSuperAgentDrawer';
 import { BitBotBottomWalker } from './components/shared/BitBotBottomWalker';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { HouseStyleLoader } from './components/shared/HouseStyleLoader';
@@ -20,11 +18,16 @@ import { useScrollToTop } from './hooks/useScrollToTop';
 import { dataService, useAfLSelector } from './services/dataService';
 import { useActivePupil } from './services/domain';
 import { initOfflineSyncQueueAutoFlush } from './services/storage/offlineSyncQueue';
-import { PupilPortal } from './components/pupil/PupilPortal';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { installErrorWatchdog } from './utils/superAgentClient';
 
-const loadPupilPortal = () => Promise.resolve({ default: PupilPortal });
+const loadPupilPortal = () =>
+  import('./components/pupil/PupilPortal').then((m) => ({ default: m.PupilPortal }));
+const PupilPortal = lazyWithRetry(loadPupilPortal);
+const PupilHintDrawer = lazyWithRetry(() => import('./components/PupilHintDrawer'));
+const TeacherSuperAgentDrawer = lazyWithRetry(
+  () => import('./components/TeacherSuperAgentDrawer')
+);
 
 const ParentPortalView = lazyWithRetry(() =>
   import('./components/parent/ParentPortalView').then((m) => ({ default: m.ParentPortalView }))
@@ -134,13 +137,15 @@ export default function App() {
             }
             onOpenSuperAgent={() => setShowSuperAgentDrawer(true)}
           />
-          <TeacherSuperAgentDrawer
-            isOpen={showSuperAgentDrawer}
-            open={showSuperAgentDrawer}
-            onClose={() => setShowSuperAgentDrawer(false)}
-            isAdmin={route.role === 'super_admin' || route.role === 'admin'}
-            teacherName={route.staffAccount?.displayName}
-          />
+          {showSuperAgentDrawer && (
+            <TeacherSuperAgentDrawer
+              isOpen={showSuperAgentDrawer}
+              open={showSuperAgentDrawer}
+              onClose={() => setShowSuperAgentDrawer(false)}
+              isAdmin={route.role === 'super_admin' || route.role === 'admin'}
+              teacherName={route.staffAccount?.displayName}
+            />
+          )}
         </Suspense>
       );
     }

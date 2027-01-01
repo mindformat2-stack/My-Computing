@@ -87,7 +87,7 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-strand-systems">
             <ClipboardList className="h-4 w-4" />
             <span>Homework &amp; Assignment Deadline Tracker</span>
           </div>

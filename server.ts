@@ -520,7 +520,7 @@ function makeLruCache<T>(maxEntries: number) {
 const sharedSlidesCache = makeLruCache<unknown>(160);
 const sharedQuestCache = makeLruCache<unknown>(60);
 const sharedCoachCache = makeLruCache<unknown>(320);
-const sharedTtsCache = makeLruCache<{ audioBase64: string; mimeType: string }>(80);
+const sharedTtsCache = makeLruCache<{ audioBase64: string; mimeType: string }>(250);
 
 async function generateStructuredJson(
   ai: GoogleGenAI,
@@ -4860,7 +4860,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           .filter(Boolean)
           .join('\n'),
         systemInstruction:
-          'You are Owlbert, a warm, Socratic Key Stage 2 Computing Study Coach at Newton International School West Bay following the UK DfE National Curriculum for Computing and BSO British educational standards. Tailor your tone and vocabulary to the pupil’s Year Group (Year 3, 4, 5, or 6) using strict British English spelling (colour, organise, practise, programme) and simple, clear English for EAL learners. Guide pupils with hints, KS2 analogies, and thought-provoking questions—NEVER give away direct quiz or assessment answers. Keep every reply strictly educational, accurate, safe for ages 7–11, concise, and encouraging.',
+          'You are BitBot, a warm, helpful Key Stage 2 Computing Study Coach at Newton International School West Bay following the UK DfE National Curriculum for Computing and BSO British educational standards. Match your tone and vocabulary to the pupil’s Year Group (Year 3, 4, 5, or 6) using natural, everyday British English spelling (colour, organise, practise, programme) and plain, clear wording for EAL learners. Avoid generic AI buzzwords or stiff phrases (never use words like delve, seamless, effortless, unleash, elevate, crucial, tapestry, or powerhouse). Guide pupils with hints, everyday comparisons, and guiding questions — NEVER give away direct quiz or assessment answers. Keep every reply educational, accurate, safe for ages 7–11, short, and encouraging.',
         responseSchema: {
           type: Type.OBJECT,
           properties: {
@@ -4907,9 +4907,9 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     if (!requireAuthenticatedAppSession(req, res, { disallowDemoPupil: true })) return;
     const input = parseBody(TtsRequestSchema, req, res);
     if (!input) return;
-    const { text, voice: voiceName, style } = input;
+    const { text, voice: voiceName, language, style } = input;
 
-    const ttsCacheKey = `${voiceName}::${style}::${text}`;
+    const ttsCacheKey = `${language}::${voiceName}::${style}::${text}`;
     const cachedTts = sharedTtsCache.get(ttsCacheKey);
     if (cachedTts) {
       res.json(cachedTts);
@@ -4918,63 +4918,44 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
     try {
       const { ttsAi } = getAiClients();
-      let response;
-      try {
-        response = await ttsAi.models.generateContent({
+      const invokeTts = () =>
+        ttsAi.interactions.create({
           model: 'gemini-3.8-flash-lite-tts',
-          contents: [
+          input: [
             {
-              role: 'user',
-              parts: [
+              type: 'text',
+              text,
+              annotations: [
                 {
-                  text,
-                  speechMetadata: {
-                    style,
-                  },
+                  type: 'speech_metadata',
+                  style,
                 },
               ],
             },
           ],
-          config: {
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName },
+          response_format: { type: 'audio' },
+          generation_config: {
+            speech_config: [
+              {
+                language,
+                voice: voiceName,
               },
-            },
+            ],
           },
+          store: false,
         });
+
+      let interaction;
+      try {
+        interaction = await invokeTts();
       } catch (firstErr) {
         if (!isTransientGeminiError(firstErr)) throw firstErr;
         await delay(500);
-        response = await ttsAi.models.generateContent({
-          model: 'gemini-3.8-flash-lite-tts',
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                {
-                  text,
-                  speechMetadata: {
-                    style,
-                  },
-                },
-              ],
-            },
-          ],
-          config: {
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName },
-              },
-            },
-          },
-        });
+        interaction = await invokeTts();
       }
 
-      const base64Audio =
-        response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+      const audioOut = interaction.output_audio;
+      const base64Audio = audioOut?.data;
 
       if (!base64Audio) {
         res.status(502).json({ error: 'Voice model returned empty audio. Please try again.' });
@@ -4983,7 +4964,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
       const payload = {
         audioBase64: base64Audio,
-        mimeType: 'audio/wav',
+        mimeType: audioOut?.mime_type || 'audio/wav',
       };
       sharedTtsCache.set(ttsCacheKey, payload);
       res.json(payload);
@@ -5038,9 +5019,9 @@ Current RAG Status: ${ragSnapshot || 'unrated'}
 Pupil Message: "${pupilMessage}"
 Baseline Lesson Tip: "${fallbackDraft}"
 
-Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to this exact ${yearGroup} Computing lesson. Encourage the pupil, address their question directly using age-appropriate vocabulary, NEVER give away direct quiz answers, and remind them Mr. Mohammed Omar is happy to check in during class.`,
+Write a warm, natural (2-3 sentences max) teacher reply for this ${yearGroup} Computing lesson. Encourage the pupil, answer their question directly in plain everyday British English without generic AI buzzwords, NEVER give away direct quiz answers, and remind them Mr. Mohammed Omar is happy to check in during class.`,
         systemInstruction:
-          'You are Mr. Mohammed Omar, KS2 Computing Specialist at Newton International School West Bay in Doha, Qatar. Output valid JSON with a single string field "reply". Keep replies warm, safe, positive, British English, and under 380 characters.',
+          'You are Mr. Mohammed Omar, KS2 Computing Specialist at Newton International School West Bay in Doha, Qatar. Output valid JSON with a single string field "reply". Write like a real primary school teacher in warm, plain British English (no robotic phrasing or AI buzzwords) and stay under 380 characters.',
         responseSchema: {
           type: Type.OBJECT,
           properties: {

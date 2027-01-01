@@ -46,53 +46,53 @@ const STRAND_THEMES = {
   systems: {
     strandLabel: 'Computing Systems & Networks',
     primaryHex: '#2554D4',
-    secondaryHex: '#0EA5E9',
-    accentHex: '#B8893A',
-    frontSurfaceClass: 'bg-gradient-to-br from-white via-[#F7FAFF] to-[#EBF2FF] dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/60',
-    frontBorderClass: 'border-strand-systems/30 dark:border-blue-500/45',
-    frontHoverBorderClass: 'hover:border-strand-systems/65 dark:hover:border-blue-400',
-    frontAccentTextClass: 'text-[#1D46B8] dark:text-blue-300',
-    backSurfaceClass: 'bg-gradient-to-br from-[#F3F8FF] via-white to-[#E4EEFF] dark:from-blue-950/60 dark:via-slate-900 dark:to-slate-900',
-    backBorderClass: 'border-strand-systems dark:border-blue-500',
+    secondaryHex: '#F59E0B',
+    accentHex: '#1E3A8A',
+    frontSurfaceClass: 'bg-gradient-to-br from-white via-slate-50/95 to-strand-systems-tint/65 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/50',
+    frontBorderClass: 'border-strand-systems/25 dark:border-blue-400/35',
+    frontHoverBorderClass: 'hover:border-strand-systems/60 dark:hover:border-blue-400/70',
+    frontAccentTextClass: 'text-strand-systems-deep dark:text-blue-300',
+    backSurfaceClass: 'bg-gradient-to-br from-strand-systems-tint/70 via-white to-slate-50 dark:from-blue-950/55 dark:via-slate-900 dark:to-slate-900',
+    backBorderClass: 'border-strand-systems/65 dark:border-blue-400/65',
     backAccentTextClass: 'text-strand-systems-deep dark:text-blue-300',
   },
   media: {
     strandLabel: 'Creating Media',
     primaryHex: '#E04E32',
-    secondaryHex: '#D98A16',
-    accentHex: '#B8893A',
-    frontSurfaceClass: 'bg-gradient-to-br from-white via-[#FFF9F6] to-[#FFF0E9] dark:from-slate-900 dark:via-slate-900 dark:to-rose-950/55',
-    frontBorderClass: 'border-strand-media/30 dark:border-rose-500/45',
-    frontHoverBorderClass: 'hover:border-strand-media/65 dark:hover:border-rose-400',
-    frontAccentTextClass: 'text-[#C23D23] dark:text-rose-300',
-    backSurfaceClass: 'bg-gradient-to-br from-[#FFF6F2] via-white to-[#FFEAE1] dark:from-rose-950/55 dark:via-slate-900 dark:to-slate-900',
-    backBorderClass: 'border-strand-media dark:border-rose-500',
-    backAccentTextClass: 'text-[#B93820] dark:text-rose-300',
+    secondaryHex: '#F59E0B',
+    accentHex: '#1E3A8A',
+    frontSurfaceClass: 'bg-gradient-to-br from-white via-slate-50/95 to-strand-media-tint/60 dark:from-slate-900 dark:via-slate-900 dark:to-red-950/45',
+    frontBorderClass: 'border-strand-media/25 dark:border-red-400/35',
+    frontHoverBorderClass: 'hover:border-strand-media/60 dark:hover:border-red-400/70',
+    frontAccentTextClass: 'text-strand-media-deep dark:text-red-300',
+    backSurfaceClass: 'bg-gradient-to-br from-strand-media-tint/65 via-white to-amber-50/45 dark:from-red-950/50 dark:via-slate-900 dark:to-slate-900',
+    backBorderClass: 'border-strand-media/65 dark:border-red-400/65',
+    backAccentTextClass: 'text-strand-media-deep dark:text-red-300',
   },
   programming: {
     strandLabel: 'Programming',
     primaryHex: '#0F8B6D',
     secondaryHex: '#2554D4',
-    accentHex: '#B8893A',
-    frontSurfaceClass: 'bg-gradient-to-br from-white via-[#F3FCF8] to-[#E4F7F0] dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/55',
-    frontBorderClass: 'border-strand-programming/30 dark:border-emerald-500/45',
-    frontHoverBorderClass: 'hover:border-strand-programming/65 dark:hover:border-emerald-400',
+    accentHex: '#F59E0B',
+    frontSurfaceClass: 'bg-gradient-to-br from-white via-slate-50/95 to-strand-programming-tint/65 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/45',
+    frontBorderClass: 'border-strand-programming/25 dark:border-emerald-400/35',
+    frontHoverBorderClass: 'hover:border-strand-programming/60 dark:hover:border-emerald-400/70',
     frontAccentTextClass: 'text-strand-programming-deep dark:text-emerald-300',
-    backSurfaceClass: 'bg-gradient-to-br from-strand-programming-tint via-white to-[#DCF5EC] dark:from-emerald-950/55 dark:via-slate-900 dark:to-slate-900',
-    backBorderClass: 'border-strand-programming dark:border-emerald-500',
-    backAccentTextClass: 'text-[#085542] dark:text-emerald-300',
+    backSurfaceClass: 'bg-gradient-to-br from-strand-programming-tint/75 via-white to-slate-50 dark:from-emerald-950/50 dark:via-slate-900 dark:to-slate-900',
+    backBorderClass: 'border-strand-programming/65 dark:border-emerald-400/65',
+    backAccentTextClass: 'text-strand-programming-deep dark:text-emerald-300',
   },
   data: {
     strandLabel: 'Data & Information',
     primaryHex: '#D98A16',
     secondaryHex: '#0F8B6D',
     accentHex: '#2554D4',
-    frontSurfaceClass: 'bg-gradient-to-br from-white via-[#FFFDF5] to-[#FEF3D9] dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/55',
-    frontBorderClass: 'border-strand-data/35 dark:border-amber-500/45',
-    frontHoverBorderClass: 'hover:border-strand-data/70 dark:hover:border-amber-400',
-    frontAccentTextClass: 'text-[#A16207] dark:text-amber-300',
-    backSurfaceClass: 'bg-gradient-to-br from-[#FFF9EB] via-white to-[#FDEEC8] dark:from-amber-950/55 dark:via-slate-900 dark:to-slate-900',
-    backBorderClass: 'border-strand-data dark:border-amber-500',
+    frontSurfaceClass: 'bg-gradient-to-br from-white via-slate-50/95 to-strand-data-tint/70 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/45',
+    frontBorderClass: 'border-strand-data/30 dark:border-amber-400/35',
+    frontHoverBorderClass: 'hover:border-strand-data/65 dark:hover:border-amber-400/70',
+    frontAccentTextClass: 'text-strand-data-deep dark:text-amber-300',
+    backSurfaceClass: 'bg-gradient-to-br from-strand-data-tint/75 via-white to-slate-50 dark:from-amber-950/50 dark:via-slate-900 dark:to-slate-900',
+    backBorderClass: 'border-strand-data/70 dark:border-amber-400/65',
     backAccentTextClass: 'text-strand-data-deep dark:text-amber-300',
   },
 } as const;
@@ -267,22 +267,30 @@ export function UnitFlipCardBackdrop({
       {/* Layer 3: Subtle satin sheen sweep (luxury study card finish, non-disruptive) */}
       <div
         className={`flip-card-sheen absolute inset-y-0 -left-1/2 w-1/2 ${
-          isGrid ? 'opacity-45' : 'opacity-65'
+          isGrid ? 'opacity-40 dark:opacity-15' : 'opacity-60 dark:opacity-20'
         }`}
         style={{
           background: isBack
-            ? 'linear-gradient(105deg, transparent 20%, rgba(255,255,255,0.52) 50%, transparent 80%)'
-            : 'linear-gradient(105deg, transparent 20%, rgba(255,255,255,0.68) 50%, transparent 80%)',
+            ? 'linear-gradient(105deg, transparent 20%, rgba(255,255,255,0.5) 50%, transparent 80%)'
+            : 'linear-gradient(105deg, transparent 20%, rgba(255,255,255,0.65) 50%, transparent 80%)',
         }}
       />
 
-      {/* Subtle centre reading halo so typography always maintains crisp WCAG AA contrast */}
+      {/* Subtle centre reading halo: Light Porcelain in day mode, Midnight Obsidian in dark mode */}
       <div
-        className="absolute inset-0"
+        className="absolute inset-0 dark:hidden"
         style={{
           background: isBack
             ? 'radial-gradient(ellipse 68% 62% at 50% 50%, rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.18) 70%, rgba(255,255,255,0) 100%)'
             : 'radial-gradient(ellipse 66% 58% at 50% 50%, rgba(255,255,255,0.78) 0%, rgba(255,255,255,0.16) 72%, rgba(255,255,255,0) 100%)',
+        }}
+      />
+      <div
+        className="hidden dark:block absolute inset-0"
+        style={{
+          background: isBack
+            ? 'radial-gradient(ellipse 68% 62% at 50% 50%, rgba(13,21,38,0.74) 0%, rgba(13,21,38,0.22) 70%, rgba(13,21,38,0) 100%)'
+            : 'radial-gradient(ellipse 66% 58% at 50% 50%, rgba(13,21,38,0.78) 0%, rgba(13,21,38,0.20) 72%, rgba(13,21,38,0) 100%)',
         }}
       />
     </div>

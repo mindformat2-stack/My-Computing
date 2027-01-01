@@ -26,10 +26,10 @@ import { PrismSelect } from './PrismSelect';
  * ============================================================================ */
 const SPARKLE_COLORS = [
   { name: 'Emerald', hex: '#10B981' },
-  { name: 'Cobalt', hex: '#2563EB' },
-  { name: 'Marigold', hex: '#F59E0B' },
-  { name: 'Vermilion', hex: '#EF4444' },
-  { name: 'Violet', hex: '#8B5CF6' },
+  { name: 'Royal Blue', hex: '#1E3A8A' },
+  { name: 'Warm Gold', hex: '#F59E0B' },
+  { name: 'Vermilion', hex: '#E04E32' },
+  { name: 'Bright Blue', hex: '#2563EB' },
 ] as const;
 
 export function InteractiveCrumblePhysicalLab() {
@@ -675,7 +675,7 @@ export function InteractiveFlatFileDatabaseLab() {
         </div>
 
         <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-3 space-y-2">
-          <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+          <div className="text-xs font-extrabold text-slate-500">
             Instant Database Bar Chart
           </div>
           <div className="space-y-1.5">

@@ -76,23 +76,23 @@ export function SchoolGradingKeyTable({
     <div
       dir={isAr ? 'rtl' : 'ltr'}
       lang={isAr ? 'ar' : 'en'}
-      className={`overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 ${className}`}
+      className={`overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 shadow-sm ${className}`}
     >
       <table className="w-full border-collapse text-xs">
         <thead>
-          <tr className="bg-slate-100 dark:bg-slate-800/90 text-ink-primary">
+          <tr className="bg-house-royal text-white">
             <th
               colSpan={2}
-              className={`border-b ${isAr ? 'border-l' : 'border-r'} border-slate-300 dark:border-slate-700 text-center font-extrabold ${
-                compact ? 'px-2.5 py-1.5' : 'px-3 py-2'
+              className={`border-b ${isAr ? 'border-l' : 'border-r'} border-white/20 text-center font-display font-extrabold tracking-tight ${
+                compact ? 'px-2.5 py-2' : 'px-3 py-2.5'
               }`}
             >
               {achHeader}
             </th>
             <th
               colSpan={2}
-              className={`border-b border-slate-300 dark:border-slate-700 text-center font-extrabold ${
-                compact ? 'px-2.5 py-1.5' : 'px-3 py-2'
+              className={`border-b border-white/20 text-center font-display font-extrabold tracking-tight ${
+                compact ? 'px-2.5 py-2' : 'px-3 py-2.5'
               }`}
             >
               {effHeader}
@@ -105,18 +105,20 @@ export function SchoolGradingKeyTable({
             return (
               <tr
                 key={ach.code}
-                className="border-b last:border-b-0 border-slate-200 dark:border-slate-800"
+                className="border-b last:border-b-0 border-slate-200 dark:border-slate-800 even:bg-slate-50/55 dark:even:bg-slate-800/35"
               >
                 <td
-                  className={`${isAr ? 'border-l' : 'border-r'} border-slate-200 dark:border-slate-800 text-center font-mono font-black text-ink-primary w-12 ${
-                    compact ? 'px-2 py-1' : 'px-2.5 py-1.5'
+                  className={`${isAr ? 'border-l' : 'border-r'} border-slate-200 dark:border-slate-800 text-center font-mono font-black tabular-nums w-14 ${
+                    compact ? 'px-2 py-1.5' : 'px-2.5 py-2'
                   }`}
                 >
-                  <bdi dir="ltr">{ach.code}</bdi>
+                  <span className={`inline-flex items-center justify-center rounded-lg border px-2 py-0.5 text-xs font-extrabold ${ach.badgeClass}`}>
+                    <bdi dir="ltr">{ach.code}</bdi>
+                  </span>
                 </td>
                 <td
-                  className={`${isAr ? 'border-l' : 'border-r'} border-slate-300 dark:border-slate-700 text-ink-secondary ${
-                    compact ? 'px-2 py-1' : 'px-3 py-1.5'
+                  className={`${isAr ? 'border-l' : 'border-r'} border-slate-200 dark:border-slate-700 text-ink-secondary ${
+                    compact ? 'px-2 py-1.5' : 'px-3 py-2'
                   }`}
                 >
                   {isAr ? (
@@ -133,11 +135,13 @@ export function SchoolGradingKeyTable({
                   )}
                 </td>
                 <td
-                  className={`${isAr ? 'border-l' : 'border-r'} border-slate-200 dark:border-slate-800 text-center font-mono font-black text-ink-primary w-10 ${
-                    compact ? 'px-2 py-1' : 'px-2.5 py-1.5'
+                  className={`${isAr ? 'border-l' : 'border-r'} border-slate-200 dark:border-slate-800 text-center font-mono font-black tabular-nums w-12 ${
+                    compact ? 'px-2 py-1.5' : 'px-2.5 py-2'
                   }`}
                 >
-                  <bdi dir="ltr">{eff.code}</bdi>
+                  <span className={`inline-flex items-center justify-center rounded-lg border px-2 py-0.5 text-xs font-extrabold ${eff.badgeClass}`}>
+                    <bdi dir="ltr">{eff.code}</bdi>
+                  </span>
                 </td>
                 <td
                   className={`text-ink-secondary ${

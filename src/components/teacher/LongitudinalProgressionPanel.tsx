@@ -167,7 +167,7 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
+          <p className="font-mono text-xs font-extrabold text-strand-programming-deep">
             Multi-Year Longitudinal Progression · Year 3 → Year 6
           </p>
           <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
@@ -259,7 +259,7 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
 
       {/* Saved Multi-Year Snapshots Archive */}
       <div className="space-y-2.5">
-        <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-600">
+        <div className="flex items-center gap-2 text-xs font-extrabold text-slate-600">
           <History className="h-3.5 w-3.5 text-strand-systems" />
           Archived Academic Year Snapshots ({snapshots.length})
         </div>

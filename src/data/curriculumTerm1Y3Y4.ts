@@ -802,7 +802,7 @@ export const YEAR3_TERM1_LESSONS: Lesson[] = [
         ],
         correctIndex: 0,
         hint: 'Look at the ghost shape still visible on screen.',
-        explanation: 'Matching your knocked model onto its onion-skin ghost lets you continue seamlessly without starting over!',
+        explanation: 'Lining your knocked model back up with its onion-skin outline lets you carry on smoothly without starting over!',
       },
       {
         id: 'y3u2l4-q3',
@@ -1918,10 +1918,10 @@ export const YEAR4_TERM1_LESSONS: Lesson[] = [
         'To make the waveform change colour',
       ],
       correctIndex: 0,
-      explanation: 'Pre-rolling 2 seconds before any edit lets your ears judge whether the splice sounds seamless!',
+      explanation: 'Playing from 2 seconds before your edit lets your ears check whether the join sounds smooth!',
     },
     quickTip: 'Zoom In → Highlight exact mistake → Delete → Listen 2 seconds before the cut (Ctrl+Z anytime)!',
-    bigIdea: 'Digital audio editing is non-destructive magic: you can snip out coughs, remove long pauses, split recordings into neat pieces, and arrange your best takes into one seamless voice track.',
+    bigIdea: 'Digital audio editing lets you change your recording safely: you can trim out coughs, remove long pauses, split clips into neat parts, and join your best takes into one smooth voice track.',
     stepByStep: [
       'Open your voice recording and zoom in so the waveform peaks are easy to see.',
       'Trim away the quiet 2-second buffer at the very beginning and very end.',
@@ -1942,7 +1942,7 @@ export const YEAR4_TERM1_LESSONS: Lesson[] = [
     rescueTips: [
       { problem: 'My Delete key did nothing!', fix: 'Make sure Playback is STOPPED (Square Stop button), not just Paused—Audacity locks edits while Paused!' },
     ],
-    liveDemoScript: 'Record a 10-second demo sentence with a deliberate sneeze/pause in the middle. Show the classic Audacity gotcha (Paused vs Stopped!), zoom in, cut the pause, and play back seamlessly.',
+    liveDemoScript: 'Record a 10-second demo sentence with a deliberate sneeze/pause in the middle. Show the classic Audacity gotcha (Paused vs Stopped!), zoom in, cut the pause, and play it back smoothly.',
     misconceptions: [
       { misconception: 'Trying to edit while Audacity is Paused instead of Stopped.', quickFix: 'Display a big reminder: "Press STOP (Square) before you edit!"' },
     ],
@@ -2004,7 +2004,7 @@ export const YEAR4_TERM1_LESSONS: Lesson[] = [
     ],
     workedExample: {
       title: 'Two-Track Podcast Mix',
-      walkthrough: 'Track 1 (Voice): starts at 0:03 at normal volume. Track 2 (Jingle): plays 0:00–0:06, volume slider lowered to −14 dB, with a 2-second Fade Out from 0:04–0:06. Seamless!',
+      walkthrough: 'Track 1 (Voice): starts at 0:03 at normal volume. Track 2 (Jingle): plays 0:00–0:06, volume slider lowered to −14 dB, with a 2-second Fade Out from 0:04–0:06 for a smooth hand-over!',
       takeaway: 'Never let music fight your voice—separate tracks give you full volume control.',
     },
     tryAtHome: {
@@ -2063,7 +2063,7 @@ export const YEAR4_TERM1_LESSONS: Lesson[] = [
         ],
         correctIndex: 0,
         hint: 'Good file names include the topic and class cleanly.',
-        explanation: 'Clear, descriptive file names make finding and showcasing pupil projects effortless.',
+        explanation: 'Clear, descriptive file names make finding and sharing pupil projects quick and simple.',
       },
       {
         id: 'y4u2l6-q3',
@@ -2075,7 +2075,7 @@ export const YEAR4_TERM1_LESSONS: Lesson[] = [
           'Not listening to it first',
         ],
         correctIndex: 0,
-        hint: 'Specific, kind, actionable feedback helps creators level up!',
+        hint: 'Specific, kind, practical feedback helps creators improve their work!',
         explanation: 'Pinpointing exact moments and offering one clear improvement helps every creator grow.',
       },
       {

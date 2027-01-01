@@ -1,3 +1,8 @@
+import {
+  HOUSE_ACHIEVEMENT_BADGE_TOKENS,
+  HOUSE_EFFORT_BADGE_TOKENS,
+  HOUSE_PRINT_TOKENS,
+} from '../config/houseStyleTheme';
 import type {
   AfLDatabase,
   AttainmentBand,
@@ -48,11 +53,7 @@ export const SCHOOL_ACHIEVEMENT_SCALE: readonly SchoolAchievementMeta[] = [
     minPct: 90,
     minMark25: 22.5,
     bsoBand: 'Greater Depth',
-    badgeClass:
-      'bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border-emerald-700',
-    printBg: '#ECFDF5',
-    printText: '#065F46',
-    printBorder: '#6EE7B7',
+    ...HOUSE_ACHIEVEMENT_BADGE_TOKENS.M,
   },
   {
     code: 'WD',
@@ -64,11 +65,7 @@ export const SCHOOL_ACHIEVEMENT_SCALE: readonly SchoolAchievementMeta[] = [
     minPct: 80,
     minMark25: 20,
     bsoBand: 'Greater Depth',
-    badgeClass:
-      'bg-blue-100 text-blue-900 border-blue-300 dark:bg-blue-950/70 dark:text-blue-200 dark:border-blue-700',
-    printBg: '#EFF6FF',
-    printText: '#1E3A8A',
-    printBorder: '#93C5FD',
+    ...HOUSE_ACHIEVEMENT_BADGE_TOKENS.WD,
   },
   {
     code: 'P',
@@ -80,11 +77,7 @@ export const SCHOOL_ACHIEVEMENT_SCALE: readonly SchoolAchievementMeta[] = [
     minPct: 68,
     minMark25: 17,
     bsoBand: 'Expected',
-    badgeClass:
-      'bg-teal-100 text-teal-900 border-teal-300 dark:bg-teal-950/70 dark:text-teal-200 dark:border-teal-700',
-    printBg: '#F0FDFA',
-    printText: '#115E59',
-    printBorder: '#5EEAD4',
+    ...HOUSE_ACHIEVEMENT_BADGE_TOKENS.P,
   },
   {
     code: 'C',
@@ -96,11 +89,7 @@ export const SCHOOL_ACHIEVEMENT_SCALE: readonly SchoolAchievementMeta[] = [
     minPct: 55,
     minMark25: 13.75,
     bsoBand: 'Expected',
-    badgeClass:
-      'bg-amber-100 text-amber-950 border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-700',
-    printBg: '#FFFBEB',
-    printText: '#92400E',
-    printBorder: '#FCD34D',
+    ...HOUSE_ACHIEVEMENT_BADGE_TOKENS.C,
   },
   {
     code: 'D',
@@ -112,11 +101,7 @@ export const SCHOOL_ACHIEVEMENT_SCALE: readonly SchoolAchievementMeta[] = [
     minPct: 0,
     minMark25: 0,
     bsoBand: 'Working Towards',
-    badgeClass:
-      'bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950/70 dark:text-rose-200 dark:border-rose-700',
-    printBg: '#FFF1F2',
-    printText: '#9F1239',
-    printBorder: '#FDA4AF',
+    ...HOUSE_ACHIEVEMENT_BADGE_TOKENS.D,
   },
 ] as const;
 
@@ -125,51 +110,31 @@ export const SCHOOL_EFFORT_SCALE: readonly SchoolEffortMeta[] = [
     code: 1,
     label: 'Excellent',
     arLabel: 'ممتاز',
-    badgeClass:
-      'bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border-emerald-700',
-    printBg: '#ECFDF5',
-    printText: '#065F46',
-    printBorder: '#6EE7B7',
+    ...HOUSE_EFFORT_BADGE_TOKENS[1],
   },
   {
     code: 2,
     label: 'Good',
     arLabel: 'جيد',
-    badgeClass:
-      'bg-blue-100 text-blue-900 border-blue-300 dark:bg-blue-950/70 dark:text-blue-200 dark:border-blue-700',
-    printBg: '#EFF6FF',
-    printText: '#1E3A8A',
-    printBorder: '#93C5FD',
+    ...HOUSE_EFFORT_BADGE_TOKENS[2],
   },
   {
     code: 3,
     label: 'Satisfactory',
     arLabel: 'مُرضٍ / مقبول',
-    badgeClass:
-      'bg-amber-100 text-amber-950 border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-700',
-    printBg: '#FFFBEB',
-    printText: '#92400E',
-    printBorder: '#FCD34D',
+    ...HOUSE_EFFORT_BADGE_TOKENS[3],
   },
   {
     code: 4,
     label: 'Needs Improvement',
     arLabel: 'يحتاج إلى تحسين',
-    badgeClass:
-      'bg-orange-100 text-orange-950 border-orange-300 dark:bg-orange-950/70 dark:text-orange-200 dark:border-orange-700',
-    printBg: '#FFF7ED',
-    printText: '#9A3412',
-    printBorder: '#FDBA74',
+    ...HOUSE_EFFORT_BADGE_TOKENS[4],
   },
   {
     code: 5,
     label: 'Cause for Concern',
     arLabel: 'يستدعي المتابعة (مصدر قلق)',
-    badgeClass:
-      'bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950/70 dark:text-rose-200 dark:border-rose-700',
-    printBg: '#FFF1F2',
-    printText: '#9F1239',
-    printBorder: '#FDA4AF',
+    ...HOUSE_EFFORT_BADGE_TOKENS[5],
   },
 ] as const;
 
@@ -179,11 +144,7 @@ export const UNASSESSED_ACHIEVEMENT_META = {
   officialDescriptor: 'Not yet assessed this term',
   ks2CurriculumExpectation: 'Formative assessment evidence is still being gathered for this term.',
   arLabel: 'لم يُقيّم بعد',
-  badgeClass:
-    'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600',
-  printBg: '#F8FAFC',
-  printText: '#475569',
-  printBorder: '#CBD5E1',
+  ...HOUSE_ACHIEVEMENT_BADGE_TOKENS.Unassessed,
 };
 
 export function getAchievementMeta(code: SchoolAchievementCode): SchoolAchievementMeta | typeof UNASSESSED_ACHIEVEMENT_META {
@@ -397,21 +358,21 @@ export function buildOfficialGradingKeyHtml(opts?: {
           : eff.label;
     return `
       <tr style="break-inside:avoid;page-break-inside:avoid;">
-        <td style="border:1px solid #334155;padding:5px 10px;text-align:center;font-weight:800;color:#0F172A;width:44px;"><bdi dir="ltr">${ach.code}</bdi></td>
-        <td style="border:1px solid #334155;padding:5px 10px;color:#1E293B;">${achDesc}</td>
-        <td style="border:1px solid #334155;padding:5px 10px;text-align:center;font-weight:800;color:#0F172A;width:40px;"><bdi dir="ltr">${eff.code}</bdi></td>
-        <td style="border:1px solid #334155;padding:5px 10px;color:#1E293B;width:190px;">${effDesc}</td>
+        <td style="border:1px solid ${HOUSE_PRINT_TOKENS.borderStrong};padding:5px 10px;text-align:center;font-family:${HOUSE_PRINT_TOKENS.monoFamily};font-weight:800;background:${ach.printBg};color:${ach.printText};width:44px;"><bdi dir="ltr">${ach.code}</bdi></td>
+        <td style="border:1px solid ${HOUSE_PRINT_TOKENS.borderStrong};padding:5px 10px;color:${HOUSE_PRINT_TOKENS.inkPrimary};">${achDesc}</td>
+        <td style="border:1px solid ${HOUSE_PRINT_TOKENS.borderStrong};padding:5px 10px;text-align:center;font-family:${HOUSE_PRINT_TOKENS.monoFamily};font-weight:800;background:${eff.printBg};color:${eff.printText};width:40px;"><bdi dir="ltr">${eff.code}</bdi></td>
+        <td style="border:1px solid ${HOUSE_PRINT_TOKENS.borderStrong};padding:5px 10px;color:${HOUSE_PRINT_TOKENS.inkPrimary};width:190px;">${effDesc}</td>
       </tr>
     `;
   }).join('');
 
   return `
     <div class="hs-keep-together" style="break-inside:avoid;page-break-inside:avoid;margin-top:12px;">
-      <table dir="${isRtl ? 'rtl' : 'ltr'}" lang="${isRtl ? 'ar' : 'en'}" style="width:100%;border-collapse:collapse;font-size:11px;background:#FFFFFF;font-family:${isRtl ? "'Noto Sans Arabic', 'Plus Jakarta Sans', sans-serif" : "'Plus Jakarta Sans', 'Noto Sans Arabic', sans-serif"};">
+      <table dir="${isRtl ? 'rtl' : 'ltr'}" lang="${isRtl ? 'ar' : 'en'}" style="width:100%;border-collapse:collapse;font-size:11px;background:#FFFFFF;font-family:${isRtl ? HOUSE_PRINT_TOKENS.fontFamilyRtl : HOUSE_PRINT_TOKENS.fontFamilyLtr};">
         <thead>
-          <tr style="background:#F1F5F9;">
-            <th colspan="2" style="border:1px solid #334155;padding:6px 10px;text-align:center;font-weight:800;color:#0F172A;">${achHeader}</th>
-            <th colspan="2" style="border:1px solid #334155;padding:6px 10px;text-align:center;font-weight:800;color:#0F172A;">${effHeader}</th>
+          <tr style="background:${HOUSE_PRINT_TOKENS.headerBg};">
+            <th colspan="2" style="border:1px solid ${HOUSE_PRINT_TOKENS.headerBg};padding:6px 10px;text-align:center;font-weight:800;color:${HOUSE_PRINT_TOKENS.headerText};">${achHeader}</th>
+            <th colspan="2" style="border:1px solid ${HOUSE_PRINT_TOKENS.headerBg};padding:6px 10px;text-align:center;font-weight:800;color:${HOUSE_PRINT_TOKENS.headerText};">${effHeader}</th>
           </tr>
         </thead>
         <tbody>

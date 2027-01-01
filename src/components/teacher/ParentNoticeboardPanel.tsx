@@ -75,7 +75,7 @@ export function ParentNoticeboardPanel() {
     <section className="studio-card p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
+          <p className="font-mono text-xs font-extrabold text-strand-programming-deep">
             Live Family Broadcast · English + العربية
           </p>
           <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
@@ -248,7 +248,7 @@ export function ParentNoticeboardPanel() {
                 <button
                   type="button"
                   onClick={() => dataService.deleteParentNotice(notice.id)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                  className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-strand-media-tint px-2.5 py-1 text-xs font-bold text-strand-media-deep hover:bg-red-100"
                 >
                   <Trash2 className="h-3 w-3" />
                   Delete

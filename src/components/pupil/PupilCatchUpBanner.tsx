@@ -58,7 +58,7 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
                 <Clock className="h-4 w-4" />
               </div>
               <div>
-                <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-300">
+                <p className="font-mono text-xs font-extrabold text-amber-900 dark:text-amber-300">
                   Welcome Back! · 5-Minute Catch-Up Mission
                 </p>
                 <h2 className="font-display text-sm sm:text-base font-extrabold text-ink-primary dark:text-slate-100">
@@ -110,7 +110,7 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
           <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700 bg-amber-50 dark:bg-amber-950/50 px-5 py-4">
               <div>
-                <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-300">
+                <p className="font-mono text-xs font-extrabold text-amber-900 dark:text-amber-300">
                   5-Minute Catch-Up Mission
                 </p>
                 <h3 className="font-display text-base font-extrabold text-ink-primary dark:text-slate-100">

@@ -38,6 +38,7 @@ import {
   isQuizQuestion,
   isSequenceQuestion,
 } from '../../utils/aflHelpers';
+import { recordPupilAutoSaveEvent } from '../../utils/pupilAutoSaveState';
 import { shuffleQuestionOptions } from '../../utils/answerShuffle';
 import { dispatchCompanionCheer } from '../../utils/companionPrefs';
 import { magicSoundFx } from '../../utils/magicSoundFx';
@@ -178,6 +179,12 @@ export function MiniGameEngine({
       term: unit.term,
       lessonId: lesson.id,
       scorePct: cleanScore,
+    });
+    recordPupilAutoSaveEvent({
+      studentCode: student.code,
+      lessonId: lesson.id,
+      action: 'quiz-answer',
+      stage: 5,
     });
     if (cleanScore >= 60) {
       dataService.recordGamifiedCorrectAnswer(student.code, {
@@ -501,7 +508,7 @@ export function MiniGameEngine({
                         ? 'border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/55'
                         : feedback.tone === 'indigo'
                           ? 'border-blue-200 dark:border-blue-700 bg-strand-systems-tint/70 dark:bg-blue-950/55'
-                          : 'border-red-300 dark:border-rose-700 bg-strand-media-tint/80 dark:bg-rose-950/55'
+                          : 'border-red-300 dark:border-red-700 bg-strand-media-tint/80 dark:bg-red-950/55'
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
@@ -515,7 +522,7 @@ export function MiniGameEngine({
                                 ? 'text-amber-800 dark:text-amber-300'
                                 : feedback.tone === 'indigo'
                                   ? 'text-strand-systems-deep dark:text-blue-300'
-                                  : 'text-strand-media-deep dark:text-rose-300'
+                                  : 'text-strand-media-deep dark:text-red-300'
                           }`}
                         />
                         <h4 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
@@ -718,9 +725,9 @@ export function MiniGameEngine({
               : 'Good effort! Check the Quick Tip Scaffold and have another go to beat your score.';
         const accentRing =
           popupScore >= 80
-            ? 'from-emerald-500 via-teal-500 to-blue-600'
+            ? 'from-emerald-500 via-emerald-500 to-blue-600'
             : popupScore >= 60
-              ? 'from-amber-400 via-orange-500 to-rose-500'
+              ? 'from-amber-400 via-orange-500 to-red-500'
               : 'from-blue-500 via-blue-500 to-blue-500';
 
         return (
@@ -745,7 +752,7 @@ export function MiniGameEngine({
                   <span className="font-display text-5xl font-black tracking-tight text-slate-950 dark:text-white tabular-nums">
                     {animatedScore}%
                   </span>
-                  <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-300">
+                  <span className="font-mono text-xs font-extrabold text-slate-500 dark:text-slate-300">
                     Your Score
                   </span>
                 </div>
@@ -1037,7 +1044,7 @@ function LightningQuizRunner({
             if (optIdx === current.correctIndex) {
               cls = 'border-emerald-600 dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/75 text-emerald-950 dark:text-emerald-100 ring-2 ring-emerald-500/25';
             } else if (optIdx === selected) {
-              cls = 'border-red-500 dark:border-rose-500 bg-strand-media-tint dark:bg-rose-950/75 text-strand-media-deep dark:text-rose-100 ring-2 ring-red-400/20';
+              cls = 'border-red-500 dark:border-red-500 bg-strand-media-tint dark:bg-red-950/75 text-strand-media-deep dark:text-red-100 ring-2 ring-red-400/20';
             } else {
               cls = 'border-slate-300 dark:border-slate-700 bg-slate-100/60 dark:bg-slate-800/60 text-slate-400 dark:text-slate-400';
             }
@@ -1522,7 +1529,7 @@ function SpotTheBugRunner({
           let cls = 'border-slate-400 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 hover:border-strand-systems dark:hover:border-blue-400 hover:bg-blue-50/70 dark:hover:bg-blue-950/60';
           if (submitted) {
             if (isCorrect) cls = 'border-emerald-600 dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/75 text-emerald-950 dark:text-emerald-100';
-            else if (isPicked) cls = 'border-red-500 dark:border-rose-500 bg-strand-media-tint dark:bg-rose-950/75 text-strand-media-deep dark:text-rose-100';
+            else if (isPicked) cls = 'border-red-500 dark:border-red-500 bg-strand-media-tint dark:bg-red-950/75 text-strand-media-deep dark:text-red-100';
             else cls = 'border-slate-300 dark:border-slate-700 bg-slate-100/60 dark:bg-slate-800/60 text-slate-400 dark:text-slate-400';
           } else if (isPicked) {
             cls = 'border-strand-systems dark:border-blue-500 bg-blue-100 dark:bg-blue-950/80 text-blue-950 dark:text-blue-100 ring-2 ring-strand-systems/20';

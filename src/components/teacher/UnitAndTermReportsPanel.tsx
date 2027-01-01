@@ -263,7 +263,7 @@ export function UnitAndTermReportsPanel() {
       <div className="house-card-blue rounded-2xl bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3 no-print">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+            <p className="text-xs font-extrabold text-strand-systems">
               Parent-Ready Computing Reporting Suite
             </p>
             <h2 className="font-display text-lg font-extrabold text-ink-primary">
@@ -312,7 +312,7 @@ export function UnitAndTermReportsPanel() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
           <div className="lg:col-span-2">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <label className="text-xs font-bold text-slate-500 dark:text-slate-400">
               Year Group
             </label>
             <PrismSelect
@@ -330,7 +330,7 @@ export function UnitAndTermReportsPanel() {
           </div>
 
           <div className="lg:col-span-2">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <label className="text-xs font-bold text-slate-500 dark:text-slate-400">
               Class
             </label>
             <PrismSelect
@@ -348,7 +348,7 @@ export function UnitAndTermReportsPanel() {
           </div>
 
           <div className="lg:col-span-4">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <label className="text-xs font-bold text-slate-500 dark:text-slate-400">
               Pupil
             </label>
             <PrismSelect
@@ -367,7 +367,7 @@ export function UnitAndTermReportsPanel() {
 
           {reportKind === 'unit' ? (
             <div className="lg:col-span-4">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <label className="text-xs font-bold text-slate-500 dark:text-slate-400">
                 Computing Unit
               </label>
               <PrismSelect
@@ -385,7 +385,7 @@ export function UnitAndTermReportsPanel() {
             </div>
           ) : (
             <div className="lg:col-span-4">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <label className="text-xs font-bold text-slate-500 dark:text-slate-400">
                 Academic Term
               </label>
               <PrismSelect
@@ -474,7 +474,7 @@ export function UnitAndTermReportsPanel() {
         {/* Official School Masthead */}
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+            <p className="text-xs font-extrabold text-strand-systems">
               {SCHOOL_INFO.schoolName} · KS2 Computing
             </p>
             <h3 className="font-display text-2xl font-extrabold text-ink-primary">
@@ -537,7 +537,7 @@ export function UnitAndTermReportsPanel() {
               </p>
               <div className="overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-canvas text-xs uppercase tracking-wider text-slate-600">
+                  <thead className="bg-canvas text-xs text-slate-600">
                     <tr>
                       <th className="px-3 py-2">Lesson</th>
                       <th className="px-3 py-2">RAG Check-In</th>
@@ -553,7 +553,7 @@ export function UnitAndTermReportsPanel() {
                         </td>
                         <td className="px-3 py-2">
                           <span
-                            className={`inline-flex rounded-full px-2 py-0.5 text-xs font-extrabold uppercase ${
+                            className={`inline-flex rounded-full px-2 py-0.5 text-xs font-extrabold ${
                               l.rag === 'green'
                                 ? 'bg-strand-programming-tint text-strand-programming-deep'
                                 : l.rag === 'amber'
@@ -605,7 +605,7 @@ export function UnitAndTermReportsPanel() {
             )}
 
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold text-slate-500">
                 Unit Summary Narrative (Editable before Printing or Emailing Parent)
               </label>
               <textarea
@@ -729,7 +729,7 @@ export function UnitAndTermReportsPanel() {
             </div>
 
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold text-slate-500">
                 Official End-of-{termReport.term} Computing Report Comment (Editable)
               </label>
               <textarea

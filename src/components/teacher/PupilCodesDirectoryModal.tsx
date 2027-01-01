@@ -547,7 +547,7 @@ export function PupilCodesDirectoryModal({
           {/* Row 1: Year Group Filter + Print Actions */}
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
-              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-slate-500 mr-1">
+              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-slate-500 mr-1">
                 <Filter className="h-3.5 w-3.5" />
                 Year:
               </span>
@@ -626,7 +626,7 @@ export function PupilCodesDirectoryModal({
 
           {/* Row 2: Dynamic Class Filter Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
-            <span className="shrink-0 text-xs font-extrabold uppercase tracking-wider text-slate-500 mr-1">
+            <span className="shrink-0 text-xs font-extrabold text-slate-500 mr-1">
               Class:
             </span>
             <button
@@ -744,7 +744,7 @@ export function PupilCodesDirectoryModal({
           {/* Quick Preview Sample Students Strip */}
           <section className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-xs font-extrabold uppercase tracking-wider text-slate-500">
+              <h3 className="font-display text-xs font-extrabold text-slate-500">
                 Quick Preview Sample Accounts (Years 3–6)
               </h3>
               <span className="text-xs font-semibold text-slate-500">

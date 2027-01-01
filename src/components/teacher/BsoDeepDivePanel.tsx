@@ -225,7 +225,7 @@ export function BsoDeepDivePanel({ db, yearFilter }: BsoDeepDivePanelProps) {
             Disaggregated attainment summary for {yearFilter} across All, SEND, Non-SEND, EAL, and Greater Depth cohorts.
           </caption>
           <thead>
-            <tr className="border-b-2 border-slate-200 dark:border-slate-700 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <tr className="border-b-2 border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
               <th scope="col" className="py-2 pr-3 font-extrabold">Cohort Group</th>
               <th scope="col" className="py-2 px-3 font-extrabold">Assessed / Total</th>
               <th scope="col" className="py-2 px-3 font-extrabold">Avg Practical (/25)</th>

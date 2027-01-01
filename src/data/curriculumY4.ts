@@ -934,7 +934,7 @@ export const YEAR4_LESSONS: Lesson[] = [
         'It will measure temperature instead',
       ],
       correctIndex: 0,
-      explanation: 'Sensor placement is crucial—even one stray folder over a light sensor ruins the dataset.',
+      explanation: 'Where you place a sensor really matters — even one stray folder over a light sensor spoils the readings.',
     },
     quickTip: 'Before pressing Start on any data logger, do a 3-point check: Right Sensor? Right Interval? Unblocked Spot?',
     bigIdea: 'To get trustworthy answers, your experiment must be fair and accurate. Today we plan every detail—question, sensor, safe placement, and interval—like real lab scientists.',
@@ -1099,7 +1099,7 @@ export const YEAR4_LESSONS: Lesson[] = [
     ],
     workedExample: {
       title: 'Framing the Subject',
-      walkthrough: 'Original photo shows a tiny bird in a huge blurry sky. Cropping neatly brings the bird front-and-centre with balanced space around it.',
+      walkthrough: 'Original photo shows a tiny wooden dhow in a huge empty bay. Cropping neatly brings the boat front-and-centre with balanced space around it.',
       takeaway: 'Good cropping removes clutter and highlights what matters.',
     },
     tryAtHome: {
@@ -1188,7 +1188,7 @@ export const YEAR4_LESSONS: Lesson[] = [
     stepByStep: [
       'Open a clear landscape or animal photo.',
       'Try adjusting Brightness and Contrast by small steps (+15 or -15) and watch shadows and highlights respond.',
-      'Test 2 colour moods: Historic (Black & White / Sepia) vs Vibrant Warm.',
+      'Test 2 colour moods: Historic (Black & White / Sepia) vs Bright & Warm.',
       'Save your favourite version and write one word describing its new mood.',
     ],
     workedExample: {
@@ -1243,12 +1243,12 @@ export const YEAR4_LESSONS: Lesson[] = [
     exceedingChallenge: {
       prompt: 'Why should you use short, gentle dabs with a slightly soft brush when cloning grass over a piece of litter?',
       options: [
-        'Soft edges blend seamlessly so nobody sees hard square stamps or repeating stripes',
+        'Soft edges blend smoothly so nobody sees hard square stamps or repeating stripes',
         'Hard giant brushes are invisible',
         'Cloning only works on Mondays',
       ],
       correctIndex: 0,
-      explanation: 'Soft brush edges and varied source points keep retouching natural and seamless.',
+      explanation: 'Soft brush edges and varied source points keep photo edits looking smooth and natural.',
     },
     quickTip: 'Think of the Clone tool like a magic paint roller that picks up real pixels from spot A and paints them smoothly onto spot B!',
     bigIdea: 'Ever wondered how magazine editors remove a stray wrapper from a park photo—or make two identical kittens sit side by side? They use the Clone tool to copy pixels from one spot to another.',
@@ -1848,7 +1848,7 @@ export const YEAR4_LESSONS: Lesson[] = [
         ],
         correctIndex: 1,
         hint: 'If you change 6 things at once and the game breaks, how will you know which one caused it?',
-        explanation: 'Small, iterative testing makes debugging effortless and helps you tune game difficulty accurately.',
+        explanation: 'Testing small changes as you go makes debugging much easier and helps you set a fair game difficulty.',
       },
     ],
     visualPreview: {

@@ -52,7 +52,7 @@ export function ESafetyCompliancePanel() {
     <section className="studio-card p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
+          <p className="font-mono text-xs font-extrabold text-strand-programming-deep">
             Safeguarding &amp; Acceptable Use · {ACADEMIC_YEAR}
           </p>
           <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
@@ -81,17 +81,17 @@ export function ESafetyCompliancePanel() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
-          <p className="text-xs font-extrabold uppercase text-emerald-800">Licensed Pupils</p>
+          <p className="text-xs font-extrabold text-emerald-800">Licensed Pupils</p>
           <p className="font-mono text-2xl font-black text-emerald-950 mt-0.5">
             {licensedCount} / {scopedStudents.length}
           </p>
         </div>
         <div className="rounded-xl border border-blue-200 bg-strand-systems-tint p-3.5">
-          <p className="text-xs font-extrabold uppercase text-strand-systems-deep">Compliance Rate</p>
+          <p className="text-xs font-extrabold text-strand-systems-deep">Compliance Rate</p>
           <p className="font-mono text-2xl font-black text-strand-systems-deep mt-0.5">{pct}%</p>
         </div>
         <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
-          <p className="text-xs font-extrabold uppercase text-amber-900">Pending Signatures</p>
+          <p className="text-xs font-extrabold text-amber-900">Pending Signatures</p>
           <p className="font-mono text-2xl font-black text-amber-950 mt-0.5">{unlicensed.length}</p>
         </div>
       </div>

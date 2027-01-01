@@ -706,7 +706,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
                     onChange={(e) => setRolloverConfirmText(e.target.value)}
                     placeholder="Type PROMOTE"
                     aria-label="Type PROMOTE to confirm cohort rollover"
-                    className="studio-input w-40 bg-white py-1.5 px-3 font-mono text-xs font-bold uppercase"
+                    className="studio-input w-40 bg-white py-1.5 px-3 font-mono text-xs font-bold"
                   />
                   <button
                     type="button"
@@ -782,13 +782,13 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
                     onChange={(e) => setResetConfirmText(e.target.value)}
                     placeholder="Type RESET"
                     aria-label="Type RESET to confirm clean slate"
-                    className="studio-input w-36 py-1.5 font-mono text-xs font-bold uppercase tracking-wider"
+                    className="studio-input w-36 py-1.5 font-mono text-xs font-bold"
                   />
                   <button
                     type="button"
                     disabled={resetConfirmText.trim().toUpperCase() !== 'RESET'}
                     onClick={handleResetDemo}
-                    className="rounded-lg bg-strand-media dark:bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-strand-media-deep dark:hover:bg-rose-800 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="rounded-lg bg-strand-media dark:bg-red-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-strand-media-deep dark:hover:bg-red-800 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     Backup &amp; Restore Clean Slate
                   </button>

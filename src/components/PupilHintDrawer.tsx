@@ -148,7 +148,7 @@ export function PupilHintDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[48px] min-w-[64px] shrink-0 rounded-xl border-b-4 active:border-b-0 active:translate-y-[3px] px-4 text-sm font-extrabold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
+            className="min-h-[48px] min-w-[64px] shrink-0 rounded-xl border border-b-2 active:border-b active:translate-y-[1px] px-4 text-sm font-extrabold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
             style={{
               backgroundColor: 'rgba(255, 255, 255, 0.2)',
               color: palette.solidTextHex,
@@ -192,7 +192,7 @@ export function PupilHintDrawer({
               borderColor: palette.borders[0],
             }}
           >
-            <span className="block font-mono text-xs font-extrabold uppercase text-slate-600 dark:text-slate-300">
+            <span className="block font-mono text-xs font-extrabold text-slate-600 dark:text-slate-300">
               Today&apos;s Goal
             </span>
             <p className="mt-1 text-sm sm:text-base font-semibold leading-relaxed text-slate-900 dark:text-slate-100">
@@ -227,7 +227,7 @@ export function PupilHintDrawer({
                     setPreviewScene(true);
                   }
                 }}
-                className="min-h-[40px] rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-900 transition hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-200"
+                className="min-h-[44px] rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-900 transition hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-200"
               >
                 {previewScene
                   ? `Next: ${FROSTED_SCENE_LIST[(sceneIndex + 1) % FROSTED_SCENE_LIST.length].label}`
@@ -283,7 +283,7 @@ export function PupilHintDrawer({
                     magicSoundFx.playTap();
                     void requestStepHint(item.step);
                   }}
-                  className={`min-h-[48px] rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-2.5 text-xs font-extrabold transition-all duration-150 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                  className={`min-h-[48px] rounded-xl border border-b-2 active:border-b active:translate-y-[1px] px-2.5 text-xs font-extrabold transition-all duration-150 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
                     isActive
                       ? 'shadow-xs'
                       : 'border-slate-300 border-b-slate-400 bg-white text-slate-800 hover:bg-slate-100 dark:border-slate-600 dark:border-b-slate-950 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700'
@@ -316,7 +316,7 @@ export function PupilHintDrawer({
             ) : hintText ? (
               <>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
+                  <span className="font-mono text-xs font-extrabold text-strand-systems-deep dark:text-blue-300">
                     Step {currentStep} Clue
                   </span>
                   <SpeechButton text={hintText} label="Read to Me" size="sm" />

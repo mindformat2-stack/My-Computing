@@ -968,7 +968,7 @@ export function BugBusterDefenseGame({
               </span>
               <span
                 className={`font-mono tabular-nums ${
-                  coreHp <= 2 ? 'text-rose-400' : coreHp <= 4 ? 'text-amber-300' : 'text-emerald-300'
+                  coreHp <= 2 ? 'text-red-400' : coreHp <= 4 ? 'text-amber-300' : 'text-emerald-300'
                 }`}
               >
                 {coreHp}/{maxCoreHp} ({corePct}%)
@@ -978,7 +978,7 @@ export function BugBusterDefenseGame({
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
                   coreHp <= 2
-                    ? 'bg-gradient-to-r from-strand-media to-rose-400'
+                    ? 'bg-gradient-to-r from-strand-media to-red-400'
                     : coreHp <= 4
                       ? 'bg-gradient-to-r from-amber-500 to-yellow-300'
                       : 'bg-gradient-to-r from-emerald-500 to-emerald-400'
@@ -1132,7 +1132,7 @@ export function BugBusterDefenseGame({
                 : 'border-emerald-400 bg-gradient-to-r from-emerald-500/35 to-transparent'
             }`}
           >
-            <span className="-rotate-90 whitespace-nowrap font-mono text-xs font-black tracking-[0.2em] text-emerald-100 uppercase">
+            <span className="-rotate-90 whitespace-nowrap font-mono text-xs font-black tracking-[0.2em] text-emerald-100">
               REACTOR CORE
             </span>
           </div>
@@ -1146,7 +1146,7 @@ export function BugBusterDefenseGame({
               return (
                 <div key={lane} className="relative h-36 sm:h-44 lg:h-48 w-full">
                   {/* Lane Label */}
-                  <span className="pointer-events-none absolute left-2 top-1.5 font-mono text-xs font-extrabold uppercase tracking-wider text-emerald-300/75">
+                  <span className="pointer-events-none absolute left-2 top-1.5 font-mono text-xs font-extrabold text-emerald-300/75">
                     Lane 0{lane + 1}
                   </span>
 
@@ -1255,7 +1255,7 @@ export function BugBusterDefenseGame({
                         className="pointer-events-auto cursor-crosshair absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center active:scale-90 focus:outline-none z-20"
                       >
                         <span
-                          className={`mb-0.5 rounded px-1.5 py-0.5 font-mono text-xs font-black uppercase shadow ${cfg.badgeClass}`}
+                          className={`mb-0.5 rounded px-1.5 py-0.5 font-mono text-xs font-black shadow ${cfg.badgeClass}`}
                         >
                           {cfg.difficultyLabel} · {cfg.resistLabel}
                         </span>
@@ -1376,7 +1376,7 @@ export function BugBusterDefenseGame({
               title="Defence Overwhelmed!"
               description="Tip: Use Shield Piercer turrets against Cobalt & Crimson flies, and tap Recharge +45⚡ & Heal to keep your turrets alive!"
               accent="rose"
-              icon={<AlertTriangle className="h-8 w-8 text-rose-400" />}
+              icon={<AlertTriangle className="h-8 w-8 text-red-400" />}
               stats={[
                 { label: 'Score', value: score, tone: 'emerald' },
                 { label: 'Zapped', value: bugsZapped, tone: 'blue' },

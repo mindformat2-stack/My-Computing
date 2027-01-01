@@ -5,6 +5,7 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  ChevronDown,
   Cpu,
   Film,
   Gamepad2,
@@ -28,6 +29,13 @@ import { dataService, useAfLDatabase, useAfLSelector } from '../../services/data
 import type { Lesson, Student, Unit } from '../../types/afl';
 import { getPupilFirstName } from '../../utils/aflHelpers';
 import { magicSoundFx } from '../../utils/magicSoundFx';
+import {
+  flushPupilOfflineQueue,
+  persistPupilAutoSaveAction,
+  resolvePupilAutoSavePill,
+  subscribePupilAutoSave,
+  type PupilAutoSavePillDisplay,
+} from '../../utils/pupilAutoSaveState';
 import { buildUnitPreBaselineQuestions } from '../../utils/pedagogyUpgradesEngine';
 import { getSafetyTipForMascot, toRigCharacterId } from '../../utils/physicalSafety';
 import {
@@ -52,9 +60,16 @@ import {
   RIG_CHARACTER_NAMES,
   type RigCharacterId,
 } from '../shared/AnimatedPlatformCharacter';
+import { AnimatedConceptWalkthrough } from '../shared/AnimatedConceptWalkthrough';
+import { FlagshipRealWorldSimulationLab } from '../shared/FlagshipRealWorldSimulations';
 import { LessonExplainerVideoPlayer } from '../shared/LessonExplainerVideoPlayer';
 import { PrismExpandable } from '../shared/PrismExpandable';
 import { LessonPictureLightbox } from '../shared/SafeLessonMediaStrip';
+import cardBgDataGold from '../../assets/images/card_bg_data_gold_1798841298752.jpg';
+import cardBgMediaVermilion from '../../assets/images/card_bg_media_vermilion_clean_1798841314340.jpg';
+import cardBgProgrammingEmerald from '../../assets/images/card_bg_programming_emerald_1798841297798.jpg';
+import cardBgSafetyEmerald from '../../assets/images/card_bg_safety_emerald_1798841297211.jpg';
+import cardBgSystemsCobalt from '../../assets/images/card_bg_systems_cobalt_1798841298507.jpg';
 import { FourStrandBar } from '../shared/SchoolBrandMark';
 import { SpeechButton } from '../shared/SpeechButton';
 
@@ -67,7 +82,7 @@ const STRAND_MASCOT_MAP: Record<PresentationStrandKey, RigCharacterId> = {
 
 const MASCOT_CHEER_LINES = [
   'Ready to think, code, and create today?',
-  'Take it one step at a time — you have got this!',
+  'Take it one step at a time and test as you go.',
   'Spot a bug? Debugging is how real programmers learn!',
 ] as const;
 
@@ -188,6 +203,11 @@ export function SequencedLessonJourney({
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine === false : false
   );
+  const [autoSavePill, setAutoSavePill] = useState<PupilAutoSavePillDisplay>(() =>
+    resolvePupilAutoSavePill(typeof navigator !== 'undefined' ? navigator.onLine !== false : true, 0)
+  );
+  const [stageOverviewOpen, setStageOverviewOpen] = useState(false);
+  const [stage2MediaTab, setStage2MediaTab] = useState<'film' | 'slides'>('film');
   const existingBaseline = useAfLSelector(
     (s) => s.settings.schedule.unitBaselines?.[`${student.code}::${unit.id}`]
   );
@@ -386,9 +406,25 @@ export function SequencedLessonJourney({
   const offlineStepStorageKey = `mycomputing_offline_step_v1_${student.code}_${lesson.id}`;
 
   useEffect(() => {
+    return subscribePupilAutoSave(({ record, pill }) => {
+      if (record.studentCode === student.code && record.lessonId === lesson.id) {
+        setAutoSavePill(pill);
+      }
+    });
+  }, [student.code, lesson.id]);
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
     const handleOnline = () => {
       setIsOffline(false);
+      flushPupilOfflineQueue(
+        typeof window !== 'undefined' ? window.localStorage : null,
+        student.code,
+        (item) => {
+          dataService.savePupilJourneyStep(student.code, item.lessonId, item.stage);
+        }
+      );
+      setAutoSavePill(resolvePupilAutoSavePill(true, 0));
       try {
         const queuedRaw = window.localStorage.getItem(offlineStepStorageKey);
         if (queuedRaw) {
@@ -402,7 +438,10 @@ export function SequencedLessonJourney({
         // Ignore storage errors
       }
     };
-    const handleOffline = () => setIsOffline(true);
+    const handleOffline = () => {
+      setIsOffline(true);
+      setAutoSavePill(resolvePupilAutoSavePill(false, 1));
+    };
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
     return () => {
@@ -512,6 +551,18 @@ export function SequencedLessonJourney({
       } else if (safeTarget < currentStep) {
         magicSoundFx.playTabSwitch();
       }
+      const { pill } = persistPupilAutoSaveAction(
+        typeof window !== 'undefined' ? window.localStorage : null,
+        {
+          studentCode: student.code,
+          lessonId: lesson.id,
+          action: 'stage-change',
+          stage: safeTarget,
+          isOnline: !isOffline,
+        }
+      );
+      setAutoSavePill(pill);
+      setStageOverviewOpen(false);
       try {
         window.localStorage.setItem(
           offlineStepStorageKey,
@@ -652,12 +703,88 @@ export function SequencedLessonJourney({
                   · {dateRangeLabel}
                 </span>
               )}
-              {isOffline && (
-                <span className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-900">
-                  <WifiOff className="h-3 w-3 shrink-0" />
-                  Saved offline
-                </span>
-              )}
+              {/* Action-Level Auto-Save Status Pill (☁️ Saved / 📴 Saved Offline) */}
+              <span
+                role="status"
+                aria-live="polite"
+                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-extrabold ${
+                  isOffline || autoSavePill.tone === 'offline'
+                    ? 'border-amber-400 bg-amber-50 text-amber-950 dark:border-amber-500/70 dark:bg-amber-950/60 dark:text-amber-200'
+                    : 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200'
+                }`}
+              >
+                {isOffline ? (
+                  <>
+                    <WifiOff className="h-3 w-3 shrink-0" />
+                    <span>📴 Saved Offline</span>
+                  </>
+                ) : (
+                  <span>{autoSavePill.label}</span>
+                )}
+              </span>
+
+              {/* Quick-Jump Stage Overview Popover (Harmonised Stages 1–5) */}
+              <div className="relative no-print">
+                <button
+                  type="button"
+                  aria-expanded={stageOverviewOpen}
+                  aria-haspopup="menu"
+                  onClick={() => {
+                    magicSoundFx.playTap();
+                    setStageOverviewOpen((v) => !v);
+                  }}
+                  className="inline-flex min-h-[48px] items-center gap-1 rounded-xl border border-blue-900/25 dark:border-blue-400/35 bg-white/95 dark:bg-slate-800/95 px-3 py-1.5 text-xs font-extrabold text-blue-950 dark:text-slate-100 hover:border-blue-700 active:translate-y-[1px] transition-all duration-150"
+                >
+                  <span>Stages ({Math.min(5, currentStep)}/5)</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                </button>
+                {stageOverviewOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Quick-jump stage overview"
+                    className="liquid-glass-card absolute left-0 top-full z-40 mt-1.5 w-72 rounded-2xl border-2 border-blue-900/20 dark:border-blue-400/35 bg-white/95 dark:bg-slate-900/95 p-2 shadow-xl space-y-1.5"
+                  >
+                    {[
+                      { index: 1, title: 'Mission & Warm-Up' },
+                      { index: 2, title: 'Explore & Concept Film' },
+                      { index: 3, title: 'Build & Practice Lab' },
+                      { index: 4, title: 'Traffic Light Check-In' },
+                      { index: 5, title: 'Quiz & Celebrate' },
+                    ].map((st) => {
+                      const isDone =
+                        st.index === 5
+                          ? completedSteps.includes(5) || completedSteps.includes(6)
+                          : completedSteps.includes(st.index);
+                      const isLocked = st.index > maxAllowedStep || (isTeacherHeld && st.index !== currentStep);
+                      const isCurrent = currentStep === st.index || (st.index === 5 && currentStep >= 5);
+                      return (
+                        <button
+                          key={st.index}
+                          type="button"
+                          role="menuitem"
+                          disabled={isLocked}
+                          onClick={() => goToStep(st.index)}
+                          className={`min-h-[48px] w-full flex items-center justify-between gap-2 rounded-xl border-b-2 px-3 py-2 text-start text-xs font-extrabold active:border-b active:translate-y-[1px] transition-all duration-150 ${
+                            isCurrent
+                              ? 'border-blue-950 bg-blue-900 text-white'
+                              : isLocked
+                                ? 'border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800/50 text-slate-400 cursor-not-allowed'
+                                : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-blue-50 dark:hover:bg-blue-950/60'
+                          }`}
+                        >
+                          <span>
+                            Stage {st.index}/5 · {st.title}
+                          </span>
+                          <span className="font-mono text-xs">
+                            {isDone ? '✓' : isLocked ? '🔒' : isCurrent ? '●' : '→'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
               {isHomeMode && (
                 <span className="inline-flex items-center gap-1 rounded-md bg-strand-data-tint border border-strand-data/40 px-2 py-0.5 text-strand-data-deep">
                   <Home className="h-3 w-3" />
@@ -798,7 +925,7 @@ export function SequencedLessonJourney({
                   disabled={locked}
                   onClick={() => goToStep(item.stepTarget)}
                   aria-current={active ? 'step' : undefined}
-                  className={`tactile-pill flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-3 text-xs sm:text-sm font-extrabold transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems ${
+                  className={`tactile-pill flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl px-3 text-xs sm:text-sm font-extrabold transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems ${
                     active
                       ? 'text-white shadow-md'
                       : locked
@@ -834,7 +961,7 @@ export function SequencedLessonJourney({
                   {/* Luminous Continuous 3D Rail linking Centers of Steps 1..6 */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-[39px] sm:top-[43px] left-[8.33%] right-[8.33%] h-2.5 rounded-full bg-[#E2E8F0] shadow-inner overflow-hidden"
+                    className="pointer-events-none absolute top-[39px] sm:top-[43px] left-[8.33%] right-[8.33%] h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 shadow-inner overflow-hidden"
                   >
                     <div
                       className="pathway-beam-flow h-full rounded-full transition-all duration-500 ease-out"
@@ -870,7 +997,7 @@ export function SequencedLessonJourney({
                           {isCurrent && (
                             <span
                               aria-hidden="true"
-                              className="pathway-here-float pointer-events-none absolute -top-5 sm:-top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink-primary px-2 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-amber-300 shadow-[0_4px_12px_rgba(17,24,39,0.28)]"
+                              className="pathway-here-float pointer-events-none absolute -top-5 sm:-top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink-primary px-2 py-0.5 text-xs font-bold text-amber-300 shadow-xs"
                             >
                               Here
                             </span>
@@ -897,11 +1024,11 @@ export function SequencedLessonJourney({
                             <span
                               className={`pathway-node-3d relative z-10 flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full border-2 font-mono text-xs sm:text-sm font-black transition-all duration-200 ${
                                 isCurrent
-                                  ? 'scale-110 -translate-y-1 border-white bg-gradient-to-b from-[#3B6EF6] via-strand-systems to-strand-systems-deep text-white'
+                                  ? 'scale-110 -translate-y-1 border-white bg-gradient-to-b from-blue-500 via-strand-systems to-strand-systems-deep text-white'
                                   : isDone
-                                    ? 'border-white bg-gradient-to-b from-[#16A37F] to-strand-programming text-white group-hover:-translate-y-0.5'
+                                    ? 'border-white bg-gradient-to-b from-emerald-500 to-strand-programming text-white group-hover:-translate-y-0.5'
                                     : isLocked
-                                      ? 'border-[#CBD5E1] dark:border-slate-600 bg-gradient-to-b from-slate-50 to-[#E2E8F0] dark:from-slate-800 dark:to-slate-900 text-slate-500 dark:text-slate-400'
+                                      ? 'border-slate-300 dark:border-slate-600 bg-gradient-to-b from-slate-50 to-slate-200 dark:from-slate-800 dark:to-slate-900 text-slate-500 dark:text-slate-400'
                                       : 'border-strand-systems/40 dark:border-blue-500/60 bg-gradient-to-b from-white to-strand-systems-tint dark:from-slate-800 dark:to-blue-950/75 text-strand-systems-deep dark:text-blue-200 group-hover:-translate-y-0.5 group-hover:border-strand-systems'
                               }`}
                             >
@@ -945,7 +1072,7 @@ export function SequencedLessonJourney({
                           </span>
 
                           {isTeacherLocked && !isCurrent && (
-                            <span className="hidden sm:inline font-mono text-xs font-bold uppercase text-strand-data-deep">
+                            <span className="hidden sm:inline text-xs font-semibold text-strand-data-deep">
                               Paused
                             </span>
                           )}
@@ -974,7 +1101,7 @@ export function SequencedLessonJourney({
           }}
         >
           <div className="space-y-0.5 min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-ink-secondary">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-ink-secondary">
               {reasoningBridge.previous && (
                 <>
                   <span>{reasoningBridge.previous.shortLabel}</span>
@@ -1041,12 +1168,13 @@ export function SequencedLessonJourney({
 
                 <div className="relative z-10 flex flex-col-reverse md:flex-row md:items-center justify-between gap-5">
                   <div className="min-w-0 flex-1 space-y-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-xs px-3 py-1 font-mono text-xs font-extrabold uppercase tracking-wider text-amber-300 border border-amber-300/35">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold">
+                      <span className="inline-flex items-center gap-1.5 text-amber-300">
                         <Target className="h-3.5 w-3.5 shrink-0" />
                         <span>Stage 1 of 5 · Mission &amp; WALT</span>
                       </span>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 font-mono text-xs font-bold text-blue-100 border border-white/15">
+                      <span aria-hidden="true" className="text-blue-200/60">·</span>
+                      <span className="inline-flex items-center gap-1.5 text-blue-100">
                         <Cpu className="h-3.5 w-3.5 text-amber-300 shrink-0" />
                         <span>{unitPalette.strandName}</span>
                       </span>
@@ -1190,7 +1318,7 @@ export function SequencedLessonJourney({
                   <div className="space-y-3 pt-1">
                     {lesson.homePack?.bigIdea && (
                       <div className="rounded-xl border border-strand-systems/15 bg-canvas p-3.5">
-                        <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep mb-1">
+                        <p className="text-xs font-semibold text-strand-systems-deep mb-1">
                           Big Idea
                         </p>
                         <p className="font-sans text-sm text-ink-primary leading-relaxed">
@@ -1199,7 +1327,7 @@ export function SequencedLessonJourney({
                       </div>
                     )}
                     <div className="space-y-2">
-                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-ink-secondary">
+                      <p className="text-xs font-semibold text-ink-secondary">
                         I can:
                       </p>
                       <ol className="space-y-1.5">
@@ -1222,7 +1350,7 @@ export function SequencedLessonJourney({
                 <>
                   {lesson.homePack?.bigIdea && (
                     <div className="rounded-xl border border-strand-systems/15 bg-canvas p-4">
-                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep mb-1">
+                      <p className="text-xs font-semibold text-strand-systems-deep mb-1">
                         Big Idea
                       </p>
                       <p className="font-sans text-sm text-ink-primary leading-relaxed">
@@ -1232,7 +1360,7 @@ export function SequencedLessonJourney({
                   )}
 
                   <div className="space-y-2">
-                    <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-ink-secondary">
+                    <p className="text-xs font-semibold text-ink-secondary">
                       By the end of this lesson, I can:
                     </p>
                     <ol className="space-y-2">
@@ -1257,7 +1385,7 @@ export function SequencedLessonJourney({
                 <div className="surface-elevated rounded-2xl border-strand-programming/30 bg-strand-programming-tint/75 dark:bg-emerald-950/35 p-4 space-y-3 no-print">
                   <div className="flex flex-wrap items-center justify-between gap-2.5">
                     <div>
-                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep dark:text-emerald-300">
+                      <p className="text-xs font-semibold text-strand-programming-deep dark:text-emerald-300">
                         Start-of-Unit Check (Optional · 3 min)
                       </p>
                       <p className="text-sm text-ink-primary font-semibold leading-relaxed">
@@ -1298,7 +1426,7 @@ export function SequencedLessonJourney({
                                     magicSoundFx.playTap();
                                     setBaselineAnswers((prev) => ({ ...prev, [q.id]: oi }));
                                   }}
-                                  className={`tactile-pill rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-3 py-2 text-left text-xs sm:text-sm font-bold transition-all ${
+                                  className={`tactile-pill rounded-xl px-3 py-2 text-start text-xs sm:text-sm font-bold transition-all ${
                                     picked
                                       ? 'border-strand-programming-deep border-b-emerald-950 bg-strand-programming text-white'
                                       : 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-programming'
@@ -1339,7 +1467,7 @@ export function SequencedLessonJourney({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2.5">
                     <div>
-                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
+                      <p className="text-xs font-semibold text-strand-systems-deep dark:text-blue-300">
                         Weekly Spiral Warm-Up ({spiralWarmUpQuestions.length} Interleaved Checks · 2 min)
                       </p>
                       <p className="text-sm text-ink-primary font-semibold leading-relaxed">
@@ -1393,7 +1521,7 @@ export function SequencedLessonJourney({
                                   ? oi === q.correctIndex
                                     ? 'border-strand-programming border-b-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-950 dark:text-emerald-100 font-extrabold'
                                     : isPicked
-                                      ? 'border-strand-media border-b-rose-800 bg-strand-media-tint dark:bg-rose-950/60 text-strand-media-deep dark:text-rose-200'
+                                      ? 'border-strand-media border-b-rose-800 bg-strand-media-tint dark:bg-red-950/60 text-strand-media-deep dark:text-red-200'
                                       : 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-900 bg-slate-50 dark:bg-slate-800/50 text-slate-500'
                                   : 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems';
                                 return (
@@ -1407,7 +1535,7 @@ export function SequencedLessonJourney({
                                       else magicSoundFx.playGentleMiss();
                                       setSpiralAnswers((prev) => ({ ...prev, [q.id]: oi }));
                                     }}
-                                    className={`tactile-pill rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-3 py-2 text-left text-xs sm:text-sm font-semibold transition-all ${highlightClass}`}
+                                    className={`tactile-pill rounded-xl px-3 py-2 text-start text-xs sm:text-sm font-semibold transition-all ${highlightClass}`}
                                   >
                                     {opt}
                                   </button>
@@ -1466,7 +1594,7 @@ export function SequencedLessonJourney({
           <div className="space-y-4">
             <div className="surface-elevated flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3.5 no-print">
               <div className="min-w-0">
-                <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-300">
+                <p className="text-xs font-semibold text-strand-systems dark:text-blue-300">
                   Stage 2 of 5 · Explore &amp; Vocab
                 </p>
                 <p className="text-base leading-[1.6] font-semibold text-ink-primary">
@@ -1482,7 +1610,7 @@ export function SequencedLessonJourney({
             {isUpperKs2FadeEligible && (
               <div className="surface-elevated no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border-strand-systems/30 bg-strand-systems-tint/70 dark:bg-slate-900/90 px-4 py-3.5">
                 <div className="min-w-0 space-y-0.5">
-                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
+                  <p className="text-xs font-semibold text-strand-systems-deep dark:text-blue-300">
                     Upper KS2 Independent Stretch · Worked-Example Fade
                   </p>
                   <p className="text-xs sm:text-sm font-semibold text-ink-primary">
@@ -1499,7 +1627,7 @@ export function SequencedLessonJourney({
                   }}
                   className={`${
                     workedExampleFaded ? 'tactile-btn-primary' : 'tactile-btn-secondary'
-                  } px-4 text-xs sm:text-sm whitespace-nowrap shrink-0`}
+                  } w-full sm:w-auto px-4 text-xs sm:text-sm text-center shrink-0`}
                 >
                   {workedExampleFaded
                     ? 'Reveal Worked Example & Slides'
@@ -1518,66 +1646,71 @@ export function SequencedLessonJourney({
 
               const themeStyle = isMedia
                 ? {
-                    band: 'from-rose-600 via-red-500 to-amber-500',
-                    softBg: 'from-rose-50 via-white to-amber-50/70 dark:from-rose-950/60 dark:via-slate-900 dark:to-amber-950/40',
-                    border: 'border-rose-300 border-b-rose-400 dark:border-rose-700 dark:border-b-rose-950',
-                    badge: 'bg-rose-600 text-white',
-                    accentText: 'text-rose-800 dark:text-rose-200',
-                    hintBox: 'border-rose-300/70 bg-rose-100/70 dark:bg-rose-950/70',
-                    stroke: '#e11d48',
-                    backBorder: 'border-rose-600 border-b-rose-900',
-                    backBg: 'from-rose-100 to-amber-50 dark:from-rose-950 dark:to-slate-900',
+                    band: 'from-strand-media via-strand-media-deep to-strand-data',
+                    softBg: 'from-[#FFF1EE] via-[#FFF8F6] to-amber-50/90 dark:from-slate-900 dark:via-slate-900 dark:to-red-950/55',
+                    border: 'border-strand-media/35 hover:border-strand-media/75 dark:border-red-400/35 dark:hover:border-red-400/70',
+                    badge: 'bg-strand-media text-white',
+                    accentText: 'text-strand-media-deep dark:text-red-300',
+                    scrim: 'from-[#FFF1EE]/92 via-[#FFF1EE]/74 to-transparent dark:from-slate-900/95 dark:via-slate-900/84 dark:to-slate-900/35',
+                    backScrim: 'from-[#FFF1EE]/95 via-white/92 to-[#FFF1EE]/82 dark:from-slate-900/96 dark:via-slate-900/92 dark:to-slate-900/75',
+                    backBorder: 'border-strand-media/65 dark:border-red-400/60',
+                    backBg: 'from-strand-media-tint via-white to-amber-50/80 dark:from-red-950/55 dark:via-slate-900 dark:to-slate-900',
+                    bgImage: cardBgMediaVermilion,
                     kind: 'media' as const,
                   }
                 : isCoding
                   ? {
-                      band: 'from-emerald-600 via-teal-600 to-cyan-600',
-                      softBg: 'from-emerald-50 via-white to-cyan-50/70 dark:from-emerald-950/60 dark:via-slate-900 dark:to-cyan-950/40',
-                      border: 'border-emerald-300 border-b-emerald-500 dark:border-emerald-700 dark:border-b-emerald-950',
-                      badge: 'bg-emerald-600 text-white',
-                      accentText: 'text-emerald-900 dark:text-emerald-200',
-                      hintBox: 'border-emerald-300/70 bg-emerald-100/70 dark:bg-emerald-950/70',
-                      stroke: '#059669',
-                      backBorder: 'border-emerald-600 border-b-emerald-900',
-                      backBg: 'from-emerald-100 to-teal-50 dark:from-emerald-950 dark:to-slate-900',
+                      band: 'from-strand-programming via-strand-programming-deep to-strand-systems',
+                      softBg: 'from-[#ECFBF6] via-[#F5FDFB] to-blue-50/85 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/55',
+                      border: 'border-strand-programming/35 hover:border-strand-programming/75 dark:border-emerald-400/35 dark:hover:border-emerald-400/70',
+                      badge: 'bg-strand-programming text-white',
+                      accentText: 'text-strand-programming-deep dark:text-emerald-300',
+                      scrim: 'from-[#ECFBF6]/92 via-[#ECFBF6]/74 to-transparent dark:from-slate-900/95 dark:via-slate-900/84 dark:to-slate-900/35',
+                      backScrim: 'from-[#ECFBF6]/95 via-white/92 to-[#ECFBF6]/82 dark:from-slate-900/96 dark:via-slate-900/92 dark:to-slate-900/75',
+                      backBorder: 'border-strand-programming/65 dark:border-emerald-400/60',
+                      backBg: 'from-strand-programming-tint via-white to-slate-50 dark:from-emerald-950/55 dark:via-slate-900 dark:to-slate-900',
+                      bgImage: cardBgProgrammingEmerald,
                       kind: 'coding' as const,
                     }
                   : isData
                     ? {
-                        band: 'from-amber-500 via-orange-500 to-yellow-500',
-                        softBg: 'from-amber-50 via-white to-yellow-50/70 dark:from-amber-950/60 dark:via-slate-900 dark:to-orange-950/40',
-                        border: 'border-amber-300 border-b-amber-500 dark:border-amber-700 dark:border-b-amber-950',
-                        badge: 'bg-amber-500 text-slate-950',
-                        accentText: 'text-amber-900 dark:text-amber-200',
-                        hintBox: 'border-amber-400/70 bg-amber-100/70 dark:bg-amber-950/70',
-                        stroke: '#d97706',
-                        backBorder: 'border-amber-600 border-b-amber-900',
-                        backBg: 'from-amber-100 to-yellow-50 dark:from-amber-950 dark:to-slate-900',
+                        band: 'from-strand-data via-amber-500 to-strand-data-deep',
+                        softBg: 'from-[#FFFBEB] via-[#FFFDF5] to-amber-100/75 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/55',
+                        border: 'border-strand-data/40 hover:border-strand-data/80 dark:border-amber-400/35 dark:hover:border-amber-400/70',
+                        badge: 'bg-strand-data text-slate-950',
+                        accentText: 'text-strand-data-deep dark:text-amber-300',
+                        scrim: 'from-[#FFFBEB]/92 via-[#FFFBEB]/74 to-transparent dark:from-slate-900/95 dark:via-slate-900/84 dark:to-slate-900/35',
+                        backScrim: 'from-[#FFFBEB]/95 via-white/92 to-[#FFFBEB]/82 dark:from-slate-900/96 dark:via-slate-900/92 dark:to-slate-900/75',
+                        backBorder: 'border-strand-data/70 dark:border-amber-400/60',
+                        backBg: 'from-strand-data-tint via-white to-slate-50 dark:from-amber-950/55 dark:via-slate-900 dark:to-slate-900',
+                        bgImage: cardBgDataGold,
                         kind: 'data' as const,
                       }
                     : isSafety
                       ? {
-                          band: 'from-blue-600 via-blue-600 to-blue-500',
-                          softBg: 'from-blue-50 via-white to-blue-50/70 dark:from-blue-950/60 dark:via-slate-900 dark:to-blue-950/40',
-                          border: 'border-blue-300 border-b-indigo-500 dark:border-blue-700 dark:border-b-indigo-950',
-                          badge: 'bg-blue-600 text-white',
-                          accentText: 'text-blue-900 dark:text-blue-200',
-                          hintBox: 'border-blue-300/70 bg-blue-100/70 dark:bg-blue-950/70',
-                          stroke: '#4f46e5',
-                          backBorder: 'border-blue-600 border-b-indigo-900',
-                          backBg: 'from-blue-100 to-blue-50 dark:from-blue-950 dark:to-slate-900',
+                          band: 'from-strand-programming via-house-royal to-strand-data',
+                          softBg: 'from-[#ECFBF6] via-[#F4FBF9] to-blue-50/85 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/55',
+                          border: 'border-strand-programming/35 hover:border-strand-programming/75 dark:border-emerald-400/35 dark:hover:border-emerald-400/70',
+                          badge: 'bg-strand-programming text-white',
+                          accentText: 'text-strand-programming-deep dark:text-emerald-300',
+                          scrim: 'from-[#ECFBF6]/92 via-[#ECFBF6]/74 to-transparent dark:from-slate-900/95 dark:via-slate-900/84 dark:to-slate-900/35',
+                          backScrim: 'from-[#ECFBF6]/95 via-white/92 to-[#ECFBF6]/82 dark:from-slate-900/96 dark:via-slate-900/92 dark:to-slate-900/75',
+                          backBorder: 'border-strand-programming/65 dark:border-emerald-400/60',
+                          backBg: 'from-strand-programming-tint via-white to-slate-50 dark:from-blue-950/55 dark:via-slate-900 dark:to-slate-900',
+                          bgImage: cardBgSafetyEmerald,
                           kind: 'safety' as const,
                         }
                       : {
-                          band: 'from-blue-600 via-blue-600 to-blue-600',
-                          softBg: 'from-blue-50 via-white to-blue-50/70 dark:from-blue-950/60 dark:via-slate-900 dark:to-blue-950/40',
-                          border: 'border-blue-300 border-b-blue-500 dark:border-blue-700 dark:border-b-blue-950',
-                          badge: 'bg-blue-600 text-white',
-                          accentText: 'text-blue-900 dark:text-blue-200',
-                          hintBox: 'border-blue-300/70 bg-blue-100/70 dark:bg-blue-950/70',
-                          stroke: '#2563eb',
-                          backBorder: 'border-blue-600 border-b-blue-900',
-                          backBg: 'from-blue-100 to-blue-50 dark:from-blue-950 dark:to-slate-900',
+                          band: 'from-strand-systems via-house-royal to-strand-data',
+                          softBg: 'from-[#EEF3FF] via-[#F6F9FF] to-blue-100/75 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/55',
+                          border: 'border-strand-systems/35 hover:border-strand-systems/75 dark:border-blue-400/35 dark:hover:border-blue-400/70',
+                          badge: 'bg-strand-systems text-white',
+                          accentText: 'text-strand-systems-deep dark:text-blue-300',
+                          scrim: 'from-[#EEF3FF]/92 via-[#EEF3FF]/74 to-transparent dark:from-slate-900/95 dark:via-slate-900/84 dark:to-slate-900/35',
+                          backScrim: 'from-[#EEF3FF]/95 via-white/92 to-[#EEF3FF]/82 dark:from-slate-900/96 dark:via-slate-900/92 dark:to-slate-900/75',
+                          backBorder: 'border-strand-systems/65 dark:border-blue-400/60',
+                          backBg: 'from-strand-systems-tint via-white to-slate-50 dark:from-blue-950/55 dark:via-slate-900 dark:to-slate-900',
+                          bgImage: cardBgSystemsCobalt,
                           kind: 'systems' as const,
                         };
 
@@ -1585,7 +1718,7 @@ export function SequencedLessonJourney({
                 const t = termText.toLowerCase();
                 if (t.includes('wave') || t.includes('audio') || t.includes('sound') || t.includes('podcast') || t.includes('mic') || kind === 'media') {
                   return (
-                    <svg viewBox="0 0 110 54" className="h-14 w-28 opacity-30 dark:opacity-40" aria-hidden="true">
+                    <svg viewBox="0 0 110 54" className="h-14 w-28 opacity-25 dark:opacity-35" aria-hidden="true">
                       {[10, 22, 34, 46, 58, 70, 82, 94].map((x, i) => {
                         const h = [12, 26, 40, 20, 44, 30, 18, 12][i];
                         return <rect key={x} x={x} y={27 - h / 2} width="6" height={h} rx="3" fill={stroke} />;
@@ -1595,7 +1728,7 @@ export function SequencedLessonJourney({
                 }
                 if (kind === 'coding' || t.includes('loop') || t.includes('code') || t.includes('algorithm')) {
                   return (
-                    <svg viewBox="0 0 110 54" className="h-14 w-28 opacity-25 dark:opacity-35" aria-hidden="true" fill="none" stroke={stroke} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                    <svg viewBox="0 0 110 54" className="h-14 w-28 opacity-20 dark:opacity-30" aria-hidden="true" fill="none" stroke={stroke} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
                       <polyline points="34,12 16,27 34,42" />
                       <polyline points="76,12 94,27 76,42" />
                       <line x1="60" y1="10" x2="50" y2="44" />
@@ -1604,7 +1737,7 @@ export function SequencedLessonJourney({
                 }
                 if (kind === 'data' || t.includes('chart') || t.includes('graph') || t.includes('data')) {
                   return (
-                    <svg viewBox="0 0 110 54" className="h-14 w-28 opacity-25 dark:opacity-35" aria-hidden="true">
+                    <svg viewBox="0 0 110 54" className="h-14 w-28 opacity-20 dark:opacity-30" aria-hidden="true">
                       <rect x="14" y="28" width="14" height="20" rx="3" fill={stroke} />
                       <rect x="36" y="16" width="14" height="32" rx="3" fill={stroke} />
                       <rect x="58" y="8" width="14" height="40" rx="3" fill={stroke} />
@@ -1614,14 +1747,14 @@ export function SequencedLessonJourney({
                 }
                 if (kind === 'safety' || t.includes('safe') || t.includes('password') || t.includes('lock')) {
                   return (
-                    <svg viewBox="0 0 110 54" className="h-14 w-28 opacity-25 dark:opacity-35" aria-hidden="true" fill="none" stroke={stroke} strokeWidth="3.5" strokeLinejoin="round">
+                    <svg viewBox="0 0 110 54" className="h-14 w-28 opacity-20 dark:opacity-30" aria-hidden="true" fill="none" stroke={stroke} strokeWidth="3.5" strokeLinejoin="round">
                       <path d="M55 6 L80 15 V29 C80 41 68 48 55 51 C42 48 30 41 30 29 V15 Z" fill={stroke} fillOpacity="0.2" />
                       <polyline points="45,28 52,35 66,21" />
                     </svg>
                   );
                 }
                 return (
-                  <svg viewBox="0 0 110 54" className="h-14 w-28 opacity-25 dark:opacity-35" aria-hidden="true" fill="none" stroke={stroke} strokeWidth="3">
+                  <svg viewBox="0 0 110 54" className="h-14 w-28 opacity-20 dark:opacity-30" aria-hidden="true" fill="none" stroke={stroke} strokeWidth="3">
                     <line x1="20" y1="27" x2="55" y2="12" />
                     <line x1="55" y1="12" x2="90" y2="27" />
                     <line x1="55" y1="12" x2="55" y2="42" />
@@ -1636,15 +1769,17 @@ export function SequencedLessonJourney({
               return (
                 <section
                   aria-label="Audio-First Key Word Flashcards"
-                  className="no-print surface-elevated rounded-2xl p-4 sm:p-5 space-y-4 border-2 border-slate-200/80 dark:border-slate-700"
+                  className="no-print studio-card surface-elevated overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-700"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${themeStyle.band} text-white shadow-xs`}>
+                  <div className={`h-2 w-full bg-gradient-to-r ${themeStyle.band}`} />
+                  <div className="p-5 sm:p-6 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-3">
+                      <span className={`inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${themeStyle.band} text-white shadow-xs`}>
                         <BookOpen className="h-4.5 w-4.5" />
                       </span>
                       <div>
-                        <p className={`font-mono text-xs font-extrabold uppercase tracking-wider ${themeStyle.accentText}`}>
+                        <p className={`text-xs font-semibold ${themeStyle.accentText}`}>
                           {showArabicGlossary ? 'Audio-First Key Words · كلمات الدرس الأساسية' : 'Audio-First Key Words'}
                         </p>
                         <p className="text-xs font-medium text-ink-secondary">
@@ -1652,7 +1787,7 @@ export function SequencedLessonJourney({
                         </p>
                       </div>
                     </div>
-                    <span className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 font-mono text-xs font-extrabold text-ink-primary">
+                    <span className="rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/90 dark:bg-slate-800/80 px-3 py-1.5 font-mono text-xs font-extrabold text-ink-primary">
                       {bilingualMicroCards.length} Key Terms
                     </span>
                   </div>
@@ -1661,7 +1796,7 @@ export function SequencedLessonJourney({
                       const isFlipped = Boolean(flippedVocabTerms[card.term]);
                       return (
                         <div key={card.term} className="vocab-flip-scene relative">
-                          <div className="absolute top-4 right-3 z-20">
+                          <div className="absolute top-5 right-4 z-20 rounded-full bg-white/95 dark:bg-slate-900/95 p-0.5 shadow-sm ring-1 ring-slate-200/80 dark:ring-slate-700">
                             <SpeechButton
                               text={`${card.term}. ${card.definition}`}
                               label="Read to Me"
@@ -1680,41 +1815,49 @@ export function SequencedLessonJourney({
                                 [card.term]: !prev[card.term],
                               }));
                             }}
-                            className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems rounded-2xl"
+                            className="block w-full text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems rounded-2xl"
                           >
                             <div className={`vocab-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
-                              {/* Front Face — Lesson-Themed Visual Card */}
-                              <div className={`vocab-flip-face vocab-flip-front relative overflow-hidden rounded-2xl border-2 border-b-4 ${themeStyle.border} bg-gradient-to-br ${themeStyle.softBg} shadow-sm transition-transform`}>
-                                <div className={`h-2 w-full bg-gradient-to-r ${themeStyle.band}`} />
-                                <div className="pointer-events-none absolute right-2 bottom-10">
-                                  {renderTermMotif(card.term, themeStyle.kind, themeStyle.stroke)}
-                                </div>
-                                <div className="relative p-4 pr-14">
+                              {/* Front Face — Topic-Illustrated House-Style Flashcard */}
+                              <div className={`vocab-flip-face vocab-flip-front relative overflow-hidden rounded-2xl border ${themeStyle.border} bg-gradient-to-br ${themeStyle.softBg} shadow-[0_12px_28px_-14px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] dark:shadow-[0_14px_30px_-14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] transition-all`}>
+                                <img
+                                  src={themeStyle.bgImage}
+                                  alt=""
+                                  aria-hidden="true"
+                                  referrerPolicy="no-referrer"
+                                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-95 dark:opacity-25 rtl:-scale-x-100"
+                                />
+                                <div
+                                  aria-hidden="true"
+                                  className={`pointer-events-none absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l ${themeStyle.scrim}`}
+                                />
+                                <div className={`relative z-10 h-2.5 w-full bg-gradient-to-r ${themeStyle.band}`} />
+                                <div className="relative z-10 flex h-[calc(100%-0.625rem)] flex-col justify-between p-5 pe-16">
                                   <div className="flex flex-wrap items-center gap-2">
                                     <span className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-extrabold shadow-xs ${themeStyle.badge}`}>
                                       {cardIdx + 1}
                                     </span>
-                                    <span className={`font-mono text-xs font-extrabold uppercase tracking-wider ${themeStyle.accentText}`}>
+                                    <span className={`text-xs font-bold ${themeStyle.accentText}`}>
                                       Key Term · {unit.strand ?? 'Computing'}
                                     </span>
                                     {showArabicGlossary && card.arabic && (
                                       <span
                                         dir="rtl"
                                         lang="ar"
-                                        className="font-arabic rounded-md bg-white/90 dark:bg-emerald-950/80 border border-emerald-300 dark:border-emerald-700 px-2 py-0.5 text-xs font-bold text-emerald-900 dark:text-emerald-200"
+                                        className="font-arabic rounded-md bg-white/95 dark:bg-emerald-950/90 border border-emerald-300/70 dark:border-emerald-700 px-2 py-0.5 text-xs font-bold text-emerald-900 dark:text-emerald-200"
                                       >
                                         {card.arabic}
                                       </span>
                                     )}
                                   </div>
-                                  <p className="mt-2.5 font-display text-xl sm:text-2xl font-extrabold tracking-tight text-ink-primary">
+                                  <p className="mt-3 max-w-[75%] font-display text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white drop-shadow-[0_1px_0_rgba(255,255,255,0.75)] dark:drop-shadow-none">
                                     {card.term}
                                   </p>
-                                  <div className={`mt-3 min-h-[44px] flex items-center justify-between gap-2 rounded-xl border border-dashed ${themeStyle.hintBox} px-3.5 py-2`}>
-                                    <span className="text-xs font-bold text-ink-primary/85 truncate">
+                                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-900/10 dark:border-white/10 pt-2.5 text-xs">
+                                    <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
                                       Tap card to reveal definition
                                     </span>
-                                    <span className={`shrink-0 font-mono text-xs font-extrabold ${themeStyle.accentText}`}>
+                                    <span className={`shrink-0 rounded-md bg-white/90 dark:bg-slate-900/90 px-2 py-0.5 font-mono font-extrabold shadow-2xs ${themeStyle.accentText}`}>
                                       Flip ↻
                                     </span>
                                   </div>
@@ -1722,21 +1865,32 @@ export function SequencedLessonJourney({
                               </div>
 
                               {/* Back Face */}
-                              <div className={`vocab-flip-face vocab-flip-back relative overflow-hidden rounded-2xl border-2 border-b-4 ${themeStyle.backBorder} bg-gradient-to-br ${themeStyle.backBg} shadow-sm`}>
-                                <div className={`h-2 w-full bg-gradient-to-r ${themeStyle.band}`} />
-                                <div className="p-4 pr-14">
+                              <div className={`vocab-flip-face vocab-flip-back relative overflow-hidden rounded-2xl border ${themeStyle.backBorder} bg-gradient-to-br ${themeStyle.backBg} shadow-[0_12px_28px_-14px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] dark:shadow-[0_14px_30px_-14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)]`}>
+                                <img
+                                  src={themeStyle.bgImage}
+                                  alt=""
+                                  aria-hidden="true"
+                                  referrerPolicy="no-referrer"
+                                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-45 dark:opacity-15 rtl:-scale-x-100"
+                                />
+                                <div
+                                  aria-hidden="true"
+                                  className={`pointer-events-none absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l ${themeStyle.backScrim}`}
+                                />
+                                <div className={`relative z-10 h-2.5 w-full bg-gradient-to-r ${themeStyle.band}`} />
+                                <div className="relative z-10 flex h-[calc(100%-0.625rem)] flex-col justify-between p-5 pe-16">
                                   <div className="flex items-center gap-2">
                                     <span className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-extrabold ${themeStyle.badge}`}>
                                       ✓
                                     </span>
-                                    <span className={`font-mono text-xs font-extrabold uppercase tracking-wider ${themeStyle.accentText}`}>
+                                    <span className={`text-xs font-bold ${themeStyle.accentText}`}>
                                       {card.term} · Meaning
                                     </span>
                                   </div>
-                                  <p className="mt-2 text-sm sm:text-[15px] leading-relaxed font-semibold text-ink-primary line-clamp-3">
+                                  <p className="mt-2.5 text-sm sm:text-[15px] leading-relaxed font-semibold text-slate-900 dark:text-slate-100 line-clamp-3">
                                     {card.definition}
                                   </p>
-                                  <div className={`mt-3 flex items-center justify-between text-xs font-mono font-extrabold ${themeStyle.accentText}`}>
+                                  <div className={`mt-3 flex items-center justify-between border-t border-slate-900/10 dark:border-white/10 pt-2.5 text-xs font-mono font-extrabold ${themeStyle.accentText}`}>
                                     <span>Got it!</span>
                                     <span>Flip back ↺</span>
                                   </div>
@@ -1747,17 +1901,68 @@ export function SequencedLessonJourney({
                         </div>
                       );
                     })}
+                    </div>
                   </div>
                 </section>
               );
             })()}
 
-            {isUpperKs2FadeEligible && workedExampleFaded ? (
+            {/* Compact Stage 2 Switcher: 16:9 Concept Film vs Lesson Slides & Worked Guide (single-viewport fit) */}
+            <div
+              role="tablist"
+              aria-label="Stage 2 learning mode"
+              className="no-print grid grid-cols-2 gap-2 rounded-2xl border border-blue-900/15 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 p-1.5 shadow-xs"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={stage2MediaTab === 'film'}
+                onClick={() => {
+                  magicSoundFx.playTap();
+                  setStage2MediaTab('film');
+                }}
+                className={`min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border border-b-2 px-3 py-2 text-xs sm:text-sm font-extrabold active:border-b active:translate-y-[1px] transition-all duration-150 ${
+                  stage2MediaTab === 'film'
+                    ? 'border-blue-950 bg-blue-900 text-white shadow-xs'
+                    : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:border-blue-500'
+                }`}
+              >
+                <Film className="h-4 w-4 shrink-0" />
+                <span>16:9 Concept Film</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={stage2MediaTab === 'slides'}
+                onClick={() => {
+                  magicSoundFx.playTap();
+                  setStage2MediaTab('slides');
+                }}
+                className={`min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border border-b-2 px-3 py-2 text-xs sm:text-sm font-extrabold active:border-b active:translate-y-[1px] transition-all duration-150 ${
+                  stage2MediaTab === 'slides'
+                    ? 'border-blue-950 bg-blue-900 text-white shadow-xs'
+                    : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:border-blue-500'
+                }`}
+              >
+                <BookOpen className="h-4 w-4 shrink-0" />
+                <span>Lesson Slides &amp; Guide</span>
+              </button>
+            </div>
+
+            {stage2MediaTab === 'film' ? (
+              <AnimatedConceptWalkthrough
+                unit={unit}
+                lesson={lesson}
+                showArabicTerms={showArabicGlossary}
+                allowDomainSwitcher
+                reducedMotion={effectiveReducedMotion}
+              />
+            ) : isUpperKs2FadeEligible && workedExampleFaded ? (
               <section
                 aria-label="Independent Challenge Prompt"
-                className="rounded-2xl border-2 border-dashed border-strand-systems/40 bg-white p-5 sm:p-6 space-y-3"
+                className="studio-card surface-elevated rounded-2xl border-dashed border-strand-systems/40 p-5 sm:p-6 space-y-3"
               >
-                <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+                <p className="text-xs font-semibold text-strand-systems-deep">
                   Independent Problem-Solving Prompt
                 </p>
                 <h3 className="font-display text-lg font-black text-ink-primary">
@@ -1794,7 +1999,7 @@ export function SequencedLessonJourney({
           <div className="space-y-4">
             <div className="surface-elevated flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3.5 no-print">
               <div className="min-w-0">
-                <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming dark:text-emerald-300">
+                <p className="text-xs font-semibold text-strand-programming dark:text-emerald-300">
                   Stage 3 of 5 · Build &amp; Practice
                 </p>
                 <p className="text-base leading-[1.6] font-semibold text-ink-primary">
@@ -1819,6 +2024,20 @@ export function SequencedLessonJourney({
                 )}
               </div>
             </div>
+
+            <FlagshipRealWorldSimulationLab
+              unit={unit}
+              lesson={lesson}
+              studentCode={student.code}
+              onSimulationProgress={() => {
+                if (!proofBuilt) {
+                  dataService.saveProofOfMakingChecks(student.code, lesson.id, {
+                    built: true,
+                    tested: proofTested,
+                  });
+                }
+              }}
+            />
 
             {step3PracticalLabSlot}
 
@@ -1854,7 +2073,7 @@ export function SequencedLessonJourney({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep dark:text-emerald-300">
+                  <p className="text-xs font-semibold text-strand-programming-deep dark:text-emerald-300">
                     Step 3 · Practical Success Criteria Check
                   </p>
                   <h3 className="font-display text-base sm:text-lg font-extrabold tracking-tight text-ink-primary">
@@ -1868,10 +2087,10 @@ export function SequencedLessonJourney({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label
-                  className={`flex min-h-[54px] cursor-pointer items-start gap-3 rounded-2xl border-2 border-b-4 px-3.5 py-3 text-sm font-semibold text-ink-primary transition-all ${
+                  className={`flex min-h-[54px] cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm font-semibold text-ink-primary transition-all shadow-2xs ${
                     proofBuilt
-                      ? 'border-strand-programming border-b-emerald-800 bg-strand-programming-tint/70 dark:bg-emerald-950/50'
-                      : 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-canvas dark:bg-slate-800/80 hover:border-strand-programming'
+                      ? 'border-strand-programming/70 bg-strand-programming-tint/70 dark:bg-emerald-950/50'
+                      : 'border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/70 hover:border-strand-programming/60'
                   }`}
                 >
                   <input
@@ -1891,10 +2110,10 @@ export function SequencedLessonJourney({
                   <span className="leading-relaxed">I built or tried today’s practical computing task step by step.</span>
                 </label>
                 <label
-                  className={`flex min-h-[54px] cursor-pointer items-start gap-3 rounded-2xl border-2 border-b-4 px-3.5 py-3 text-sm font-semibold text-ink-primary transition-all ${
+                  className={`flex min-h-[54px] cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm font-semibold text-ink-primary transition-all shadow-2xs ${
                     proofTested
-                      ? 'border-strand-programming border-b-emerald-800 bg-strand-programming-tint/70 dark:bg-emerald-950/50'
-                      : 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-canvas dark:bg-slate-800/80 hover:border-strand-programming'
+                      ? 'border-strand-programming/70 bg-strand-programming-tint/70 dark:bg-emerald-950/50'
+                      : 'border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/70 hover:border-strand-programming/60'
                   }`}
                 >
                   <input
@@ -1932,7 +2151,7 @@ export function SequencedLessonJourney({
                           magicSoundFx.playTap();
                           handleSelectSkillPride(habit);
                         }}
-                        className={`tactile-pill rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-3.5 text-xs font-extrabold transition-all ${
+                        className={`tactile-pill rounded-xl px-3.5 text-xs font-extrabold transition-all ${
                           active
                             ? 'border-strand-programming-deep border-b-emerald-950 bg-strand-programming text-white'
                             : 'border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-programming'
@@ -1956,10 +2175,10 @@ export function SequencedLessonJourney({
               return (
                 <aside
                   aria-label="Healthy screen habit tip"
-                  className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200/80 dark:border-blue-500/35 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl px-4 py-3 shadow-sm"
+                  className="no-print flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-4"
                 >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className="h-12 w-12 shrink-0 rounded-full bg-blue-50 dark:bg-slate-800 ring-2 ring-amber-400/70 flex items-center justify-center overflow-hidden">
+                  <div className="flex items-start gap-3 min-w-0 w-full lg:w-auto lg:flex-1">
+                    <div className="h-12 w-12 shrink-0 rounded-full bg-slate-50 dark:bg-slate-800 ring-1 ring-amber-400/70 flex items-center justify-center overflow-hidden">
                       <AnimatedPlatformCharacter
                         character={toRigCharacterId(buildTip.mascotId)}
                         action="wave"
@@ -1967,16 +2186,16 @@ export function SequencedLessonJourney({
                         reducedMotion={effectiveReducedMotion}
                       />
                     </div>
-                    <div className="min-w-0">
-                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-blue-800 dark:text-amber-300">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="text-xs font-semibold text-blue-900 dark:text-amber-300 leading-snug">
                         {buildTip.mascotName} · {buildTip.categoryLabel}
                       </p>
-                      <p className="text-xs sm:text-sm font-medium text-ink-primary leading-snug">
+                      <p className="text-sm font-medium text-ink-primary leading-relaxed">
                         {buildTip.tipText}
                       </p>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="grid grid-cols-[auto_1fr_1fr] sm:flex sm:flex-wrap sm:items-center gap-2 w-full lg:w-auto lg:shrink-0">
                     <SpeechButton
                       text={`${buildTip.mascotName} says: ${buildTip.tipText}`}
                       label="Read tip aloud"
@@ -1986,7 +2205,7 @@ export function SequencedLessonJourney({
                       <button
                         type="button"
                         onClick={() => onStartWellnessBreak(buildTip.id)}
-                        className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-600 px-3 text-xs font-extrabold text-white hover:bg-emerald-700"
+                        className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-bold text-white hover:bg-emerald-800 transition-colors"
                       >
                         <span>20s Break</span>
                       </button>
@@ -1994,7 +2213,7 @@ export function SequencedLessonJourney({
                     <button
                       type="button"
                       onClick={() => setBuildTipDismissed(true)}
-                      className="min-h-[44px] inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-100"
+                      className="min-h-[44px] inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
                     >
                       Dismiss
                     </button>
@@ -2028,7 +2247,7 @@ export function SequencedLessonJourney({
           <div className="space-y-4">
             <div className="surface-elevated flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3.5 no-print">
               <div className="min-w-0">
-                <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-300">
+                <p className="text-xs font-semibold text-strand-systems dark:text-blue-300">
                   Stage 4 of 5 · Traffic Light Self-Check
                 </p>
                 <p className="text-base leading-[1.6] font-semibold text-ink-primary">
@@ -2045,7 +2264,7 @@ export function SequencedLessonJourney({
             {ratedObjectivesCount === totalObjectivesCount && totalObjectivesCount > 0 && (
               <div
                 role="status"
-                className="no-print relative overflow-hidden rounded-2xl border-2 border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-4 py-3.5 text-emerald-950 dark:text-emerald-100 shadow-sm"
+                className="no-print relative overflow-hidden rounded-2xl border border-emerald-300/80 dark:border-emerald-600/60 bg-emerald-50/90 dark:bg-emerald-950/50 px-5 py-4 text-emerald-950 dark:text-emerald-100 shadow-sm"
               >
                 {!effectiveReducedMotion &&
                   HOUSE_CONFETTI_PIECES.map((piece) => (
@@ -2098,7 +2317,7 @@ export function SequencedLessonJourney({
         {currentStep === 5 && (
           <div className="space-y-5">
             {!hasCompletedQuiz && !masteryGate.needsPowerUpReview && (
-              <div className="surface-elevated no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-strand-data/50 bg-strand-data-tint/85 dark:bg-amber-950/45 px-4 py-3.5 text-sm font-bold text-ink-primary">
+              <div className="surface-elevated no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-strand-data/40 bg-strand-data-tint/85 dark:bg-amber-950/45 px-5 py-4 text-sm font-bold text-ink-primary">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Lock className="h-4 w-4 shrink-0 text-strand-data-deep dark:text-amber-300" />
                   <span>
@@ -2128,7 +2347,7 @@ export function SequencedLessonJourney({
             {masteryGate.needsPowerUpReview && (
               <section
                 aria-label="Quick Power-Up Review"
-                className="surface-elevated no-print rounded-2xl border-2 border-strand-data bg-strand-data-tint/90 dark:bg-amber-950/45 p-4 sm:p-5 space-y-3"
+                className="surface-elevated no-print rounded-2xl border border-strand-data/60 bg-strand-data-tint/90 dark:bg-amber-950/45 p-5 space-y-3"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0">
@@ -2136,7 +2355,7 @@ export function SequencedLessonJourney({
                       <Lightbulb className="h-5 w-5" />
                     </div>
                     <div className="space-y-1 min-w-0">
-                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-data-deep dark:text-amber-300">
+                      <p className="text-xs font-semibold text-strand-data-deep dark:text-amber-300">
                         Formative Review &amp; Retry · Score {effectiveQuizPct ?? 0}% (Target {MASTERY_QUIZ_PASS_PCT}%+)
                       </p>
                       <h3 className="font-display text-base sm:text-lg font-black text-ink-primary">
@@ -2309,7 +2528,7 @@ export function SequencedLessonJourney({
                   />
                 </div>
               </div>
-              <p className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-mono text-xs font-extrabold uppercase tracking-widest text-amber-300 backdrop-blur-xs">
+              <p className="relative z-10 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
                 <span>All 4 Lesson Screens Complete · Coach {unitMascotName}</span>
               </p>
@@ -2338,13 +2557,13 @@ export function SequencedLessonJourney({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
                 <div className="surface-elevated rounded-xl p-3.5 text-center">
-                  <p className="font-mono text-xs font-bold uppercase tracking-wider text-ink-secondary">
+                  <p className="text-xs font-semibold text-ink-secondary">
                     Pathway Completed
                   </p>
                   <p className="mt-1 font-display text-2xl font-black text-strand-programming">4 / 4</p>
                 </div>
                 <div className="surface-elevated rounded-xl p-3.5 text-center">
-                  <p className="font-mono text-xs font-bold uppercase tracking-wider text-ink-secondary">
+                  <p className="text-xs font-semibold text-ink-secondary">
                     Goals Self-Checked
                   </p>
                   <p className="mt-1 font-display text-2xl font-black text-strand-systems-deep dark:text-blue-300">
@@ -2352,7 +2571,7 @@ export function SequencedLessonJourney({
                   </p>
                 </div>
                 <div className="surface-elevated rounded-xl p-3.5 text-center">
-                  <p className="font-mono text-xs font-bold uppercase tracking-wider text-ink-secondary">
+                  <p className="text-xs font-semibold text-ink-secondary">
                     Quiz Best Score
                   </p>
                   <p className="mt-1 font-display text-2xl font-black text-strand-data-deep dark:text-amber-300">
@@ -2363,7 +2582,7 @@ export function SequencedLessonJourney({
 
               {/* Early Finisher Pathways (Zero Dead Ends!) */}
               <div className="rounded-2xl border border-strand-systems/20 bg-canvas/80 dark:bg-slate-800/70 p-4 space-y-3">
-                <p className="text-center font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
+                <p className="text-center text-xs font-semibold text-strand-systems-deep dark:text-blue-300">
                   Finished Early? Choose Your Next Mission
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -2517,7 +2736,7 @@ function StepNavigationFooter({
                 onClick={() => onJumpPhase?.(phase)}
                 aria-label={`Step ${phase}`}
                 aria-current={current ? 'step' : undefined}
-                className={`inline-flex h-12 min-w-[48px] items-center justify-center rounded-xl font-mono text-xs font-black border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems disabled:opacity-50 disabled:cursor-not-allowed ${
+                className={`inline-flex h-12 min-w-[48px] items-center justify-center rounded-xl font-mono text-xs font-black border border-b-2 active:border-b active:translate-y-[1px] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems disabled:opacity-50 disabled:cursor-not-allowed ${
                   current
                     ? 'bg-strand-systems border-strand-systems-deep text-white px-3 shadow-xs'
                     : done

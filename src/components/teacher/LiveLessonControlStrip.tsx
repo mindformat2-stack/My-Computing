@@ -87,6 +87,7 @@ interface LiveLessonControlStripProps {
   assignedClasses: string[];
   selectedClass?: string;
   stepFilter?: LessonStageFilter | null;
+  spotlightFocusNonce?: number;
   onSelectClass?: (className: string, isFollowingTimetable: boolean) => void;
   onSelectStepFilter?: (filter: LessonStageFilter | null) => void;
   onJumpToHeatmap?: (className: string, filter?: LessonStageFilter | null) => void;
@@ -139,6 +140,7 @@ export function LiveLessonControlStrip({
   assignedClasses,
   selectedClass: syncedSelectedClass,
   stepFilter = null,
+  spotlightFocusNonce = 0,
   onSelectClass,
   onSelectStepFilter,
   onJumpToHeatmap,
@@ -601,10 +603,23 @@ export function LiveLessonControlStrip({
       ? formatSpotlightCountdown(spotlightRemainingMs)
       : null;
 
+  const [spotlightHighlighted, setSpotlightHighlighted] = useState(false);
+
+  useEffect(() => {
+    if (!spotlightFocusNonce) return;
+    setMobileExpanded(true);
+    setSpotlightHighlighted(true);
+    const timer = window.setTimeout(() => setSpotlightHighlighted(false), 2400);
+    return () => window.clearTimeout(timer);
+  }, [spotlightFocusNonce]);
+
   return (
     <section
+      id="live-lesson-control-strip"
       aria-label="Live Lesson Control Strip"
-      className="border-t border-slate-200/80 dark:border-slate-700/80 bg-slate-50/95 dark:bg-slate-900/95 px-3 sm:px-6 py-2.5 no-print"
+      className={`border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-3 sm:px-6 lg:px-8 py-2.5 no-print transition-all ${
+        spotlightHighlighted ? 'ring-2 ring-inset ring-amber-500 bg-blue-50 dark:bg-blue-950/60' : ''
+      }`}
     >
       {/* Mobile-Only (< sm) Sleek Header Strip with Compact State Pill & Expand Toggle */}
       <div className="flex sm:hidden items-center justify-between gap-2 pb-2 border-b border-slate-200/60 dark:border-slate-700/60 mb-2">
@@ -656,9 +671,9 @@ export function LiveLessonControlStrip({
       </div>
 
       {/* Main Strip Body: Always visible on sm+, expandable on mobile */}
-      <div className={`mx-auto max-w-7xl flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 ${mobileExpanded ? 'flex' : 'hidden sm:flex'}`}>
-        {/* Left: KCSIE Class Selector + Live Pupil Step Progress Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 min-w-0 flex-1">
+      <div className={`mx-auto max-w-[1600px] flex flex-col gap-2.5 ${mobileExpanded ? 'flex' : 'hidden sm:flex'}`}>
+        {/* Row 1: KCSIE Class Selector + Full-Width Live Pupil Step Progress Bar */}
+        <div className="flex flex-col md:flex-row md:items-center gap-2.5 w-full min-w-0">
           <div className="flex items-center gap-2 shrink-0">
             <span
               className="inline-flex items-center gap-1 rounded-lg border border-strand-programming/30 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-1 text-xs font-extrabold text-strand-programming-deep dark:text-emerald-300"
@@ -687,7 +702,7 @@ export function LiveLessonControlStrip({
               }}
               accent="emerald"
               aria-label="Select active class"
-              className="min-h-[44px] min-w-[140px] font-mono text-xs font-extrabold"
+              className="min-h-[44px] min-w-[176px] font-mono text-xs font-extrabold"
             >
               {availableClasses.map((cls) => (
                 <option key={cls} value={cls}>
@@ -700,13 +715,13 @@ export function LiveLessonControlStrip({
 
           {/* Live 28-Pupil Step Progress Bar with Interactive Stage Filter Buttons */}
           <div
-            className="surface-elevated flex min-h-[48px] flex-1 min-w-0 flex-col justify-center gap-1.5 rounded-2xl px-3.5 py-2 text-left"
+            className="surface-elevated flex min-h-[48px] flex-1 min-w-0 flex-col justify-center gap-1.5 rounded-2xl bg-white dark:bg-slate-950 px-3.5 py-2 text-start"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs tabular-nums">
               <button
                 type="button"
                 onClick={() => onJumpToHeatmap?.(selectedClass, null)}
-                className="inline-flex items-center gap-1.5 font-extrabold text-ink-primary hover:text-strand-systems transition-colors text-left"
+                className="inline-flex items-center gap-1.5 font-extrabold text-ink-primary hover:text-strand-systems transition-colors text-start whitespace-nowrap shrink-0"
                 title="Open full Live Progress Heatmap for this class"
               >
                 <Users className="h-3.5 w-3.5 text-strand-systems shrink-0" />
@@ -789,7 +804,7 @@ export function LiveLessonControlStrip({
                   onClick={() => setQueueOpen((prev) => !prev)}
                   className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-2.5 py-1 transition-colors ${
                     classMetrics.silentHands > 0
-                      ? 'border-rose-700 bg-strand-media text-white hover:bg-rose-700'
+                      ? 'border-red-700 bg-strand-media text-white hover:bg-red-700'
                       : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                   title="Open Live Class Queue (Help hands, Nudge, +10 XP Star Award)"
@@ -811,12 +826,12 @@ export function LiveLessonControlStrip({
           </div>
         </div>
 
-        {/* Right: 1-Click Step Hold Buttons + Wrap-Up Lock + Eyes Front */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        {/* Row 2: 1-Click Step Hold Buttons + Wrap-Up Lock + Eyes on Board + Class Stretch */}
+        <div className="flex flex-wrap items-center justify-between gap-2 w-full">
           <div
             role="group"
             aria-label="Hold class on step"
-            className="surface-elevated grid grid-cols-4 sm:grid-cols-5 gap-1.5 rounded-2xl p-1.5 w-full sm:w-auto"
+            className="surface-elevated grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1.5 rounded-2xl bg-white dark:bg-slate-950 p-1.5 w-full sm:w-auto"
           >
             {HOLD_OPTIONS.map((opt) => {
               const active = activePacing === opt.id;
@@ -828,7 +843,7 @@ export function LiveLessonControlStrip({
                   data-custom-sfx="true"
                   aria-pressed={active}
                   onClick={() => handleHoldPacing(opt.id)}
-                  className={`tactile-pill inline-flex min-h-[48px] items-center justify-center gap-1 rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-2.5 text-xs font-extrabold transition-all duration-150 whitespace-nowrap ${
+                  className={`tactile-pill inline-flex min-h-[48px] items-center justify-center gap-1 rounded-xl px-2.5 text-xs font-extrabold transition-all duration-150 whitespace-nowrap ${
                     !isHold ? 'col-span-4 sm:col-span-1' : ''
                   } ${
                     active
@@ -848,13 +863,13 @@ export function LiveLessonControlStrip({
             })}
           </div>
 
-          <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               data-custom-sfx="true"
               aria-pressed={isEyesFrontActive}
               onClick={handleToggleEyesFront}
-              className={`tactile-pill inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-3.5 text-xs font-extrabold transition-all duration-150 whitespace-nowrap ${
+              className={`tactile-pill inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition-all duration-150 whitespace-nowrap ${
                 isEyesFrontActive
                   ? 'border-strand-systems-deep border-b-blue-950 bg-strand-systems-deep text-white shadow-sm'
                   : 'border-slate-300 border-b-slate-400 dark:border-slate-600 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems'
@@ -869,7 +884,7 @@ export function LiveLessonControlStrip({
               data-custom-sfx="true"
               aria-pressed={isWrapUpActive}
               onClick={handleWrapUpLock}
-              className={`tactile-pill inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-3.5 text-xs font-extrabold transition-all duration-150 whitespace-nowrap ${
+              className={`tactile-pill inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition-all duration-150 whitespace-nowrap ${
                 isWrapUpActive
                   ? 'border-strand-media-deep border-b-rose-950 bg-strand-media text-white shadow-sm'
                   : 'border-amber-400 border-b-amber-600 dark:border-amber-700 dark:border-b-amber-950 bg-amber-50 dark:bg-amber-950/70 text-amber-950 dark:text-amber-100 hover:bg-amber-100 dark:hover:bg-amber-900/70'
@@ -885,7 +900,7 @@ export function LiveLessonControlStrip({
               aria-pressed={isStretchBreakActive}
               onClick={handleTriggerClassStretch}
               title="Launch a synchronised 20-second eye & posture stretch break across the class"
-              className={`col-span-2 sm:col-span-1 tactile-pill inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-3.5 text-xs font-extrabold transition-all duration-150 whitespace-nowrap ${
+              className={`col-span-2 sm:col-span-1 tactile-pill inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition-all duration-150 whitespace-nowrap ${
                 isStretchBreakActive
                   ? 'border-emerald-800 border-b-emerald-950 bg-emerald-600 text-white shadow-sm'
                   : 'border-emerald-400 border-b-emerald-600 dark:border-emerald-700 dark:border-b-emerald-950 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-950 dark:text-emerald-100 hover:bg-emerald-100 dark:hover:bg-emerald-900/70'
@@ -915,7 +930,7 @@ export function LiveLessonControlStrip({
         <div
           role="region"
           aria-label={`Live class queue for ${selectedClass}`}
-          className="liquid-glass-card mx-auto mt-2.5 max-w-7xl rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-3 shadow-lg"
+          className="liquid-glass-card mx-auto mt-2.5 max-w-[1600px] rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 shadow-lg"
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-extrabold text-ink-primary dark:text-slate-100">
@@ -977,7 +992,7 @@ export function LiveLessonControlStrip({
                     key={pupil.studentCode}
                     className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
                       pupil.needsHelp
-                        ? 'border-rose-300 bg-rose-50/90 dark:border-rose-700/80 dark:bg-rose-950/45'
+                        ? 'border-red-300 bg-red-50/90 dark:border-red-700/80 dark:bg-red-950/45'
                         : 'border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60'
                     }`}
                   >

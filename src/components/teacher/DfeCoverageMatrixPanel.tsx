@@ -21,7 +21,7 @@ export function DfeCoverageMatrixPanel() {
     <section className="studio-card p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
+          <p className="font-mono text-xs font-extrabold text-strand-programming-deep">
             DfE KS2 National Curriculum · Ofsted &amp; BSO Statutory Proof
           </p>
           <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
@@ -46,21 +46,21 @@ export function DfeCoverageMatrixPanel() {
       {/* Audit Summary Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
-          <p className="text-xs font-extrabold uppercase text-emerald-800">Full KS2 Coverage</p>
+          <p className="text-xs font-extrabold text-emerald-800">Full KS2 Coverage</p>
           <p className="font-mono text-xl font-black text-emerald-950 mt-0.5">
             {fullCount} / {rows.length}
           </p>
         </div>
         <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
-          <p className="text-xs font-extrabold uppercase text-amber-900">Partial Coverage</p>
+          <p className="text-xs font-extrabold text-amber-900">Partial Coverage</p>
           <p className="font-mono text-xl font-black text-amber-950 mt-0.5">{partialCount}</p>
         </div>
         <div className="rounded-xl border border-blue-200 bg-strand-systems-tint p-3">
-          <p className="text-xs font-extrabold uppercase text-strand-systems-deep">Mapped Lesson Touchpoints</p>
+          <p className="text-xs font-extrabold text-strand-systems-deep">Mapped Lesson Touchpoints</p>
           <p className="font-mono text-xl font-black text-strand-systems-deep mt-0.5">{totalMappedLessons}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-canvas p-3">
-          <p className="text-xs font-extrabold uppercase text-slate-600">Audit Status</p>
+          <p className="text-xs font-extrabold text-slate-600">Audit Status</p>
           <p className="text-sm font-extrabold text-emerald-800 mt-1 flex items-center gap-1">
             <ShieldCheck className="h-4 w-4 text-strand-programming" />
             {fullCount === rows.length ? '100% Statutory' : 'Active Audit'}
@@ -71,7 +71,7 @@ export function DfeCoverageMatrixPanel() {
       {/* Matrix Table */}
       <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table className="w-full text-left text-xs border-collapse">
-          <thead className="bg-arcade-surface text-white text-xs font-extrabold uppercase tracking-wider">
+          <thead className="bg-arcade-surface text-white text-xs font-extrabold">
             <tr>
               <th className="px-3 py-2.5 w-24">Statement</th>
               <th className="px-3 py-2.5 min-w-[230px]">DfE KS2 Statutory Expectation</th>
@@ -131,7 +131,7 @@ export function DfeCoverageMatrixPanel() {
                         ? 'bg-emerald-100 text-emerald-900'
                         : row.status === 'partial'
                           ? 'bg-amber-100 text-amber-900'
-                          : 'bg-rose-100 text-rose-900'
+                          : 'bg-red-100 text-strand-media-deep'
                     }`}
                   >
                     {row.status === 'covered' && <CheckCircle2 className="h-3 w-3" />}

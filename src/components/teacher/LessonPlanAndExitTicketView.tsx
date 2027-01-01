@@ -143,11 +143,11 @@ export function LessonPlanAndExitTicketView({
           {/* Learning Objective & Success Criteria */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="rounded-xl border border-blue-200 bg-strand-systems-tint/50 p-3.5">
-              <p className="text-xs font-extrabold text-strand-systems-deep uppercase">Learning Objective</p>
+              <p className="text-xs font-extrabold text-strand-systems-deep">Learning Objective</p>
               <p className="mt-1 text-sm font-semibold text-slate-900">{plan.learningObjective}</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-              <p className="text-xs font-extrabold text-slate-700 uppercase">Success Criteria</p>
+              <p className="text-xs font-extrabold text-slate-700">Success Criteria</p>
               <ul className="mt-1 space-y-1 text-xs text-slate-800">
                 {plan.successCriteria.map((sc, idx) => (
                   <li key={idx}>• {sc}</li>
@@ -159,7 +159,7 @@ export function LessonPlanAndExitTicketView({
           {/* National Curriculum (KS2) Statutory Alignment & Online Safety Thread */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="rounded-xl border border-slate-300 bg-slate-50/80 p-3.5">
-              <p className="text-xs font-extrabold text-slate-900 uppercase">
+              <p className="text-xs font-extrabold text-slate-900">
                 MyComputing · Curriculum Standards Alignment
               </p>
               <ul className="mt-1 space-y-1 text-xs leading-relaxed text-slate-700">
@@ -169,7 +169,7 @@ export function LessonPlanAndExitTicketView({
               </ul>
             </div>
             <div className="rounded-xl border border-emerald-200 bg-strand-programming-tint/60 p-3.5">
-              <p className="flex items-center gap-1.5 text-xs font-extrabold text-strand-programming-deep uppercase">
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-strand-programming-deep">
                 <ShieldCheck className="h-3.5 w-3.5 text-strand-programming-deep" />
                 <span>Online Safety &amp; Digital Citizenship</span>
               </p>

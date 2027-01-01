@@ -102,7 +102,7 @@ export function Ks2TransitionPassportPanel({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Year 6 Pupil List */}
           <div className="lg:col-span-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1.5 max-h-[420px] overflow-y-auto">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1 pb-1">
+            <p className="text-xs font-extrabold text-slate-500 px-1 pb-1">
               Year 6 Leavers ({year6Students.length})
             </p>
             {year6Students.map((st) => {
@@ -132,7 +132,7 @@ export function Ks2TransitionPassportPanel({
             <div className="lg:col-span-8 rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 pb-3">
                 <div>
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-blue-700">
+                  <p className="text-xs font-extrabold text-blue-700">
                     KS2 → KS3 Secondary Handover Preview
                   </p>
                   <h3 className="font-display text-xl font-extrabold text-slate-900">

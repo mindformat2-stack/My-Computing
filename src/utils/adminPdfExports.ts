@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { HOUSE_BRAND_RGB, HOUSE_STRANDS } from '../config/houseStyleTheme';
 import type { StarOfTheWeekRecord, Student, TermId } from '../types/afl';
 import {
   exportHouseStyleCertificatesPdf,
@@ -96,8 +97,8 @@ export function exportTermPupilSummaryPdf(data: PupilTermSummaryPdfData): void {
   y += 2;
 
   // Crisp Top Header Band with NIS West Bay School Crest
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(37, 84, 212);
+  doc.setFillColor(...HOUSE_BRAND_RGB.zebraBg);
+  doc.setDrawColor(...HOUSE_BRAND_RGB.royalBlue);
   doc.setLineWidth(0.5);
   doc.roundedRect(margin, y, contentW, 25, 2, 2, 'FD');
 
@@ -114,11 +115,11 @@ export function exportTermPupilSummaryPdf(data: PupilTermSummaryPdfData): void {
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
-  doc.setTextColor(37, 84, 212);
+  doc.setTextColor(...HOUSE_STRANDS.systems.rgb);
   doc.text(cleanText(`${data.schoolName} | MYCOMPUTING`), headerTextX, y + 7.5);
 
   doc.setFontSize(15);
-  doc.setTextColor(15, 23, 42);
+  doc.setTextColor(...HOUSE_BRAND_RGB.deepNavy);
   doc.text(cleanText(`End-of-Term Computing Summary - ${data.term}`), headerTextX, y + 15.5);
 
   doc.setFont('helvetica', 'normal');
@@ -198,7 +199,7 @@ export function exportTermPupilSummaryPdf(data: PupilTermSummaryPdfData): void {
     doc.text(k.label, cx + 3.5, y + 6);
 
     doc.setFontSize(12);
-    doc.setTextColor(49, 46, 129);
+    doc.setTextColor(...HOUSE_BRAND_RGB.royalBlue);
     doc.text(cleanText(k.value), cx + 3.5, y + 13.5);
 
     doc.setFont('helvetica', 'normal');
@@ -387,9 +388,11 @@ export function exportClassLoginCardsPdf(params: {
     doc.roundedRect(x, y, cardW, cardH, 3, 3, 'FD');
     doc.setLineDashPattern([], 0);
 
-    // Top Indigo accent stripe
-    doc.setFillColor(49, 46, 129);
+    // Top Royal Blue house header stripe with Warm Gold trim
+    doc.setFillColor(...HOUSE_BRAND_RGB.royalBlue);
     doc.roundedRect(x + 2, y + 2, cardW - 4, 9, 1.5, 1.5, 'F');
+    doc.setFillColor(...HOUSE_BRAND_RGB.warmGold);
+    doc.rect(x + 2, y + 10.2, cardW - 4, 0.9, 'F');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.8);
     doc.setTextColor(255, 255, 255);
@@ -401,23 +404,23 @@ export function exportClassLoginCardsPdf(params: {
     // Student Name
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12.5);
-    doc.setTextColor(15, 23, 42);
+    doc.setTextColor(...HOUSE_BRAND_RGB.deepNavy);
     doc.text(cleanText(student.displayName).slice(0, 28), x + 5, y + 20);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.2);
-    doc.setTextColor(71, 85, 105);
+    doc.setTextColor(...HOUSE_BRAND_RGB.inkSecondary);
     doc.text(cleanText(`${student.yearGroup} Computing Portal Passcode`), x + 5, y + 25.5);
 
     // Huge Passcode Box
-    doc.setFillColor(248, 250, 252);
-    doc.setDrawColor(49, 46, 129);
+    doc.setFillColor(...HOUSE_BRAND_RGB.zebraBg);
+    doc.setDrawColor(...HOUSE_BRAND_RGB.royalBlue);
     doc.setLineWidth(0.5);
     doc.roundedRect(x + 5, y + 29, cardW - 10, 15, 2, 2, 'FD');
 
     doc.setFont('courier', 'bold');
     doc.setFontSize(18);
-    doc.setTextColor(49, 46, 129);
+    doc.setTextColor(...HOUSE_BRAND_RGB.royalBlue);
     doc.text(cleanText(student.code), x + cardW / 2, y + 39, { align: 'center' });
 
     // Footer tip

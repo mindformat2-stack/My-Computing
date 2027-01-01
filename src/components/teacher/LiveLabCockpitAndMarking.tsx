@@ -359,7 +359,7 @@ export function MarkingGalleryAndGroupsPanel({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+            <p className="text-xs font-extrabold text-strand-systems">
               Zero-Login Practical Evidence Stream
             </p>
             <h3 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">
@@ -434,7 +434,7 @@ export function MarkingGalleryAndGroupsPanel({
                   </p>
                   {sub.voiceNoteDataUrl && sub.voiceNoteDataUrl.startsWith('data:audio/') && (
                     <div className="rounded-xl border border-strand-systems/25 bg-blue-50/50 p-2 space-y-1">
-                      <span className="block text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+                      <span className="block text-xs font-extrabold text-strand-systems-deep">
                         Pupil Voice Explanation{sub.voiceNoteDurationSec ? ` · ${sub.voiceNoteDurationSec}s` : ''}
                       </span>
                       <audio controls src={sub.voiceNoteDataUrl} className="h-8 w-full" />
@@ -546,7 +546,7 @@ export function MarkingGalleryAndGroupsPanel({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-strand-programming">
+            <p className="text-xs font-extrabold text-strand-programming">
               Live AfL &amp; Quiz Auto-Grouping
             </p>
             <h3 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">

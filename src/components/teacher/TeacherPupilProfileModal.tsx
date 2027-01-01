@@ -872,7 +872,7 @@ export function TeacherPupilProfileModal({
                         <span aria-hidden="true">·</span>
                         {hm ? (
                           <span
-                            className={`inline-flex items-center rounded-md border px-2 py-0.5 font-display text-xs font-black uppercase tracking-wide ${hm.badgeCls}`}
+                            className={`inline-flex items-center rounded-md border px-2 py-0.5 font-display text-xs font-black ${hm.badgeCls}`}
                           >
                             {hm.name} ({hm.colourName})
                           </span>

@@ -37,8 +37,8 @@ export const SEQUENCED_LESSON_STEPS: readonly SequencedLessonStepMeta[] = [
     pedagogyTag: 'Retrieval & Intent',
     accentHex: '#2554D4',
     frameClass: 'lesson-frame-cobalt',
-    summary: 'Review what we know and read today’s clear “I can…” goals.',
-    reasoningFromPrevious: 'First, we understand our destination and wake up what we already know.',
+    summary: 'Look back at what we already know and read today’s “I can…” goals.',
+    reasoningFromPrevious: 'First, we check what we are learning today and warm up what we already know.',
     leadsToNext: 'Learn the key idea through slides and a clear checklist.',
   },
   {
@@ -50,9 +50,9 @@ export const SEQUENCED_LESSON_STEPS: readonly SequencedLessonStepMeta[] = [
     pedagogyTag: 'Guided Modelling',
     accentHex: '#0F8B6D',
     frameClass: 'lesson-frame-emerald',
-    summary: 'Study the slides, key idea, and step-by-step worked guide.',
-    reasoningFromPrevious: 'Now that you know today’s goals, explore how it works with clear examples.',
-    leadsToNext: 'Put this idea into action inside the Practice Lab.',
+    summary: 'Look through the slides, the main idea, and a step-by-step example.',
+    reasoningFromPrevious: 'Now that you know today’s goals, see how it works with clear examples.',
+    leadsToNext: 'Try this idea yourself inside the Practice Lab.',
   },
   {
     index: 3,
@@ -63,8 +63,8 @@ export const SEQUENCED_LESSON_STEPS: readonly SequencedLessonStepMeta[] = [
     pedagogyTag: 'PRIMM Practical',
     accentHex: '#E04E32',
     frameClass: 'lesson-frame-vermilion',
-    summary: 'Explore the simulator, build your task, and submit your work.',
-    reasoningFromPrevious: 'Because you have seen the steps modelled, it is time to try and build it yourself.',
+    summary: 'Try the simulator, build your task, and hand in your work.',
+    reasoningFromPrevious: 'Now that you have seen an example, it is your turn to build and test it.',
     leadsToNext: 'Pause and check how confident you feel about each goal.',
   },
   {
@@ -76,9 +76,9 @@ export const SEQUENCED_LESSON_STEPS: readonly SequencedLessonStepMeta[] = [
     pedagogyTag: 'AfL Self-Assessment',
     accentHex: '#D98A16',
     frameClass: 'lesson-frame-marigold',
-    summary: 'Rate how confident you feel on each learning goal.',
-    reasoningFromPrevious: 'After hands-on practice, reflect honestly on what feels easy or still tricky.',
-    leadsToNext: 'Prove your understanding in the Knowledge Check quiz.',
+    summary: 'Choose Red, Amber, or Green to show how confident you feel on each goal.',
+    reasoningFromPrevious: 'After trying it yourself, pause and think honestly about what felt easy or tricky.',
+    leadsToNext: 'Check what you remember in the short quiz.',
   },
   {
     index: 5,
@@ -89,9 +89,9 @@ export const SEQUENCED_LESSON_STEPS: readonly SequencedLessonStepMeta[] = [
     pedagogyTag: 'Retrieval & Metacognition',
     accentHex: '#2554D4',
     frameClass: 'lesson-frame-cobalt',
-    summary: 'Complete your quiz check and pick one short reflection.',
-    reasoningFromPrevious: 'You checked your confidence — now test your memory with real questions.',
-    leadsToNext: 'Celebrate your completed pathway and read your feedback summary.',
+    summary: 'Answer the quiz questions and choose one short reflection.',
+    reasoningFromPrevious: 'You have checked your confidence — now test what you remember with a few questions.',
+    leadsToNext: 'See your finished lesson summary and note from your teacher.',
   },
   {
     index: 6,
@@ -102,9 +102,9 @@ export const SEQUENCED_LESSON_STEPS: readonly SequencedLessonStepMeta[] = [
     pedagogyTag: 'Celebration & Next Steps',
     accentHex: '#0F8B6D',
     frameClass: 'lesson-frame-emerald',
-    summary: 'Well done! Review your progress and read your thank-you note.',
-    reasoningFromPrevious: 'You completed every stage in order — from setting your goals to proving your learning!',
-    leadsToNext: 'Try a Computing game, revise key words, or view your achievements.',
+    summary: 'Well done! Look back at your work and read your note from your teacher.',
+    reasoningFromPrevious: 'You worked through every step in order, from your goals right through to the quiz!',
+    leadsToNext: 'Play a Computing game, revise key words, or view your badges.',
   },
 ] as const;
 
@@ -256,24 +256,24 @@ export function buildLessonCompletionEncouragement(params: {
 
   let encouragement: string;
   if (pct !== undefined && pct >= 85) {
-    encouragement = `Outstanding focus, ${safeFirst}! You achieved ${pct}% on your knowledge check and worked carefully through every stage of "${safeLesson}".`;
+    encouragement = `Really strong work, ${safeFirst}! You scored ${pct}% on your quiz and took care with every part of "${safeLesson}".`;
   } else if (pct !== undefined && pct >= 60) {
-    encouragement = `Brilliant effort, ${safeFirst}! You scored ${pct}% and completed every step of "${safeLesson}". Every try strengthens your Computing skills.`;
+    encouragement = `Well done, ${safeFirst}! You scored ${pct}% and finished every step of "${safeLesson}". Each practice makes you more confident in Computing.`;
   } else if (pct !== undefined) {
-    encouragement = `Great perseverance, ${safeFirst}! You finished all 6 steps of "${safeLesson}" and scored ${pct}%. Keep practising — mistakes help our brains grow stronger.`;
+    encouragement = `Good effort sticking with it, ${safeFirst}! You finished all 6 steps of "${safeLesson}" and scored ${pct}%. Keep practising — mistakes are how we learn.`;
   } else {
-    encouragement = `Well done, ${safeFirst}! You completed every learning screen in "${safeLesson}" with care and steady focus.`;
+    encouragement = `Well done, ${safeFirst}! You worked carefully through every part of "${safeLesson}".`;
   }
 
   const contextNote = params.isHomeMode
-    ? 'Working independently from home shows fantastic responsibility.'
-    : 'Your teacher can now see your completed pathway in today’s lesson summary.';
+    ? 'Working carefully from home shows great independence.'
+    : 'Your teacher can now see your finished work in today’s class summary.';
 
   return {
-    headline: `Congratulations, ${safeFirst}! You completed this lesson.`,
+    headline: `Well done, ${safeFirst}! You finished this lesson.`,
     encouragement: `${encouragement} ${contextNote}`,
-    thankYou: `Thank you for your hard work and curiosity today — ${safeTeacher}`,
+    thankYou: `Thank you for your hard work today — ${safeTeacher}`,
     reflectionQuote:
-      '“Every great programmer, designer, and scientist learns one clear step at a time.”',
+      '“Every programmer and designer learns one clear step at a time.”',
   };
 }

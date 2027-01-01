@@ -65,8 +65,10 @@ import strandCreatingMediaImg from '../../assets/images/strand_creating_media_17
 import strandDataInformationImg from '../../assets/images/strand_data_information_1796934559332.jpg';
 import strandProgrammingLogicImg from '../../assets/images/strand_programming_logic_1796934558502.jpg';
 import strandSystemsNetworksImg from '../../assets/images/strand_systems_networks_1796934557602.jpg';
+import { AnimatedConceptWalkthrough } from './AnimatedConceptWalkthrough';
 import { CelebrationBurst } from './MotionPrimitives';
 import { QuickSubmitWorkBar } from '../pupil/QuickSubmitWorkBar';
+import { resolveCinematicBackdropForLesson } from '../../utils/cinematicSimBackdrop';
 
 const STRAND_POSTERS: Record<
   CanonicalStrand,
@@ -82,7 +84,7 @@ const STRAND_POSTERS: Record<
     src: strandCreatingMediaImg,
     alt: 'Creative digital media studio showing 3D CAD blocks, audio waveform monitor, and desktop publishing layout',
     subtitle: 'Designing clear, purposeful animations, documents, audio, vector art, and 3D models',
-    gradient: 'from-slate-900 via-arcade-surface to-strand-programming-deep',
+    gradient: 'from-slate-900 via-arcade-surface to-strand-media-deep',
   },
   Programming: {
     src: strandProgrammingLogicImg,
@@ -94,7 +96,7 @@ const STRAND_POSTERS: Record<
     src: strandDataInformationImg,
     alt: 'Data studio showing spreadsheet bar and pie charts, branching decision tree, and classroom sensor probes',
     subtitle: 'Organising, querying, logging, and visualising accurate data to answer real questions',
-    gradient: 'from-slate-900 via-arcade-surface to-emerald-900',
+    gradient: 'from-slate-900 via-arcade-surface to-amber-900',
   },
 };
 
@@ -182,6 +184,7 @@ export function LessonVisualConceptBoard({
 
   const [imgFailed, setImgFailed] = useState(false);
   const [showVisualAid, setShowVisualAid] = useState(!compact);
+  const [showConceptFilm, setShowConceptFilm] = useState(false);
 
   useEffect(() => {
     setImgFailed(false);
@@ -203,6 +206,10 @@ export function LessonVisualConceptBoard({
     () => getSuggestedVisualAidForStrand(strand, unit.title, unit),
     [strand, unit]
   );
+  const cinemaBackdrop = useMemo(
+    () => resolveCinematicBackdropForLesson(unit, lesson),
+    [unit, lesson]
+  );
 
   const initialVocabIdx =
     (Math.max(1, lesson.lessonNumber) - 1) % Math.max(1, unit.wordWall.length);
@@ -217,7 +224,7 @@ export function LessonVisualConceptBoard({
           : 'lesson-frame-marigold';
 
   return (
-    <section className={`studio-card ${strandFrameClass} bg-white dark:bg-slate-900 overflow-hidden`}>
+    <section className={`studio-card surface-elevated ${strandFrameClass} overflow-hidden`}>
       {/* Strand Visual Concept Header Poster */}
       <div
         className={`relative overflow-hidden ${
@@ -226,18 +233,22 @@ export function LessonVisualConceptBoard({
       >
         {!imgFailed ? (
           <img
-            src={poster.src}
-            alt={poster.alt}
+            src={cinemaBackdrop.src}
+            alt={cinemaBackdrop.alt}
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
             className="absolute inset-0 h-full w-full object-cover"
+            style={{
+              objectPosition: cinemaBackdrop.objectPosition,
+              transform: `scale(${cinemaBackdrop.baseScale})`,
+            }}
           />
         ) : (
           <div className={`absolute inset-0 bg-gradient-to-br ${poster.gradient}`} />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-slate-950/15" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/92 via-slate-950/55 to-slate-950/20" />
 
         <div className="relative z-10 w-full p-4 sm:p-5 text-white flex flex-wrap items-end justify-between gap-3">
           <div className="max-w-2xl">
@@ -254,7 +265,14 @@ export function LessonVisualConceptBoard({
             )}
           </div>
           {!student && (
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowConceptFilm((v) => !v)}
+                className="min-h-[44px] rounded-xl border border-amber-300/60 bg-amber-400/20 px-3.5 py-2 text-xs font-extrabold text-amber-200 backdrop-blur-xs hover:bg-amber-400/30 transition-colors whitespace-nowrap"
+              >
+                {showConceptFilm ? 'Hide 16:9 Film' : '16:9 Concept Film'}
+              </button>
               <button
                 type="button"
                 onClick={() => setShowVisualAid((v) => !v)}
@@ -285,6 +303,16 @@ export function LessonVisualConceptBoard({
           </span>
         </div>
 
+        {/* Teacher-Only Collapsible 16:9 Animated Concept Walkthrough */}
+        {!student && showConceptFilm && (
+          <AnimatedConceptWalkthrough
+            unit={unit}
+            lesson={lesson}
+            allowDomainSwitcher
+            compact={compact}
+          />
+        )}
+
         {/* Teacher-Only Collapsible Interactive Real-World Simulator (Pupils receive it when pushed live by Teacher) */}
         {!student && showVisualAid && (
           <InteractiveVisualAidsDeck
@@ -307,9 +335,9 @@ export function LessonVisualConceptBoard({
           )}
           {strand === 'Programming' &&
             (requirePrimmPredict && !primmConfirmed && primmPrompt ? (
-              <div className="rounded-2xl border-2 border-strand-systems/30 bg-strand-systems-tint/70 dark:border-blue-700/60 dark:bg-slate-800/85 p-5 space-y-3">
+              <div className="rounded-2xl border border-strand-systems/30 bg-strand-systems-tint/70 dark:border-blue-700/60 dark:bg-slate-800/85 p-5 space-y-3">
                 <div className="space-y-1">
-                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-300">
+                  <p className="font-mono text-xs font-extrabold text-strand-systems dark:text-blue-300">
                     PRIMM · Predict Before You Run
                   </p>
                   <h3 className="font-display text-sm sm:text-base font-black text-ink-primary dark:text-slate-100">
@@ -396,7 +424,7 @@ export function LessonVisualConceptBoard({
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider">
+                      <p className="font-mono text-xs font-extrabold">
                         PRIMM · Your Prediction vs. What Happened
                       </p>
                       <div className="flex items-center gap-1.5">

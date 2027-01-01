@@ -63,9 +63,9 @@ const UNIT_SPECIFIC_MISSIONS: Record<string, UnitMissionTemplate> = {
     titleEn: '5-Question Animal Detective',
     titleAr: 'لعبة محقق الحيوانات بأسئلة نعم ولا',
     promptEn:
-      'Think of an Arabian or garden animal (like a falcon, camel, or turtle). Let your child ask only Yes/No attribute questions (“Does it have wings?”) to classify and guess it.',
+      'Think of an Arabian or garden animal (like an oryx, camel, or turtle). Let your child ask only Yes/No attribute questions (“Does it live in water?”) to classify and guess it.',
     promptAr:
-      'فكّر في حيوان (مثل الصقر أو الجمل أو السلحفاة). دع طفلك يطرح أسئلة إجابتها «نعم» أو «لا» فقط حول صفاته (هل له أجنحة؟) حتى يصنّفه ويكتشفه.',
+      'فكّر في حيوان (مثل المها العربي أو الجمل أو السلحفاة). دع طفلك يطرح أسئلة إجابتها «نعم» أو «لا» فقط حول صفاته (هل يعيش في الماء؟) حتى يصنّفه ويكتشفه.',
     minutes: 5,
   },
   'y3-u5-dtp': {

@@ -163,7 +163,7 @@ export function ReportCommentsAndYearbookPanel() {
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+          <p className="font-mono text-xs font-extrabold text-strand-systems">
             SIMS Report Suite · Computing Yearbooks · Family QR Letters · Parents’ Evening
           </p>
           <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">

@@ -426,7 +426,7 @@ export function ProjectorSpotlightSection({
               <Timer className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
+              <p className="text-xs font-bold text-amber-300">
                 Projector Classroom Timer &amp; Live Q&amp;A
               </p>
               <p className="text-xs text-slate-300 truncate max-w-[260px] sm:max-w-sm">
@@ -657,7 +657,7 @@ export function ProjectorSpotlightSection({
                     size="lg"
                   />
                   <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
+                    <p className="text-xs font-bold text-strand-systems-deep">
                       {isSpinning ? 'Selecting...' : `Selected · Class ${selectedClass}`}
                     </p>
                     <h4 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 truncate">
@@ -678,7 +678,7 @@ export function ProjectorSpotlightSection({
                     <Star className="h-4 w-4 fill-amber-500 text-amber-600" />
                     {spotlightStudent.profile?.classroomPoints ?? 0}
                   </div>
-                  <div className="text-xs font-bold uppercase tracking-wide text-amber-900">
+                  <div className="text-xs font-bold text-amber-900">
                     Profile Pts
                   </div>
                 </div>
@@ -741,7 +741,7 @@ export function ProjectorSpotlightSection({
           {/* Compact Tally of Points Awarded in This Session */}
           {sessionTally.length > 0 && (
             <div className="space-y-1.5">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-bold text-slate-500">
                 Awarded This Lesson
               </p>
               <div className="flex flex-wrap gap-1.5">

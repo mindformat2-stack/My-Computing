@@ -33,7 +33,7 @@ export function VisualCodePreview({ preview }: VisualCodePreviewProps) {
           {preview.kind === 'media' && <Film className="h-4 w-4 text-strand-media-deep" />}
           <span>Visual Stage Preview — {preview.title}</span>
         </div>
-        <span className="rounded-md bg-white border border-slate-200 px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <span className="rounded-md bg-white border border-slate-200 px-2 py-0.5 font-mono text-xs font-semibold text-slate-500">
           {preview.kind}
         </span>
       </div>
@@ -187,7 +187,7 @@ function ScratchBlocksPreview({
     event: 'bg-amber-400 text-slate-950 border-amber-500 rounded-t-2xl',
     motion: 'bg-blue-600 text-white border-blue-700',
     looks: 'bg-amber-600 text-white border-amber-700',
-    sound: 'bg-rose-600 text-white border-rose-700',
+    sound: 'bg-strand-media text-white border-red-700',
     control: 'bg-orange-500 text-white border-orange-600',
     variable: 'bg-orange-600 text-white border-orange-700',
     sensing: 'bg-blue-500 text-white border-blue-600',
@@ -333,7 +333,7 @@ function HtmlSplitPreview({
       </pre>
       <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
         <div className="flex items-center gap-1.5 border-b border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-mono text-slate-500">
-          <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
+          <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
           <span className="ml-1 truncate">browser-preview.html</span>
@@ -375,7 +375,7 @@ function MicrobitBoardPreview({
                   key={`${rIdx}-${cIdx}`}
                   className={`h-3.5 w-3.5 rounded-sm ${
                     cell
-                      ? 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.85)]'
+                      ? 'bg-red-500 shadow-[0_0_8px_rgba(244,63,94,0.85)]'
                       : 'bg-slate-800 border border-slate-700'
                   }`}
                 />

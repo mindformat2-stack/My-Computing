@@ -655,7 +655,7 @@ export function TeacherProfileTab() {
                                 if (hm) {
                                   return (
                                     <span
-                                      className={`inline-flex items-center rounded-md border px-2 py-0.5 font-display text-xs font-black uppercase tracking-wide ${hm.badgeCls}`}
+                                      className={`inline-flex items-center rounded-md border px-2 py-0.5 font-display text-xs font-black ${hm.badgeCls}`}
                                     >
                                       {hm.name}
                                     </span>

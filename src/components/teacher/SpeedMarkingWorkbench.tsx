@@ -33,6 +33,7 @@ interface SpeedMarkingWorkbenchProps {
   activeLesson: Lesson;
   classPupils: Student[];
   onOpenStudentProfile?: (studentCode: string, focusLessonId?: string) => void;
+  onMarkingActivity?: () => void;
 }
 
 type QueueFilter = 'all' | 'unmarked' | 'needs-help' | 'submitted';
@@ -65,8 +66,16 @@ export function SpeedMarkingWorkbench({
   activeLesson,
   classPupils,
   onOpenStudentProfile,
+  onMarkingActivity,
 }: SpeedMarkingWorkbenchProps) {
   const db = useAfLDatabase();
+
+  // Automatically record Recent Class context whenever SpeedMarking opens for a class & unit
+  useEffect(() => {
+    if (selectedClass && activeUnit?.id) {
+      onMarkingActivity?.();
+    }
+  }, [selectedClass, activeUnit?.id]);
   const [filter, setFilter] = useState<QueueFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCode, setSelectedCode] = useState<string>('');
@@ -223,6 +232,7 @@ export function SpeedMarkingWorkbench({
         });
       }
       magicSoundFx.playSaveSuccess();
+      onMarkingActivity?.();
       const label = rating === 'green' ? 'Green' : rating === 'amber' ? 'Amber' : 'Red';
       showToast(`Marked ${activeRow.student.displayName} as ${label}`);
       if (autoAdvance && activeIndex < enrichedQueue.length - 1) {
@@ -239,6 +249,7 @@ export function SpeedMarkingWorkbench({
       activeIndex,
       enrichedQueue,
       showToast,
+      onMarkingActivity,
     ]
   );
 
@@ -254,17 +265,19 @@ export function SpeedMarkingWorkbench({
         rating,
       });
       magicSoundFx.playSaveSuccess();
+      onMarkingActivity?.();
     },
-    [activeRow, selectedClass, activeUnit.id, activeLesson.id]
+    [activeRow, selectedClass, activeUnit.id, activeLesson.id, onMarkingActivity]
   );
 
   const handleVerifySubmission = useCallback(
     (submissionId: string, action: 'verify' | 'star') => {
       dataService.reviewPupilSubmission(submissionId, action);
       magicSoundFx.playSaveSuccess();
+      onMarkingActivity?.();
       showToast(action === 'verify' ? 'Submission verified ✓' : 'Star awarded ★');
     },
-    [showToast]
+    [showToast, onMarkingActivity]
   );
 
   const handleSaveFeedback = useCallback(() => {
@@ -279,10 +292,11 @@ export function SpeedMarkingWorkbench({
       ebi: ebiDraft,
     });
     magicSoundFx.playSaveSuccess();
+    onMarkingActivity?.();
     showToast(`Sent WWW/EBI feedback to ${activeRow.student.displayName}`);
     setWwwDraft('');
     setEbiDraft('');
-  }, [activeRow, activeUnit.id, activeLesson.id, activeLesson.title, wwwDraft, ebiDraft, showToast]);
+  }, [activeRow, activeUnit.id, activeLesson.id, activeLesson.title, wwwDraft, ebiDraft, showToast, onMarkingActivity]);
 
   // Keyboard shortcuts for high-velocity classroom marking (J/K or Arrows, 1/2/3 RAG, V Verify)
   useEffect(() => {
@@ -579,7 +593,7 @@ export function SpeedMarkingWorkbench({
                 return (
                   <div className="rounded-xl border border-amber-300 bg-amber-50/85 px-3.5 py-2.5 text-xs space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-amber-950">
+                      <span className="font-mono text-xs font-extrabold text-amber-950">
                         Staff-Only Provision · {getSendShortBadge(pass.category)} ({pass.category})
                       </span>
                       <span className="font-semibold text-amber-900">
@@ -598,7 +612,7 @@ export function SpeedMarkingWorkbench({
               {/* 1-Click Whole-Lesson RAG Strip */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                  <span className="text-xs font-extrabold text-slate-500">
                     Quick Whole-Lesson Rating (Keys 1 · 2 · 3)
                   </span>
                 </div>
@@ -651,7 +665,7 @@ export function SpeedMarkingWorkbench({
                 return (
                   <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/40 dark:bg-blue-950/30 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-ink-secondary">
+                      <span className="text-xs font-extrabold text-ink-secondary">
                         {unitTerm} Grade:
                       </span>
                       <AchievementGradeBadge code={ach.code} />
@@ -661,7 +675,7 @@ export function SpeedMarkingWorkbench({
                       role="group"
                       aria-label={`Effort grade for ${activeRow.student.displayName}`}
                     >
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-ink-secondary mr-1">
+                      <span className="text-xs font-extrabold text-ink-secondary mr-1">
                         Effort:
                       </span>
                       {SCHOOL_EFFORT_SCALE.map((e) => {
@@ -679,6 +693,7 @@ export function SpeedMarkingWorkbench({
                                 e.code as SchoolEffortCode
                               );
                               magicSoundFx.playSaveSuccess();
+                              onMarkingActivity?.();
                               showToast(
                                 `Effort ${e.code} (${e.label}) saved for ${activeRow.student.displayName}`
                               );
@@ -704,7 +719,7 @@ export function SpeedMarkingWorkbench({
 
               {/* Per-Objective Granular Ratings */}
               <div className="space-y-2">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                <span className="text-xs font-extrabold text-slate-500">
                   Lesson Objectives Breakdown
                 </span>
                 <div className="space-y-2">
@@ -755,7 +770,7 @@ export function SpeedMarkingWorkbench({
               {/* Submitted Pupil Evidence & Work Snapshots */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                  <span className="text-xs font-extrabold text-slate-500">
                     Submitted Work & Evidence ({activeRow.subs.length})
                   </span>
                 </div>
@@ -883,7 +898,7 @@ export function SpeedMarkingWorkbench({
               {/* Instant WWW / EBI Feedback Panel */}
               <div className="rounded-xl border border-slate-200 bg-canvas/70 p-3.5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-strand-systems-deep">
                     <MessageSquarePlus className="h-3.5 w-3.5" />
                     WWW / EBI Feedback Note
                   </span>
@@ -929,7 +944,7 @@ export function SpeedMarkingWorkbench({
                       rows={2}
                       value={ebiDraft}
                       onChange={(e) => setEbiDraft(e.target.value)}
-                      placeholder="Give one actionable next step…"
+                      placeholder="Write one clear next step for the pupil…"
                       className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-ink-primary focus:border-strand-systems focus:outline-none"
                     />
                     <div className="flex flex-wrap gap-1">

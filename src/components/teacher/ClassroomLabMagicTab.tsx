@@ -678,7 +678,7 @@ export function ClassroomLabMagicTab({
 
           {/* Big Whiteboard Winner Display */}
           <div className="rounded-2xl border-2 border-strand-systems-deep bg-gradient-to-br from-arcade-surface via-strand-systems-deep to-slate-900 p-8 sm:p-12 text-center text-white shadow-md">
-            <p className="text-xs font-bold tracking-widest text-amber-300 uppercase">
+            <p className="text-xs font-bold tracking-widest text-amber-300">
               {isSpinning
                 ? 'Choosing a Computing Star...'
                 : winnerStudent

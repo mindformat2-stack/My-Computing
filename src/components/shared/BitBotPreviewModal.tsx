@@ -241,7 +241,7 @@ export function BitBotPreviewModal({ studentName }: BitBotPreviewModalProps = {}
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-x-10 top-14 bottom-12 z-0 rounded-xl border border-dashed border-slate-300/70 bg-white/40 p-3 text-center"
                     >
-                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <p className="text-xs font-bold text-slate-500">
                         Lesson content area (never blocked)
                       </p>
                     </div>
@@ -266,7 +266,7 @@ export function BitBotPreviewModal({ studentName }: BitBotPreviewModalProps = {}
 
                   {/* All 24 frames scrollable strip */}
                   <div className="mb-1.5 mt-4 flex items-center justify-between">
-                    <p className="text-xs font-extrabold uppercase tracking-wide text-slate-600">
+                    <p className="text-xs font-extrabold text-slate-600">
                       {SEQ_META[activeSeq].title} — tap any frame to inspect
                     </p>
                     {singleIdx !== null && (
@@ -311,7 +311,7 @@ export function BitBotPreviewModal({ studentName }: BitBotPreviewModalProps = {}
                   {/* Speed & Backdrop */}
                   <div className="mt-3 grid grid-cols-2 gap-3">
                     <div>
-                      <p className="mb-1.5 text-xs font-extrabold uppercase tracking-wide text-slate-600">
+                      <p className="mb-1.5 text-xs font-extrabold text-slate-600">
                         Speed
                       </p>
                       <div className="grid grid-cols-3 gap-1">
@@ -338,7 +338,7 @@ export function BitBotPreviewModal({ studentName }: BitBotPreviewModalProps = {}
                       </div>
                     </div>
                     <div>
-                      <p className="mb-1.5 text-xs font-extrabold uppercase tracking-wide text-slate-600">
+                      <p className="mb-1.5 text-xs font-extrabold text-slate-600">
                         Backdrop
                       </p>
                       <div className="grid grid-cols-3 gap-1">

@@ -337,7 +337,7 @@ export function TeacherSuperAgentDrawer({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wide text-blue-900 dark:text-blue-300">
+                      <span className="text-xs font-bold text-blue-900 dark:text-blue-300">
                         {String(n.type ?? 'ALERT')} {n.severity ? `• ${String(n.severity)}` : ''}
                       </span>
                       {!n.read && (

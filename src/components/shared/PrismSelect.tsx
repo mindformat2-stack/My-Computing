@@ -459,7 +459,7 @@ export function PrismSelect({
       return (
         <Fragment key={`${opt.group ?? ''}-${opt.value}-${idx}`}>
           {showGroup && (
-            <div className="sticky top-0 z-10 mt-1 first:mt-0 rounded-lg bg-canvas/90 backdrop-blur-md px-2.5 py-1 font-mono text-xs font-extrabold uppercase tracking-wider text-ink-secondary border border-slate-200/60">
+            <div className="sticky top-0 z-10 mt-1 first:mt-0 rounded-lg bg-canvas/90 backdrop-blur-md px-2.5 py-1 font-mono text-xs font-extrabold text-ink-secondary border border-slate-200/60">
               {opt.group}
             </div>
           )}

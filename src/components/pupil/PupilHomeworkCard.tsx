@@ -25,7 +25,7 @@ export function PupilHomeworkCard({ student }: PupilHomeworkCardProps) {
 
   return (
     <section className="rounded-2xl border border-strand-data/35 bg-strand-data-tint/80 p-4 space-y-2.5">
-      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
+      <div className="flex items-center gap-2 text-xs font-extrabold text-strand-data-deep">
         <ClipboardList className="h-4 w-4" />
         <span>My Computing Homework ({classHomeworks.length})</span>
       </div>

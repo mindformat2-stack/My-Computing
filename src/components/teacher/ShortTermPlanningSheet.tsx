@@ -207,20 +207,20 @@ export function ShortTermPlanningSheet({
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-1">
             <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-1">
-              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-amber-900">
+              <p className="font-mono text-xs font-extrabold text-amber-900">
                 Key Misconception to Watch For
               </p>
               <p className="text-slate-800 leading-relaxed">{teacherBrief.misconception}</p>
               <p className="text-emerald-900 font-semibold">Quick fix: {teacherBrief.quickFix}</p>
             </div>
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 space-y-1">
-              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
+              <p className="font-mono text-xs font-extrabold text-strand-programming-deep">
                 What Good Looks Like (Exemplar)
               </p>
               <p className="text-slate-800 leading-relaxed">{teacherBrief.exemplarGoodLooksLike}</p>
             </div>
             <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 space-y-1">
-              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+              <p className="font-mono text-xs font-extrabold text-strand-systems-deep">
                 Key Vocabulary ({teacherBrief.keyVocab.length})
               </p>
               <ul className="space-y-1 text-slate-800">
@@ -232,7 +232,7 @@ export function ShortTermPlanningSheet({
               </ul>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
-              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-slate-600">
+              <p className="font-mono text-xs font-extrabold text-slate-600">
                 Zero-Tech / Unplugged Fallback
               </p>
               <p className="text-slate-800 leading-relaxed">{teacherBrief.unpluggedFallback}</p>
@@ -265,7 +265,7 @@ export function ShortTermPlanningSheet({
             </div>
           )}
           <div className={`${mediaBundle.blueprintSvg ? 'sm:col-span-6' : 'sm:col-span-9'} space-y-1.5 text-xs`}>
-            <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-extrabold text-strand-systems-deep">
               <ImageIcon className="h-3.5 w-3.5 shrink-0" />
               <span>Visual Teaching Aids ({mediaBundle.pictures.length} pictures · {mediaBundle.attachedVideos.length + 1} video{mediaBundle.attachedVideos.length > 0 ? 's' : ''})</span>
             </div>
@@ -479,7 +479,7 @@ export function ShortTermPlanningSheet({
               decoding="async"
               className="h-12 w-12 shrink-0 object-contain"
             />
-            <span className="glass-chip rounded-full px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
+            <span className="glass-chip rounded-full px-2.5 py-1 font-mono text-xs font-bold text-strand-systems-deep">
               Official STP
             </span>
             <img
@@ -493,7 +493,7 @@ export function ShortTermPlanningSheet({
 
           {/* Mobile Title Stack */}
           <div className="text-center px-1 min-w-0 sm:hidden">
-            <h2 className="font-display text-sm font-extrabold tracking-wide text-slate-900 uppercase break-words">
+            <h2 className="font-display text-sm font-extrabold tracking-wide text-slate-900 break-words">
               NEWTON INTERNATIONAL SCHOOL WEST BAY
             </h2>
             <p className="text-xs font-medium text-slate-500 break-words [overflow-wrap:anywhere]">
@@ -519,7 +519,7 @@ export function ShortTermPlanningSheet({
               />
             </div>
             <div className="min-w-0 text-center px-1">
-              <h2 className="font-display text-base lg:text-lg font-extrabold tracking-wide text-slate-900 uppercase break-words">
+              <h2 className="font-display text-base lg:text-lg font-extrabold tracking-wide text-slate-900 break-words">
                 NEWTON INTERNATIONAL SCHOOL WEST BAY
               </h2>
               <p className="text-xs font-medium text-slate-500 break-words [overflow-wrap:anywhere]">

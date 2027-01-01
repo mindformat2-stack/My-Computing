@@ -1985,6 +1985,17 @@ export interface ScheduleSettings {
       mode: 'spotlight' | 'wrap-up';
     }
   >; // Per-class synced Spotlight Lock expiry timestamps for cross-device countdown & auto-unlock
+  guardianPdpplConsents?: Record<
+    string,
+    {
+      studentCode: string;
+      familyCode: string;
+      acknowledgedAt: string;
+      lang: 'en' | 'ar';
+      policyVersion: string;
+      guardianConfirmed: boolean;
+    }
+  >; // Qatar PDPPL (Law No. 13 of 2016) bilingual guardian privacy acknowledgement records keyed by studentCode
 }
 
 export interface AssignedAid {
@@ -2147,3 +2158,47 @@ export interface SmartLabPairingPlan {
   }>;
   independentStretch: Student[];
 }
+
+export type TeacherQuickToolHub =
+  | 'Teach Live'
+  | 'Assess & Markbook'
+  | 'Timetable & Duties'
+  | 'Reports & Admin';
+
+export type TeacherQuickToolId =
+  | 'spotlight-lock'
+  | 'class-stretch'
+  | 'live-heatmap'
+  | 'projector-board'
+  | 'lab-magic'
+  | 'speed-mark'
+  | 'marking-gallery'
+  | 'pupil-profiles'
+  | 'exam-bank'
+  | 'todays-duties'
+  | 'my-timetable'
+  | 'master-duty-rota'
+  | 'sims-csv-export'
+  | 'slt-reports'
+  | 'safeguarding-controls'
+  | 'staff-pins';
+
+export type RecentMarkingTabTarget = 'heatmap' | 'speed-mark' | 'marking';
+
+export interface RecentMarkingContext {
+  className: string;
+  yearGroup: YearGroup;
+  unitId: string;
+  unitTitle: string;
+  tabTarget: RecentMarkingTabTarget;
+  updatedAt: string;
+}
+
+export interface StaffPreferences {
+  staffId: string;
+  pinnedQuickLinks: TeacherQuickToolId[];
+  recentMarkingContext: RecentMarkingContext | null;
+  recentMarkingHistory: RecentMarkingContext[];
+  updatedAt: string;
+}
+

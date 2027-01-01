@@ -27,7 +27,7 @@ export const YEAR_GROUP_THEMES: Record<YearGroup, YearThemeConfig> = {
     gameHubHeading: 'Wonder Explorer Games',
     accentHex: HOUSE_STRANDS.media.hex, // #E04E32 Vermilion Spark
     secondaryHex: HOUSE_BRAND.warmGold, // #F59E0B Warm Gold
-    bannerBgClass: 'bg-gradient-to-r from-[#E04E32]/10 via-white/80 to-[#F59E0B]/12 dark:from-[#E04E32]/18 dark:via-slate-900/75 dark:to-[#F59E0B]/14',
+    bannerBgClass: 'bg-gradient-to-r from-strand-media/10 via-white/80 to-house-gold/12 dark:from-strand-media/20 dark:via-slate-900/75 dark:to-house-gold/15',
     cardRadiusClass: HOUSE_GEOMETRY.cardRadiusClass,
     buttonScaleClass: 'min-h-[48px] text-sm font-extrabold rounded-xl',
     houseBorderPrimary: 'house-card-red',
@@ -42,7 +42,7 @@ export const YEAR_GROUP_THEMES: Record<YearGroup, YearThemeConfig> = {
     gameHubHeading: 'Adventure Quest Games',
     accentHex: HOUSE_BRAND.warmGold, // #F59E0B Warm Gold
     secondaryHex: HOUSE_BRAND.royalBlue, // #1E3A8A Royal Blue
-    bannerBgClass: 'bg-gradient-to-r from-[#F59E0B]/12 via-white/80 to-[#1E3A8A]/10 dark:from-[#F59E0B]/16 dark:via-slate-900/75 dark:to-[#1E3A8A]/24',
+    bannerBgClass: 'bg-gradient-to-r from-house-gold/12 via-white/80 to-house-royal/10 dark:from-house-gold/16 dark:via-slate-900/75 dark:to-house-royal/25',
     cardRadiusClass: HOUSE_GEOMETRY.cardRadiusClass,
     buttonScaleClass: 'min-h-[48px] text-sm font-extrabold rounded-xl',
     houseBorderPrimary: 'house-card-yellow',
@@ -57,7 +57,7 @@ export const YEAR_GROUP_THEMES: Record<YearGroup, YearThemeConfig> = {
     gameHubHeading: 'Cyber Creator Arcade',
     accentHex: HOUSE_BRAND.royalBlue, // #1E3A8A Royal Blue
     secondaryHex: HOUSE_BRAND.warmGold, // #F59E0B Warm Gold
-    bannerBgClass: 'bg-gradient-to-r from-[#1E3A8A]/10 via-white/80 to-[#F59E0B]/10 dark:from-[#1E3A8A]/28 dark:via-slate-900/75 dark:to-[#F59E0B]/14',
+    bannerBgClass: 'bg-gradient-to-r from-house-royal/10 via-white/80 to-house-gold/10 dark:from-house-royal/28 dark:via-slate-900/75 dark:to-house-gold/15',
     cardRadiusClass: HOUSE_GEOMETRY.cardRadiusClass,
     buttonScaleClass: 'min-h-[48px] text-sm font-extrabold rounded-xl',
     houseBorderPrimary: 'house-card-blue',
@@ -72,7 +72,7 @@ export const YEAR_GROUP_THEMES: Record<YearGroup, YearThemeConfig> = {
     gameHubHeading: 'Digital Pioneer Arena',
     accentHex: HOUSE_STRANDS.programming.hex, // #0F8B6D Emerald Logic
     secondaryHex: HOUSE_BRAND.royalBlue, // #1E3A8A Royal Blue
-    bannerBgClass: 'bg-gradient-to-r from-[#0F8B6D]/10 via-white/80 to-[#1E3A8A]/10 dark:from-[#0F8B6D]/20 dark:via-slate-900/75 dark:to-[#1E3A8A]/24',
+    bannerBgClass: 'bg-gradient-to-r from-strand-programming/10 via-white/80 to-house-royal/10 dark:from-strand-programming/20 dark:via-slate-900/75 dark:to-house-royal/25',
     cardRadiusClass: HOUSE_GEOMETRY.cardRadiusClass,
     buttonScaleClass: 'min-h-[48px] text-sm font-extrabold rounded-xl',
     houseBorderPrimary: 'house-card-green',

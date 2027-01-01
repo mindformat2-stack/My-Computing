@@ -151,7 +151,7 @@ export function PupilReportWorryModal({ student, compact = false }: PupilReportW
             ) : (
               <>
                 <div className="space-y-2">
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <p className="text-xs font-extrabold text-slate-500 dark:text-slate-400">
                     1. What happened? (Pick the closest one)
                   </p>
                   <div className="space-y-2">
@@ -179,7 +179,7 @@ export function PupilReportWorryModal({ student, compact = false }: PupilReportW
                 <div className="space-y-1.5">
                   <label
                     htmlFor="pupil-worry-note"
-                    className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                    className="block text-xs font-extrabold text-slate-500 dark:text-slate-400"
                   >
                     2. Tell your teacher a little more (Optional)
                   </label>

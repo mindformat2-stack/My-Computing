@@ -364,7 +364,7 @@ export function TeacherAgentDrawer({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="font-extrabold text-ink-primary">{finding.title}</h3>
-                        <span className="rounded px-1.5 py-0.5 text-xs font-extrabold uppercase bg-white border border-slate-200">
+                        <span className="rounded px-1.5 py-0.5 text-xs font-extrabold bg-white border border-slate-200">
                           {finding.severity}
                         </span>
                       </div>
@@ -413,7 +413,7 @@ export function TeacherAgentDrawer({
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-extrabold text-ink-primary">{entry.actionType}</span>
                       <span
-                        className={`rounded px-1.5 py-0.5 text-xs font-bold uppercase ${
+                        className={`rounded px-1.5 py-0.5 text-xs font-bold ${
                           entry.status === 'executed'
                             ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                             : 'bg-slate-100 text-slate-600'

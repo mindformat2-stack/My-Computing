@@ -171,7 +171,7 @@ export function LiveQuizArenaPanel({
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-media flex items-center gap-1">
+          <p className="font-mono text-xs font-extrabold text-strand-media flex items-center gap-1">
             <Radio className="h-3.5 w-3.5" />
             Synced 25-PC Lab Arena · Projector Mode
           </p>
@@ -189,7 +189,7 @@ export function LiveQuizArenaPanel({
             type="button"
             disabled={busy}
             onClick={() => void sendAction('end')}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-extrabold text-rose-800 hover:bg-rose-100"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-red-300 bg-strand-media-tint px-3.5 py-2 text-xs font-extrabold text-strand-media-deep hover:bg-red-100"
           >
             <Square className="h-3.5 w-3.5" />
             End Arena
@@ -198,7 +198,7 @@ export function LiveQuizArenaPanel({
       </div>
 
       {statusError && (
-        <div className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-900">
+        <div className="rounded-xl border border-red-300 bg-strand-media-tint px-3.5 py-2 text-xs font-bold text-strand-media-deep">
           {statusError}
         </div>
       )}
@@ -283,7 +283,7 @@ export function LiveQuizArenaPanel({
           {/* Live Arena Projector Header */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
             <div>
-              <p className="font-mono text-xs font-bold uppercase tracking-wider text-amber-300">
+              <p className="font-mono text-xs font-bold text-amber-300">
                 LIVE ARENA · Scope: {arena.targetScope} · Phase: {arena.phase.toUpperCase()}
               </p>
               <h3 className="font-display text-xl font-black text-white">{arena.title}</h3>

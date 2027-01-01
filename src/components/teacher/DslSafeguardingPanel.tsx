@@ -99,7 +99,7 @@ export function DslSafeguardingPanel() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
-                      className={`rounded-md px-2 py-0.5 font-mono text-xs font-extrabold uppercase ${
+                      className={`rounded-md px-2 py-0.5 font-mono text-xs font-extrabold ${
                         isUrgent
                           ? 'bg-strand-media text-white'
                           : alert.severity === 'tier1_redirect'

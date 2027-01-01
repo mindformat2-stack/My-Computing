@@ -141,7 +141,7 @@ export const YEAR5_TERM1_LESSONS: Lesson[] = [
           'Customer types the code on the locker touchscreen; the computer verifies it and unlocks their exact door.',
         ],
         hint: 'Follow the parcel’s journey from online order → courier drop-off → secret code → customer pickup!',
-        explanation: 'Smart parcel lockers seamlessly blend human couriers and customers with networked computer databases and electronic locks.',
+        explanation: 'Smart parcel lockers connect human couriers and customers with networked computer databases and electronic locks.',
       },
     ],
     exceedingChallenge: {
@@ -154,7 +154,7 @@ export const YEAR5_TERM1_LESSONS: Lesson[] = [
       correctIndex: 0,
       explanation: 'Connected systems share live data automatically—turning every checkout beep into real-time stock management!',
     },
-    quickTip: 'Big systems = Humans + Sensors + Databases + Networks working in harmony!',
+    quickTip: 'Big systems bring together people, sensors, databases, and networks to do one job!',
     bigIdea: 'Modern society runs on giant networked computer systems—like smart parcel lockers, airport boarding gates, and supermarket supply chains—where people and automated computers each handle what they do best.',
     stepByStep: [
       'Pick a real-world networked system: Smart Parcel Locker or Supermarket Checkout.',
@@ -623,7 +623,7 @@ export const YEAR5_TERM1_LESSONS: Lesson[] = [
         'Spin the camera in fast circles',
       ],
       correctIndex: 0,
-      explanation: 'Mixing a friendly Mid-Shot intro with a crisp Close-Up of fine details makes every tutorial effortless to follow!',
+      explanation: 'Mixing a friendly Mid-Shot intro with a crisp Close-Up of fine details makes every tutorial easy to follow!',
     },
     quickTip: 'Hold Landscape (wide) · Tuck elbows in · Count "3…2…1… Action!" and hold 2 seconds AFTER finishing!',
     bigIdea: 'Professional filmmakers never just point and shoot randomly—they pick exact shot sizes (Long, Mid, Close-Up) and smooth movements (Static, Pan, Tilt) so every second shows the viewer exactly what matters.',
@@ -986,7 +986,7 @@ export const YEAR5_TERM1_LESSONS: Lesson[] = [
     workedExample: {
       title: 'Premiere-Ready Export Sign-Off',
       walkthrough: 'Zero black gaps · Crisp Mid-Shot & Close-Up mix · Readable 3-second title · 12% background music · Exported `eco_tips_5B.mp4` (18 MB) playing smoothly on the classroom whiteboard!',
-      takeaway: 'Reviewing like a viewer catches the tiny details that elevate good work into standout productions.',
+      takeaway: 'Watching your work back like a viewer helps you catch small details that turn a good video into a great one.',
     },
     tryAtHome: {
       title: 'Director’s Reflection',
@@ -999,7 +999,7 @@ export const YEAR5_TERM1_LESSONS: Lesson[] = [
     ],
     liveDemoScript: 'Screen 3 pupil MP4 exports on the board, pausing to praise deliberate Close-Up cutaways, clean audio balance, and tidy trimming.',
     misconceptions: [
-      { misconception: 'Thinking evaluation means hunting for faults.', quickFix: 'Model celebrating specific creative choices first before offering one actionable next-level suggestion.' },
+      { misconception: 'Thinking evaluation means hunting for faults.', quickFix: 'Model praising specific creative choices first before offering one clear suggestion to try next.' },
     ],
     plenaryQuestion: 'Which stage of Video Production made the biggest difference to your film: Storyboarding, Filming, or Editing—and why?',
     starterFocus: 'Preview your full video, fix any gap, and export a clean 720p MP4.',
@@ -1088,7 +1088,7 @@ export const YEAR6_TERM1_LESSONS: Lesson[] = [
     exceedingChallenge: {
       prompt: 'Why did internet engineers invent the Domain Name System (DNS) instead of making everyone remember IP addresses like `142.250.187.206`?',
       options: [
-        'Humans remember words like "scratch.mit.edu" effortlessly, and if a website moves to a new server IP, DNS updates seamlessly behind the scenes',
+        'People remember words like "scratch.mit.edu" easily, and if a website moves to a new server IP, DNS updates automatically in the background',
         'IP addresses only work inside one country',
         'Computers prefer reading poems instead of numbers',
       ],
@@ -1337,7 +1337,7 @@ export const YEAR6_TERM1_LESSONS: Lesson[] = [
     bigIdea: 'The internet thrives on open sharing—from Scratch remixes to Wikipedia and Creative Commons photos. Knowing how to read sharing licences and write clean attributions lets you build on the world’s knowledge honestly and legally.',
     stepByStep: [
       'Check the licence badge on any online image, sound, or project BEFORE downloading or remixing.',
-      'Remember TASL for spotless attribution: Title · Author · Source · Licence (e.g. `"Falcon" by Ali K., Wikimedia Commons, CC BY 4.0`).',
+      'Remember TASL for spotless attribution: Title · Author · Source · Licence (e.g. `"Doha Skyline" by Ali K., Wikimedia Commons, CC BY 4.0`).',
       'When remixing a shared template or Scratch project, make at least 3 meaningful creative upgrades of your own.',
       'Place your attribution credits neatly in a footer or Credits slide.',
     ],
@@ -1584,7 +1584,7 @@ export const YEAR6_TERM1_LESSONS: Lesson[] = [
     workedExample: {
       title: 'Website Design Audit',
       walkthrough: 'Good site: clean white background, navy headings, 4 crisp top menu tabs, captioned photos. Poor site: neon yellow text on lime green background, 14 flashing buttons, tiny illegible font!',
-      takeaway: 'Design is about helping visitors find answers effortlessly—not cramming every colour onto one screen.',
+      takeaway: 'Good design helps visitors find answers quickly instead of crowding every colour onto one screen.',
     },
     tryAtHome: {
       title: 'Inspect Your Favourite Learning Site',
@@ -1641,7 +1641,7 @@ export const YEAR6_TERM1_LESSONS: Lesson[] = [
       explanation: 'Wireframes solve layout and hierarchy first—colours and photos come cleanly on top once the skeleton works!',
     },
     quickTip: 'Wireframe First = Faster Build! Banner → Menu → 2-Column Content → Footer!',
-    bigIdea: 'Before touching Google Sites, professional web designers draw a Wireframe—a clean structural blueprint showing where every heading, image box, button, and navigation link belongs so the finished page feels balanced and effortless.',
+    bigIdea: 'Before opening Google Sites, web designers sketch a Wireframe first — a simple page plan showing where each heading, picture box, button, and menu link belongs so the finished page feels clear and balanced.',
     stepByStep: [
       'Pick a Year 6 website topic you are passionate about (e.g. "Ocean Wildlife", "Space Exploration", or "Computing Revision Hub").',
       'Draw a 4-box Site Map: `Home` at top, branching to 3 focused sub-pages (e.g. `Habitats`, `Endangered Species`, `Quiz & Links`).',
@@ -1840,7 +1840,7 @@ export const YEAR6_TERM1_LESSONS: Lesson[] = [
           'White text on a pale pink photo',
         ],
         correctIndex: 0,
-        hint: 'High contrast = effortless reading without eye strain.',
+        hint: 'High contrast makes text easy to read without straining your eyes.',
         explanation: 'High-contrast dark text on clean light surfaces keeps every visitor comfortable reading your content.',
       },
     ],
@@ -1919,7 +1919,7 @@ export const YEAR6_TERM1_LESSONS: Lesson[] = [
         'It used too few colours',
       ],
       correctIndex: 0,
-      explanation: 'Clear, descriptive labels and shallow hierarchies let visitors find any topic in 1–3 effortless clicks!',
+      explanation: 'Clear labels and simple menus let visitors find any topic in just 1 to 3 clicks!',
     },
     quickTip: 'Short Clear Menu Labels · Max 2–3 Clicks to Any Page · Always One Click Back to Home!',
     bigIdea: 'A great multi-page website works like a well-signposted museum: clear Navigation bars and Breadcrumb paths (`Home > Wildlife > Sea Turtles`) let visitors explore confidently and never feel trapped in a dead end.',
@@ -1993,7 +1993,7 @@ export const YEAR6_TERM1_LESSONS: Lesson[] = [
         'Longer links always load faster',
       ],
       correctIndex: 0,
-      explanation: 'Descriptive link text improves accessibility, builds user trust, and makes scanning a webpage effortless!',
+      explanation: 'Clear link text helps accessibility, builds trust, and makes a webpage much easier to scan!',
     },
     quickTip: 'Internal = Inside My Site · External = Verified Trusted Site · Descriptive Link Text · Test Every Click!',
     bigIdea: 'Hyperlinks are what weave individual pages into the World Wide Web! Responsible web creators use clear descriptive link text, double-check every external site for safety and reliability, and run a full user-test before hitting Publish.',

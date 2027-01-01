@@ -19,10 +19,10 @@ const TIER_STYLES: Record<
   { border: string; headerBg: string; titleText: string; badge: string; icon: typeof Target }
 > = {
   'guided-reteach': {
-    border: 'border-rose-200',
-    headerBg: 'bg-rose-50/90',
-    titleText: 'text-rose-900',
-    badge: 'bg-rose-100 text-rose-900',
+    border: 'border-red-200',
+    headerBg: 'bg-red-50/90',
+    titleText: 'text-strand-media-deep',
+    badge: 'bg-red-100 text-strand-media-deep',
     icon: Target,
   },
   'core-independent': {
@@ -72,7 +72,7 @@ export function InterventionGroupBuilderPanel({
     <section className="studio-card p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+          <p className="font-mono text-xs font-extrabold text-strand-systems">
             Live Adaptive Grouping · Differentiated Lab Tables
           </p>
           <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">

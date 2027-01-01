@@ -128,7 +128,7 @@ export function PupilESafetyPledgeModal({ student }: PupilESafetyPledgeModalProp
               <ShieldCheck className="h-5 w-5" />
             </span>
             <div>
-              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-data-deep dark:text-amber-300">
+              <p className="font-mono text-xs font-extrabold text-strand-data-deep dark:text-amber-300">
                 Annual KS2 Online Safety Check · {ACADEMIC_YEAR}
               </p>
               <p className="font-display text-sm font-extrabold text-ink-primary dark:text-slate-100">
@@ -253,7 +253,7 @@ export function PupilESafetyPledgeModal({ student }: PupilESafetyPledgeModalProp
               {errorMsg && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/65 px-3.5 py-2 text-xs font-bold text-rose-900 dark:text-rose-200"
+                  className="rounded-xl border border-red-300 dark:border-red-700 bg-strand-media-tint dark:bg-red-950/65 px-3.5 py-2 text-xs font-bold text-strand-media-deep dark:text-red-200"
                 >
                   {errorMsg}
                 </div>

@@ -843,7 +843,7 @@ export const YEAR3_LESSONS: Lesson[] = [
       { misconception: 'Stopping when two objects are still left together on a branch.', quickFix: 'Remind pupils: every final leaf must hold ONLY 1 item so the computer can guess accurately.' },
     ],
     plenaryQuestion: 'What happens if we forget to test every single object in Play mode?',
-    starterFocus: 'Start with just 4 very different pictures (e.g., Fish, Bird, Dog, Spider) so your first digital tree feels easy and rewarding.',
+    starterFocus: 'Start with just 4 very different pictures (e.g., Fish, Turtle, Dog, Spider) so your first digital tree feels easy and rewarding.',
     stretchPrompt: 'Expand your database to 8 items and invite a partner to try to "stump" your Play mode.',
     parentNote: 'Your child can build and play interactive branching databases for free at j2e.com/jit5#branch—let them challenge you to guess an animal!',
   }),
@@ -916,7 +916,7 @@ export const YEAR3_LESSONS: Lesson[] = [
     ],
     workedExample: {
       title: 'Oak Tree vs Beanstalk',
-      walkthrough: 'Beanstalk: "Is it a Cat?" → No → "Is it a Dog?" → No → "Is it a Bird?" (slow!). Oak Tree: "Does it have 4 legs?" splits mammals from birds & fish immediately.',
+      walkthrough: 'Beanstalk: "Is it a Cat?" → No → "Is it a Dog?" → No → "Is it a Fish?" (slow!). Oak Tree: "Does it live in water?" splits ocean creatures from land mammals immediately.',
       takeaway: 'Balanced top questions cut searching time in half.',
     },
     tryAtHome: {
@@ -1122,7 +1122,7 @@ export const YEAR3_LESSONS: Lesson[] = [
         ],
         correctIndex: 2,
         hint: 'Think about what helps someone walking past a noticeboard read it in 3 seconds.',
-        explanation: 'Clear headlines, helpful pictures, and calm empty space make desktop publications effortless to read.',
+        explanation: 'Clear headlines, helpful pictures, and calm empty space make desktop publications easy to read.',
       },
     ],
     exceedingChallenge: {
@@ -1192,7 +1192,7 @@ export const YEAR3_LESSONS: Lesson[] = [
         'Light grey text on a light blue background',
       ],
       correctIndex: 0,
-      explanation: 'High contrast (dark ink on a light surface) guarantees every reader can read your message effortlessly.',
+      explanation: 'High contrast (dark ink on a light surface) makes sure everyone can read your message clearly.',
     },
     quickTip: 'Want to change a word’s size or colour? Highlight (select) the word FIRST, then click the toolbar button!',
     bigIdea: 'Editing digital text is like having a magic pen: you can change the size, font, and colour anytime without starting over! Learning key shortcuts like Shift, Backspace, and Return makes you a fast publisher.',
@@ -1481,7 +1481,7 @@ export const YEAR3_LESSONS: Lesson[] = [
       explanation: 'Digital files can be edited, reused, and duplicated endlessly with zero loss of quality.',
     },
     quickTip: 'Always proofread your finished page aloud from top to bottom—your ears catch typos your eyes skip!',
-    bigIdea: 'Why do newspapers, book publishers, and schools all use Desktop Publishing? Because digital pages are effortless to edit, duplicate cleanly, and share—while hand-crafted art remains special for personal one-off creations.',
+    bigIdea: 'Why do newspapers, book publishers, and schools use Desktop Publishing? Digital pages are easy to edit, copy neatly, and share — while hand-made art stays special for personal one-off creations.',
     stepByStep: [
       'Open your finished magazine cover or poster.',
       'Proofread every heading and detail aloud to catch any spelling or capital-letter bugs.',
@@ -1841,7 +1841,7 @@ export const YEAR3_LESSONS: Lesson[] = [
     workedExample: {
       title: 'Mini Paint Keymap',
       walkthrough: 'Arrows = Move · R = Red · B = Blue · G = Green · E = Erase · 1/2 = Thin/Thick pen.',
-      takeaway: 'Mnemonic keys (R for Red, E for Erase) are effortless for users to remember.',
+      takeaway: 'Shortcut keys like R for Red and E for Erase are much easier for people to remember.',
     },
     tryAtHome: {
       title: 'Add a Stamp Button',
@@ -1852,7 +1852,7 @@ export const YEAR3_LESSONS: Lesson[] = [
     rescueTips: [
       { problem: 'My coding screen is full of overlapping scripts!', fix: 'Right-click any empty white space in the coding area and choose "Clean up Blocks".' },
     ],
-    liveDemoScript: 'Show how naming keys logically (R = Red, B = Blue, E = Erase) makes software intuitive, then click "Clean up Blocks" to tidy 8 scripts in one click.',
+    liveDemoScript: 'Show how choosing sensible keys (R = Red, B = Blue, E = Erase) makes software easy to use, then click "Clean up Blocks" to tidy 8 scripts in one click.',
     misconceptions: [
       { misconception: 'Using "change pen size by 5" without a reset, making the pen grow huge over time.', quickFix: 'Contrast "set pen size to 5" (exact) vs "change pen size by 5" (adds on every press).' },
     ],

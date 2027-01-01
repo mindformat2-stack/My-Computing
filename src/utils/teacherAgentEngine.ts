@@ -99,7 +99,7 @@ export function runPlatformHealthSweep(db: AfLDatabase): PlatformHealthReport {
         id: `fix_red_${Date.now()}`,
         kind: 'assign_rag_support_packs',
         title: `Assign Guided Support Packs to ${redPupilCodes.length} Red Pupils`,
-        description: `Delivers a tailored Guided Support pack for each Red pupil’s current focus lesson.`,
+        description: `Sends a matched Guided Support pack for each Red pupil’s current focus lesson.`,
         impactLabel: `${redPupilCodes.length} pupils updated`,
         payload: { studentCodes: redPupilCodes },
       },
@@ -360,7 +360,7 @@ export function interpretTeacherAgentPrompt(
     const url = urlMatch ? urlMatch[0] : 'https://www.bbc.co.uk/bitesize/subjects/zvnrq6f';
     const yearGroup = /year\s*[3-6]/i.test(clean) ? detectYearGroup(clean) : 'All KS2';
     return {
-      replyText: `I can add this curated Computing link (${url}) for **${yearGroup}** so it appears automatically in Short Term Plans and Pupil Step 1.`,
+      replyText: `I can add this Computing link (${url}) for **${yearGroup}** so it appears automatically in Short Term Plans and Pupil Step 1.`,
       proposedAction: {
         id: `act_link_${Date.now()}`,
         kind: 'add_extra_resource_link',

@@ -156,7 +156,7 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-media-tint border border-red-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-media-deep">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-media-tint border border-red-200 px-2.5 py-0.5 font-mono text-xs font-extrabold text-strand-media-deep">
             <ShieldCheck className="h-3.5 w-3.5 text-strand-media-deep" />
             Teacher-Only Answer Keys · Hidden From Pupils
           </span>

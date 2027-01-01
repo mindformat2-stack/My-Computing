@@ -392,9 +392,9 @@ export function MasterBreakDutyRotaPanel({
         {/* Conflict & Coverage Alerts */}
         <div className="flex flex-col gap-2">
           {totalDoubleBookings > 0 ? (
-            <div className="rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-900 dark:text-rose-200 space-y-1">
+            <div className="rounded-xl border border-red-300 dark:border-red-800 bg-strand-media-tint dark:bg-red-950/40 p-3 text-xs text-strand-media-deep dark:text-red-200 space-y-1">
               <div className="font-extrabold flex items-center gap-1.5">
-                <ShieldAlert className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+                <ShieldAlert className="h-4 w-4 text-red-600 dark:text-red-400" />
                 {totalDoubleBookings} Double-Booked Zone Alert{totalDoubleBookings > 1 ? 's' : ''}
               </div>
               <ul className="list-disc pl-5 space-y-0.5">
@@ -440,7 +440,7 @@ export function MasterBreakDutyRotaPanel({
 
         {/* Compact Zone & Gate Coverage Board (Sun-Thu) */}
         <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-900/60 p-3 space-y-2">
-          <div className="text-xs font-extrabold uppercase tracking-wider text-ink-secondary">
+          <div className="text-xs font-extrabold text-ink-secondary">
             Zone &amp; Gate Coverage Board (Sun–Thu)
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">

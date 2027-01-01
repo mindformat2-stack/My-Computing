@@ -157,7 +157,7 @@ export function CinematicRewardModal({
                       </span>
                     )}
                     {(payload.fragments ?? 0) > 0 && (
-                      <span className="inline-flex items-center gap-1 text-strand-media-deep dark:text-rose-300">
+                      <span className="inline-flex items-center gap-1 text-strand-media-deep dark:text-red-300">
                         <Sparkles className="h-3.5 w-3.5" />+{payload.fragments} star
                         {(payload.fragments ?? 0) > 1 ? 's' : ''}
                       </span>

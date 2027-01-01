@@ -461,7 +461,7 @@ export const PRIMM_TRACE_BY_UNIT: Record<string, PrimmTraceChallenge> = {
   'y3-u4-branching': {
     title: 'PRIMM Predict — Branching Tree Path',
     codeLines: [
-      'Q1: Does it have wings? → NO',
+      'Q1: Does it have horns? → NO',
       'Q2: Does it live in water? → YES',
       'Q3: Does it have a hard shell? → YES',
       'RESULT = ?',
@@ -470,7 +470,7 @@ export const PRIMM_TRACE_BY_UNIT: Record<string, PrimmTraceChallenge> = {
     variables: ['Q1', 'Q2', 'Q3'],
     options: [
       'Sea Turtle (water, hard shell)',
-      'Desert Falcon (lives in the air, wings)',
+      'Arabian Oryx (lives on land, horns)',
       'Dolphin (lives in water, smooth skin)',
       'Camel (lives on land, no hard shell)',
     ],
@@ -595,8 +595,8 @@ export const PRIMM_TRACE_BY_UNIT: Record<string, PrimmTraceChallenge> = {
   'y4-u5-photo': {
     title: 'PRIMM Predict — Destructive vs Safe Editing',
     codeLines: [
-      'original = "falcon_raw.jpg" (saved in Originals folder)',
-      'copy = duplicate(original) → "falcon_poster.jpg"',
+      'original = "corniche_raw.jpg" (saved in Originals folder)',
+      'copy = duplicate(original) → "corniche_poster.jpg"',
       'apply Crop + Brightness(+15%) to copy',
     ],
     question: 'Why did the pupil duplicate the file before cropping?',
@@ -634,7 +634,7 @@ export const PRIMM_TRACE_BY_UNIT: Record<string, PrimmTraceChallenge> = {
   'y5-u1-systems': {
     title: 'PRIMM Trace — Search Engine Ranking Score',
     codeLines: [
-      'query = "Qatar falcon habitat"',
+      'query = "Qatar Arabian oryx habitat"',
       'Page A: 0 keyword matches, Paid Ad = YES',
       'Page B: 3 keyword matches + 40 trusted museum links',
       'Page C: 1 keyword match + 2 links',
@@ -694,7 +694,7 @@ export const PRIMM_TRACE_BY_UNIT: Record<string, PrimmTraceChallenge> = {
       'Filter: Habitat = "Desert" AND Speed_kmh >= 60',
       'Record 1: Oryx       | Desert | 60 km/h',
       'Record 2: Sand Cat   | Desert | 40 km/h',
-      'Record 3: Falcon     | Sky    | 320 km/h',
+      'Record 3: Sailfish   | Ocean  | 110 km/h',
     ],
     question: 'Which record(s) match BOTH conditions of this AND query?',
     variables: ['Habitat', 'Speed_kmh'],

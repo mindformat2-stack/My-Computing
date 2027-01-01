@@ -178,7 +178,7 @@ describe('8-Role Granular Craft Audit Upgrades (Waves 1–4)', () => {
     assert.ok(
       vBarSrc.includes('resolveVisualAidForContext') &&
         vBarSrc.includes('3D Computing Lab') &&
-        vBarSrc.includes('dark:bg-rose-950/65'),
+        vBarSrc.includes('dark:bg-red-950/65'),
       'PupilVirtualClassroomBar must resolve year-matched 3D Computing Lab titles and high-contrast dark Need Help button'
     );
 

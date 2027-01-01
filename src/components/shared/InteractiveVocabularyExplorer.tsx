@@ -82,16 +82,16 @@ function buildContextPrompt(word: WordWallItem, unit: Unit): string {
     return `In ${unitTag}, break the task into small steps and check the exact order from top to bottom before pressing run.`;
   }
   if (lower.includes('loop') || lower.includes('repeat') || lower.includes('count')) {
-    return `Spot repeating patterns in ${unitTag} and use a count-controlled or infinite loop to make your program shorter and clearer.`;
+    return `Spot repeating patterns in ${unitTag} and use a count-controlled or infinite loop to make your programme shorter and clearer.`;
   }
   if (lower.includes('selection') || lower.includes('condition') || lower.includes('if...')) {
-    return `In ${unitTag}, check how a true/false condition directs the flow of your program into different outcomes.`;
+    return `In ${unitTag}, check how a true/false condition directs the flow of your programme into different outcomes.`;
   }
   if (lower.includes('debug') || lower.includes('bug') || lower.includes('test')) {
     return `Test one small change at a time in ${unit.softwareTool ?? 'your Computing project'} and explain what changed.`;
   }
   if (lower.includes('variable') || lower.includes('formula') || lower.includes('spreadsheet') || lower.includes('cell') || lower.includes('sum')) {
-    return `Give every value or cell a clear purpose in ${unitTag} so your program or spreadsheet recalculates automatically.`;
+    return `Give every value or cell a clear purpose in ${unitTag} so your programme or spreadsheet recalculates automatically.`;
   }
   if (lower.includes('database') || lower.includes('record') || lower.includes('field') || lower.includes('filter') || lower.includes('branching') || lower.includes('attribute')) {
     return `In ${unitTag}, use clear attributes, fields, and filters to organise data and answer real-world questions accurately.`;
@@ -408,7 +408,7 @@ export function InteractiveVocabularyExplorer({
                       animate={{ rotateY: 0, opacity: 1 }}
                       exit={{ rotateY: 80, opacity: 0 }}
                       transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                      className={`relative rounded-2xl border-2 ${cardTheme.frontBorderClass} ${cardTheme.frontHoverBorderClass} ${cardTheme.frontSurfaceClass} p-4 sm:p-6 shadow-sm flex flex-col justify-between gap-4 overflow-hidden transition-colors ${
+                      className={`relative rounded-2xl border ${cardTheme.frontBorderClass} ${cardTheme.frontHoverBorderClass} ${cardTheme.frontSurfaceClass} p-5 sm:p-7 shadow-[0_14px_32px_-16px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_16px_34px_-16px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col justify-between gap-4 overflow-hidden transition-all ${
                         compact ? 'min-h-[215px]' : 'min-h-[245px]'
                       }`}
                     >
@@ -456,7 +456,7 @@ export function InteractiveVocabularyExplorer({
                       animate={{ rotateY: 0, opacity: 1 }}
                       exit={{ rotateY: -80, opacity: 0 }}
                       transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                      className={`relative rounded-2xl border-2 ${cardTheme.backBorderClass} ${cardTheme.backSurfaceClass} p-4 sm:p-6 shadow-sm flex flex-col justify-between gap-4 overflow-hidden ${
+                      className={`relative rounded-2xl border ${cardTheme.backBorderClass} ${cardTheme.backSurfaceClass} p-5 sm:p-7 shadow-[0_14px_32px_-16px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_16px_34px_-16px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col justify-between gap-4 overflow-hidden ${
                         compact ? 'min-h-[215px]' : 'min-h-[245px]'
                       }`}
                     >
@@ -556,7 +556,7 @@ export function InteractiveVocabularyExplorer({
                   magicSoundFx.playTap();
                   setFlipped((f) => !f);
                 }}
-                className="col-span-3 sm:col-span-1 min-h-[48px] w-full inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 border-strand-systems-deep bg-strand-systems px-3 text-xs sm:text-sm font-extrabold text-white shadow-xs transition-all duration-150 hover:bg-strand-systems-deep active:border-b-0 active:translate-y-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:border-blue-400 dark:bg-strand-systems dark:text-white whitespace-nowrap overflow-hidden"
+                className="tactile-btn-primary min-h-[48px] col-span-3 sm:col-span-1 w-full px-3 text-xs sm:text-sm whitespace-nowrap overflow-hidden"
               >
                 <RotateCw className="h-4 w-4 shrink-0" />
                 <span className="truncate">{flipped ? 'Show Term' : 'Flip Card'}</span>
@@ -565,11 +565,11 @@ export function InteractiveVocabularyExplorer({
                 type="button"
                 whileTap={{ scale: 0.96 }}
                 onClick={() => toggleTermMastered(activeWord.term)}
-                className={`col-span-3 sm:col-span-1 min-h-[48px] w-full inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 px-3 text-xs sm:text-sm font-extrabold shadow-xs transition-all duration-150 active:border-b-0 active:translate-y-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 whitespace-nowrap overflow-hidden ${
+                className={`${
                   isCurrentMastered
-                    ? 'border-strand-programming-deep bg-strand-programming text-white hover:bg-strand-programming-deep dark:border-emerald-400 dark:bg-strand-programming dark:text-white'
-                    : 'border-strand-data-deep bg-strand-data text-slate-950 hover:bg-amber-400 dark:border-amber-300 dark:bg-amber-400 dark:text-slate-950'
-                }`}
+                    ? 'tactile-btn-emerald'
+                    : 'tactile-btn-gold border-strand-data-deep bg-strand-data text-slate-950'
+                } min-h-[48px] col-span-3 sm:col-span-1 w-full px-3 text-xs sm:text-sm whitespace-nowrap overflow-hidden`}
               >
                 {isCurrentMastered ? (
                   <>
@@ -578,7 +578,7 @@ export function InteractiveVocabularyExplorer({
                   </>
                 ) : (
                   <>
-                    <Star className="h-4 w-4 shrink-0 text-slate-950" />
+                    <Star className="h-4 w-4 shrink-0" />
                     <span className="truncate">I Know This!</span>
                   </>
                 )}
@@ -715,7 +715,7 @@ function ExplorerLightningQuiz({
 
   if (isDone) {
     return (
-      <div className="relative overflow-hidden rounded-2xl border-2 border-emerald-400 dark:border-emerald-700 bg-gradient-to-br from-emerald-50 via-white to-amber-50/70 dark:from-emerald-950/60 dark:via-slate-900 dark:to-amber-950/40 p-6 text-center space-y-4">
+      <div className="relative overflow-hidden rounded-2xl border border-emerald-300/80 dark:border-emerald-700/70 bg-gradient-to-br from-emerald-50 via-white to-amber-50/70 dark:from-emerald-950/60 dark:via-slate-900 dark:to-amber-950/40 p-6 text-center space-y-4 shadow-sm">
         <CelebrationBurst triggerKey={burstKey} particleCount={28} />
         <motion.div
           initial={{ scale: 0.6, rotate: -12 }}
@@ -745,7 +745,7 @@ function ExplorerLightningQuiz({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border-2 border-blue-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4 ${
+      className={`relative overflow-hidden rounded-2xl border border-blue-200/80 dark:border-white/10 bg-white/90 dark:bg-slate-900/90 p-5 sm:p-6 space-y-4 shadow-sm ${
         shakeWrong ? 'animate-gentle-shake' : ''
       }`}
     >
@@ -809,7 +809,7 @@ function ExplorerLightningQuiz({
                   whileHover={!answered ? { y: -2 } : undefined}
                   whileTap={!answered ? { scale: 0.97 } : undefined}
                   onClick={() => handlePick(opt.term)}
-                  className={`flex items-center justify-between gap-2 rounded-xl border-2 px-4 py-3 text-left font-display text-sm font-extrabold transition-colors ${style}`}
+                  className={`flex items-center justify-between gap-2 rounded-xl border px-4 py-3 text-left font-display text-sm font-extrabold shadow-2xs transition-all ${style}`}
                 >
                   <span className="flex items-center gap-2.5">
                     <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-current font-mono text-xs">
@@ -928,7 +928,7 @@ function ExplorerMiniSpellForge({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border-2 border-blue-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4 ${
+      className={`relative overflow-hidden rounded-2xl border border-blue-200/80 dark:border-white/10 bg-white/90 dark:bg-slate-900/90 p-5 sm:p-6 space-y-4 shadow-sm ${
         wrongShake ? 'animate-gentle-shake' : ''
       }`}
     >
@@ -968,12 +968,12 @@ function ExplorerMiniSpellForge({
 
       {/* Forged Answer Slots */}
       <div
-        className={`flex flex-wrap items-center gap-1.5 rounded-xl border-2 p-3.5 min-h-[64px] transition-colors ${
+        className={`flex flex-wrap items-center gap-1.5 rounded-xl border p-3.5 min-h-[64px] transition-colors ${
           solved
-            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60'
+            ? 'border-emerald-400/80 bg-emerald-50/90 dark:bg-emerald-950/60'
             : wrongShake
               ? 'border-red-400 bg-strand-media-tint dark:bg-red-950/60'
-              : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80'
+              : 'border-slate-200/80 dark:border-white/10 bg-slate-50/85 dark:bg-slate-800/75'
         }`}
       >
         {targetClean.split('').map((_, idx) => {
@@ -1038,7 +1038,7 @@ function ExplorerMiniSpellForge({
         <motion.div
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-emerald-400 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 p-3.5"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300/80 dark:border-emerald-700/70 bg-emerald-50/90 dark:bg-emerald-950/60 p-3.5"
         >
           <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-200">
             <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -1112,9 +1112,9 @@ function ExplorerAllCardsGrid({
                     animate={{ rotateY: 0, opacity: 1 }}
                     exit={{ rotateY: 80, opacity: 0 }}
                     transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                    className={`relative h-full min-h-[172px] rounded-xl border-2 p-4 flex flex-col justify-between gap-2 overflow-hidden transition-colors shadow-xs ${
+                    className={`relative h-full min-h-[176px] rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-2.5 overflow-hidden transition-all shadow-[0_10px_26px_-14px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_14px_28px_-14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] ${
                       isDone
-                        ? 'border-strand-programming/55 bg-gradient-to-br from-white via-[#F2FBF7] to-[#E2F6EE] dark:from-slate-900 dark:via-emerald-950/50 dark:to-emerald-950/80'
+                        ? 'border-strand-programming/45 bg-gradient-to-br from-white via-emerald-50/65 to-strand-programming-tint/70 dark:from-slate-900 dark:via-emerald-950/45 dark:to-emerald-950/75'
                         : `${cardTheme.frontBorderClass} ${cardTheme.frontHoverBorderClass} ${cardTheme.frontSurfaceClass}`
                     }`}
                   >
@@ -1167,7 +1167,7 @@ function ExplorerAllCardsGrid({
                     animate={{ rotateY: 0, opacity: 1 }}
                     exit={{ rotateY: -80, opacity: 0 }}
                     transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                    className={`relative h-full min-h-[172px] rounded-xl border-2 ${cardTheme.backBorderClass} ${cardTheme.backSurfaceClass} p-4 flex flex-col justify-between gap-2 overflow-hidden shadow-xs`}
+                    className={`relative h-full min-h-[176px] rounded-2xl border ${cardTheme.backBorderClass} ${cardTheme.backSurfaceClass} p-4 sm:p-5 flex flex-col justify-between gap-2.5 overflow-hidden shadow-[0_10px_26px_-14px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_14px_28px_-14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)]`}
                   >
                     <UnitFlipCardBackdrop
                       unit={unit}

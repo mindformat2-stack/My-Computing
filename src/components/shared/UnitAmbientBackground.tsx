@@ -806,7 +806,7 @@ export function UnitAmbientBackground({
       <div
         aria-hidden="true"
         className={`uab-root fixed inset-0 z-0 overflow-hidden pointer-events-none select-none no-print ${
-          isDark ? 'bg-[#060B18]' : 'bg-white'
+          isDark ? 'bg-arcade-stage' : 'bg-white'
         }`}
       />
     );

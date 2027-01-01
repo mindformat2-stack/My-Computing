@@ -25,8 +25,15 @@ import type {
   LessonExplainerChapter,
   LessonMediaBundle,
 } from '../../data/lessonMediaCatalog';
+import {
+  playAiStudioVoice,
+  prefetchAiStudioVoice,
+  stopAiStudioAudio,
+  updateAiStudioPlaybackRate,
+} from '../../services/geminiClient';
 import type { Lesson, Unit } from '../../types/afl';
 import { getPreferredBritishVoice } from '../../utils/aflHelpers';
+import { normaliseBritishComputingSpeech } from '../../utils/britishSpeechNarration';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import { resolveUnitStrandKey } from '../../utils/unitPresentationTheme';
 
@@ -68,10 +75,10 @@ const STRAND_VISUAL_META: Record<
   },
   programming: {
     label: 'Programming',
-    gradientClass: 'from-slate-950 via-teal-950/90 to-emerald-950/90',
-    accentBadgeClass: 'bg-teal-500/25 text-teal-200 border-teal-400/40',
-    progressClass: 'bg-teal-400',
-    ringClass: 'ring-teal-400/40',
+    gradientClass: 'from-slate-950 via-emerald-950/90 to-slate-900',
+    accentBadgeClass: 'bg-emerald-500/25 text-emerald-200 border-emerald-400/40',
+    progressClass: 'bg-emerald-400',
+    ringClass: 'ring-emerald-400/40',
     icon: Code2,
   },
   data: {
@@ -84,10 +91,10 @@ const STRAND_VISUAL_META: Record<
   },
   media: {
     label: 'Creating Media',
-    gradientClass: 'from-slate-950 via-rose-950/85 to-slate-900',
-    accentBadgeClass: 'bg-rose-500/25 text-rose-200 border-rose-400/40',
-    progressClass: 'bg-rose-400',
-    ringClass: 'ring-rose-400/40',
+    gradientClass: 'from-slate-950 via-red-950/85 to-slate-900',
+    accentBadgeClass: 'bg-strand-media/25 text-red-200 border-red-400/40',
+    progressClass: 'bg-strand-media',
+    ringClass: 'ring-red-400/40',
     icon: PlayCircle,
   },
 };
@@ -108,18 +115,18 @@ const CHAPTER_STAGE_META: Record<
   },
   2: {
     badge: 'Scene 3 · Key Words',
-    interactivePrompt: 'Tap to hear & boost key vocabulary',
-    sparkReply: 'Vocab power-up! Use these Computing words in class.',
+    interactivePrompt: 'Tap to hear today’s key words',
+    sparkReply: 'Use these Computing words when you explain your work in class.',
   },
   3: {
-    badge: 'Scene 4 · Pro Tip',
-    interactivePrompt: 'Tap to reveal the mistake-buster',
-    sparkReply: 'Smart check! Testing step-by-step beats guessing.',
+    badge: 'Scene 4 · Helpful Tip',
+    interactivePrompt: 'Tap to see the common mistake to avoid',
+    sparkReply: 'Good habit: test your work one step at a time instead of guessing.',
   },
   4: {
     badge: 'Scene 5 · Your Turn',
-    interactivePrompt: 'Tap when you are ready to create!',
-    sparkReply: 'You are ready! Jump into your Computing lab task.',
+    interactivePrompt: 'Tap when you are ready to start',
+    sparkReply: 'You are ready to start your Computing task.',
   },
 };
 
@@ -511,6 +518,7 @@ export function LessonExplainerVideoPlayer({
   }, [globalVolume]);
   useEffect(() => {
     speechRateRef.current = speechRate;
+    updateAiStudioPlaybackRate(speechRate);
   }, [speechRate]);
   useEffect(() => {
     chapterIdxRef.current = chapterIdx;
@@ -594,6 +602,7 @@ export function LessonExplainerVideoPlayer({
       speakDelayTimerRef.current = null;
     }
     setIsSpeakingNow(false);
+    stopAiStudioAudio();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
@@ -604,10 +613,10 @@ export function LessonExplainerVideoPlayer({
   }, []);
 
   /**
-   * Speaks all sentences of a chapter sequentially.
-   * When `interrupt` is false (natural scene-to-scene transition after the previous
-   * utterance ended), we deliberately skip `speechSynthesis.cancel()` so Chromium and
-   * Samsung Browser never drop the new scene's audio!
+   * Narrates a chapter using natural Gemini 3.8 Studio Voice in one continuous take
+   * (zero robotic gaps between sentences), advancing caption highlights proportionally
+   * as the human voice plays and prefetching the next chapter in the background.
+   * Falls back cleanly to sentence-chained browser speechSynthesis if offline or unavailable.
    */
   const startChapterNarration = useCallback(
     (idx: number, opts: { interrupt: boolean }) => {
@@ -618,10 +627,6 @@ export function LessonExplainerVideoPlayer({
       if (!targetChapter || !voiceOnRef.current || globalMutedRef.current) {
         speechDoneForChapterRef.current = true;
         setIsSpeakingNow(false);
-        return;
-      }
-      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-        speechDoneForChapterRef.current = true;
         return;
       }
 
@@ -637,7 +642,24 @@ export function LessonExplainerVideoPlayer({
         speakDelayTimerRef.current = null;
       }
 
-      const speakSentenceAt = (sIdx: number) => {
+      const fullSpoken = normaliseBritishComputingSpeech(targetChapter.narrationText);
+
+      // Prefetch next chapter audio so scene-to-scene handoff is instant and seamless
+      const nextChapter = chapters[idx + 1];
+      if (nextChapter?.narrationText) {
+        const nextSpoken = normaliseBritishComputingSpeech(nextChapter.narrationText);
+        if (nextSpoken) {
+          prefetchAiStudioVoice({
+            text: nextSpoken,
+            voice: 'Kore',
+            language: 'en-GB',
+            style:
+              'Warm, engaging, natural British primary school Computing teacher narrating a short educational video with natural phrasing and clear pauses',
+          });
+        }
+      }
+
+      const runBrowserFallback = () => {
         if (
           speakSessionIdRef.current !== sessionId ||
           !isPlayingRef.current ||
@@ -646,67 +668,118 @@ export function LessonExplainerVideoPlayer({
         ) {
           return;
         }
-        if (sIdx >= sentences.length) {
+        if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
           speechDoneForChapterRef.current = true;
           setIsSpeakingNow(false);
           return;
         }
 
-        setActiveSentenceIdx(sIdx);
-        try {
-          const synth = window.speechSynthesis;
-          if (synth.paused) {
-            synth.resume();
+        const speakSentenceAt = (sIdx: number) => {
+          if (
+            speakSessionIdRef.current !== sessionId ||
+            !isPlayingRef.current ||
+            !voiceOnRef.current ||
+            globalMutedRef.current
+          ) {
+            return;
           }
-          const utter = new SpeechSynthesisUtterance(sentences[sIdx]);
-          utter.lang = 'en-GB';
-          utter.rate = speechRateRef.current;
-          utter.pitch = 1.03;
-          utter.volume = Math.max(0, Math.min(1, globalVolumeRef.current));
-          const voice = preferredVoiceRef.current ?? getPreferredBritishVoice();
-          if (voice) {
-            preferredVoiceRef.current = voice;
-            utter.voice = voice;
+          if (sIdx >= sentences.length) {
+            speechDoneForChapterRef.current = true;
+            setIsSpeakingNow(false);
+            return;
           }
-          utter.onstart = () => {
-            if (speakSessionIdRef.current === sessionId) {
-              setIsSpeakingNow(true);
+
+          setActiveSentenceIdx(sIdx);
+          try {
+            const synth = window.speechSynthesis;
+            if (synth.paused) {
+              synth.resume();
             }
-          };
-          utter.onend = () => {
-            if (speakSessionIdRef.current !== sessionId) return;
-            speakSentenceAt(sIdx + 1);
-          };
-          utter.onerror = (ev) => {
-            if (speakSessionIdRef.current !== sessionId) return;
-            const errCode = (ev as { error?: string })?.error;
-            if (errCode === 'canceled' || errCode === 'interrupted') return;
-            // Gracefully advance to next sentence / mark done so visuals never stall
-            speakSentenceAt(sIdx + 1);
-          };
-          synth.speak(utter);
-        } catch {
-          speechDoneForChapterRef.current = true;
-          setIsSpeakingNow(false);
+            const utter = new SpeechSynthesisUtterance(sentences[sIdx]);
+            utter.lang = 'en-GB';
+            utter.rate = speechRateRef.current;
+            utter.pitch = 1.02;
+            utter.volume = Math.max(0, Math.min(1, globalVolumeRef.current));
+            const voice = preferredVoiceRef.current ?? getPreferredBritishVoice();
+            if (voice) {
+              preferredVoiceRef.current = voice;
+              utter.voice = voice;
+            }
+            utter.onstart = () => {
+              if (speakSessionIdRef.current === sessionId) {
+                setIsSpeakingNow(true);
+              }
+            };
+            utter.onend = () => {
+              if (speakSessionIdRef.current !== sessionId) return;
+              speakSentenceAt(sIdx + 1);
+            };
+            utter.onerror = (ev) => {
+              if (speakSessionIdRef.current !== sessionId) return;
+              const errCode = (ev as { error?: string })?.error;
+              if (errCode === 'canceled' || errCode === 'interrupted') return;
+              speakSentenceAt(sIdx + 1);
+            };
+            synth.speak(utter);
+          } catch {
+            speechDoneForChapterRef.current = true;
+            setIsSpeakingNow(false);
+          }
+        };
+
+        const synth = window.speechSynthesis;
+        const mustCancel = opts.interrupt && (synth.speaking || synth.pending);
+        if (mustCancel) {
+          try {
+            synth.cancel();
+          } catch {
+            // Ignore
+          }
+          speakDelayTimerRef.current = window.setTimeout(() => {
+            speakDelayTimerRef.current = null;
+            speakSentenceAt(0);
+          }, 80);
+        } else {
+          speakSentenceAt(0);
         }
       };
 
-      const synth = window.speechSynthesis;
-      const mustCancel = opts.interrupt && (synth.speaking || synth.pending);
-      if (mustCancel) {
-        try {
-          synth.cancel();
-        } catch {
-          // Ignore
-        }
-        // 80ms post-cancel delay prevents Chromium/Samsung Browser from swallowing the next speak()
-        speakDelayTimerRef.current = window.setTimeout(() => {
-          speakDelayTimerRef.current = null;
-          speakSentenceAt(0);
-        }, 80);
-      } else {
-        speakSentenceAt(0);
-      }
+      const totalChars = Math.max(1, sentences.reduce((acc, s) => acc + s.length, 0));
+
+      void playAiStudioVoice({
+        text: fullSpoken,
+        voice: 'Kore',
+        language: 'en-GB',
+        playbackRate: speechRateRef.current,
+        style:
+          'Warm, engaging, natural British primary school Computing teacher narrating a short educational video with natural phrasing and clear pauses',
+        onStart: () => {
+          if (speakSessionIdRef.current === sessionId) {
+            setIsSpeakingNow(true);
+          }
+        },
+        onProgress: (fraction) => {
+          if (speakSessionIdRef.current !== sessionId) return;
+          const targetChar = fraction * totalChars;
+          let running = 0;
+          let nextIdx = sentences.length - 1;
+          for (let i = 0; i < sentences.length; i += 1) {
+            running += sentences[i].length;
+            if (targetChar <= running) {
+              nextIdx = i;
+              break;
+            }
+          }
+          setActiveSentenceIdx(nextIdx);
+        },
+        onEnd: () => {
+          if (speakSessionIdRef.current !== sessionId) return;
+          speechDoneForChapterRef.current = true;
+          setIsSpeakingNow(false);
+        },
+      }).catch(() => {
+        runBrowserFallback();
+      });
     },
     [chapters]
   );

@@ -510,7 +510,7 @@ export function TeacherTodayDashboard({
               <button
                 type="button"
                 onClick={handleFollowTimetableClass}
-                className="inline-flex min-h-[44px] sm:min-h-[38px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-3 text-xs font-extrabold text-white hover:bg-strand-systems-deep whitespace-nowrap"
+                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-3 text-xs font-extrabold text-white hover:bg-strand-systems-deep whitespace-nowrap"
               >
                 <Clock className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">
@@ -523,7 +523,7 @@ export function TeacherTodayDashboard({
           <button
             type="button"
             onClick={() => onNavigateTab('timetable')}
-            className="inline-flex min-h-[44px] sm:min-h-[38px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-extrabold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+            className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-extrabold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
           >
             <CalendarClock className="h-3.5 w-3.5 text-strand-systems shrink-0" />
             <span className="truncate">
@@ -542,7 +542,7 @@ export function TeacherTodayDashboard({
             id="today-class-picker"
             value={selectedClass}
             onChange={(e) => handleSelectClass(e.target.value)}
-            className="studio-input min-h-[42px] sm:min-h-[38px] py-1.5 px-3 text-xs font-extrabold min-w-[120px]"
+            className="studio-input min-h-[44px] py-1.5 px-3 text-xs font-extrabold min-w-[120px]"
           >
             {allClasses.length === 0 ? (
               <option value="">All Classes</option>
@@ -573,7 +573,7 @@ export function TeacherTodayDashboard({
         <button
           type="button"
           onClick={onOpenAssistant}
-          className="inline-flex min-h-[44px] sm:min-h-[38px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-strand-systems/30 bg-blue-50 px-3.5 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100"
+          className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-strand-systems/30 bg-blue-50 px-3.5 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100"
         >
           <Bot className="h-3.5 w-3.5 text-strand-systems shrink-0" />
           <span>Teacher Assistant</span>
@@ -583,7 +583,7 @@ export function TeacherTodayDashboard({
       {/* Room Signal Buttons (symmetrical 2×2 grid on mobile) + Quick Toggles */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-t border-slate-100 pt-3">
         <div className="space-y-1.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
-          <span className="mr-1 inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-slate-500">
+          <span className="me-1 inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
             <Eye className="h-3.5 w-3.5" /> Room Signal
           </span>
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-1.5 w-full sm:w-auto">
@@ -595,7 +595,7 @@ export function TeacherTodayDashboard({
                   key={sig.mode}
                   type="button"
                   onClick={() => handleSetSignal(sig.mode)}
-                  className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center rounded-xl border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                  className={`inline-flex min-h-[44px] items-center justify-center rounded-xl border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                     active
                       ? sig.activeClass
                       : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -615,7 +615,7 @@ export function TeacherTodayDashboard({
               dataService.updateTeacherControls({ allowGames: !allowGames });
               onFlashToast(`Student games ${!allowGames ? 'enabled' : 'paused'}.`);
             }}
-            className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
+            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
               allowGames
                 ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
                 : 'border-slate-300 bg-slate-100 text-slate-600'
@@ -631,7 +631,7 @@ export function TeacherTodayDashboard({
               dataService.setAllowStudentMessages(!allowMessages);
               onFlashToast(`Student messages ${!allowMessages ? 'enabled' : 'paused'}.`);
             }}
-            className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
+            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
               allowMessages
                 ? 'border-blue-300 bg-blue-50 text-blue-900'
                 : 'border-slate-300 bg-slate-100 text-slate-600'
@@ -647,7 +647,7 @@ export function TeacherTodayDashboard({
               dataService.updateTeacherControls({ quietModeEnabled: !quietModeEnabled });
               onFlashToast(`Lab Quiet Mode ${!quietModeEnabled ? 'ON (sounds muted)' : 'OFF'}.`);
             }}
-            className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
+            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
               quietModeEnabled
                 ? 'border-blue-400 bg-strand-systems-tint text-strand-systems-deep'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -668,7 +668,7 @@ export function TeacherTodayDashboard({
                 dataService.setForceRamadanMode(!ramadanActive, teacherName);
                 onFlashToast(`Ramadan timings ${!ramadanActive ? 'turned ON' : 'turned OFF'}.`);
               }}
-              className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
+              className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
                 ramadanActive
                   ? 'border-amber-400 bg-amber-100 text-amber-950'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -684,7 +684,7 @@ export function TeacherTodayDashboard({
       {/* Live Lesson Step Pacing Bar (Rosenshine Guided Release) */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-slate-100 pt-3">
         <div className="space-y-1.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5 w-full sm:w-auto">
-          <span className="mr-1 block sm:inline text-xs font-extrabold uppercase tracking-wider text-slate-500">
+          <span className="me-1 block sm:inline text-xs font-semibold text-slate-600 dark:text-slate-300">
             Lesson Pacing:
           </span>
           <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-2 sm:gap-1.5 w-full sm:w-auto">
@@ -695,7 +695,7 @@ export function TeacherTodayDashboard({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSetPacing(opt.id)}
-                  className={`inline-flex min-h-[44px] sm:min-h-[36px] items-center justify-center rounded-xl sm:rounded-lg border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                  className={`inline-flex min-h-[44px] items-center justify-center rounded-xl sm:rounded-lg border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                     active
                       ? 'border-strand-systems bg-strand-systems text-white'
                       : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
@@ -711,7 +711,7 @@ export function TeacherTodayDashboard({
           <button
             type="button"
             onClick={handleUnlockNextStep}
-            className="inline-flex min-h-[44px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center gap-1 rounded-xl bg-strand-programming px-3.5 text-xs font-extrabold text-white hover:bg-strand-programming-deep shrink-0"
+            className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1 rounded-xl bg-strand-programming px-3.5 text-xs font-extrabold text-white hover:bg-strand-programming-deep shrink-0"
           >
             <span>Unlock Next Step</span>
             <ChevronRight className="h-3.5 w-3.5" />
@@ -758,16 +758,18 @@ export function TeacherTodayDashboard({
     <div className="space-y-4 sm:space-y-5">
       {/* Compact 1-Row My Duties Today Card */}
       <div className="rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="inline-flex items-center gap-1.5 font-extrabold text-strand-systems-deep dark:text-blue-300">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span className="inline-flex items-center gap-1.5 font-bold text-strand-systems-deep dark:text-blue-300">
             <Clock className="h-3.5 w-3.5" />
-            My Duties ({myDutiesSummary.qatarDay}):
+            My Duties ({myDutiesSummary.qatarDay})
           </span>
-          <span className="rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-2 py-0.5 font-bold text-amber-900 dark:text-amber-200">
+          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+          <span className="font-semibold text-amber-900 dark:text-amber-200">
             {myDutiesSummary.weatherLabel}
           </span>
           {myDutiesSummary.isSchoolDay ? (
             <>
+              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
               <span className="text-ink-secondary">
                 <strong className="text-ink-primary">
                   {myDutiesSummary.ramadan ? 'Ramadan Break:' : 'B1:'}
@@ -775,27 +777,40 @@ export function TeacherTodayDashboard({
                 {myDutiesSummary.b1Label}
               </span>
               {!myDutiesSummary.ramadan && (
-                <span className="text-ink-secondary">
-                  <strong className="text-ink-primary">B2:</strong> {myDutiesSummary.b2Label}
-                </span>
+                <>
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                  <span className="text-ink-secondary">
+                    <strong className="text-ink-primary">B2:</strong> {myDutiesSummary.b2Label}
+                  </span>
+                </>
               )}
+              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
               <span className="text-ink-secondary">
                 <strong className="text-ink-primary">Gate ({myDutiesSummary.gateWindowLabel}):</strong>{' '}
                 {myDutiesSummary.gateLabel}
               </span>
               {myDutiesSummary.clubText && (
-                <span className="rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-2 py-0.5 font-bold text-amber-900 dark:text-amber-200">
-                  Club: {myDutiesSummary.clubText}
-                </span>
+                <>
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                  <span className="font-semibold text-amber-900 dark:text-amber-200">
+                    Club: {myDutiesSummary.clubText}
+                  </span>
+                </>
               )}
               {myDutiesSummary.clubPausedRamadan && (
-                <span className="rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-0.5 font-bold text-slate-600 dark:text-slate-300">
-                  Club paused (Ramadan)
-                </span>
+                <>
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                  <span className="font-medium text-slate-600 dark:text-slate-300">
+                    Club paused (Ramadan)
+                  </span>
+                </>
               )}
             </>
           ) : (
-            <span className="text-ink-secondary">Weekend — no school duties today</span>
+            <>
+              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+              <span className="text-ink-secondary">Weekend — no school duties today</span>
+            </>
           )}
         </div>
         <button
@@ -830,7 +845,7 @@ export function TeacherTodayDashboard({
             <button
               type="button"
               onClick={() => handleToggleQuickGuide(true)}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-strand-systems hover:text-strand-systems-deep"
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-strand-systems hover:text-strand-systems-deep"
               aria-label="Dismiss 60-second quick guide"
             >
               <X className="h-3.5 w-3.5" />
@@ -841,7 +856,7 @@ export function TeacherTodayDashboard({
             <button
               type="button"
               onClick={() => onNavigateTab('timetable')}
-              className="flex min-h-[48px] items-start gap-2.5 rounded-xl border-2 border-b-4 border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3 text-left transition-all duration-150 hover:border-strand-systems active:border-b-2 active:translate-y-[2px]"
+              className="flex min-h-[48px] items-start gap-2.5 rounded-xl border border-b-2 border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3 text-start transition-all duration-150 hover:border-strand-systems active:translate-y-[1px]"
             >
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-strand-systems-tint font-mono text-xs font-black text-strand-systems-deep">
                 1
@@ -860,7 +875,7 @@ export function TeacherTodayDashboard({
             <button
               type="button"
               onClick={() => onNavigateTab('resources')}
-              className="flex min-h-[48px] items-start gap-2.5 rounded-xl border-2 border-b-4 border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3 text-left transition-all duration-150 hover:border-strand-programming active:border-b-2 active:translate-y-[2px]"
+              className="flex min-h-[48px] items-start gap-2.5 rounded-xl border border-b-2 border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3 text-start transition-all duration-150 hover:border-strand-programming active:translate-y-[1px]"
             >
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-strand-programming-tint font-mono text-xs font-black text-strand-programming-deep">
                 2
@@ -877,7 +892,7 @@ export function TeacherTodayDashboard({
             <button
               type="button"
               onClick={() => onNavigateTab('heatmap')}
-              className="flex min-h-[48px] items-start gap-2.5 rounded-xl border-2 border-b-4 border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3 text-left transition-all duration-150 hover:border-strand-data active:border-b-2 active:translate-y-[2px]"
+              className="flex min-h-[48px] items-start gap-2.5 rounded-xl border border-b-2 border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3 text-start transition-all duration-150 hover:border-strand-data active:translate-y-[1px]"
             >
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-strand-data-tint font-mono text-xs font-black text-strand-data-deep">
                 3
@@ -925,11 +940,12 @@ export function TeacherTodayDashboard({
                             ? `Next: ${livePeriod.nextPeriod.label} at ${livePeriod.nextPeriod.startTime}`
                             : 'No period running right now'}
                   </span>
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
+                    className={`text-xs font-semibold ${
                       schoolHours.inSchoolHours
-                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-700'
-                        : 'bg-amber-50 text-amber-900 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700'
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : 'text-amber-800 dark:text-amber-300'
                     }`}
                   >
                     {schoolHours.inSchoolHours ? 'School Hours' : 'Home Mode'}
@@ -986,16 +1002,16 @@ export function TeacherTodayDashboard({
                 <button
                   type="button"
                   onClick={() => onNavigateTab('heatmap')}
-                  className="rounded-xl border-2 border-b-4 border-red-200/90 dark:border-rose-800 bg-strand-media-tint/80 dark:bg-rose-950/50 p-3 text-left transition-all duration-150 hover:bg-strand-media-tint active:border-b-2 active:translate-y-[2px]"
+                  className="rounded-xl border border-b-2 border-red-200/90 dark:border-red-800 bg-strand-media-tint/80 dark:bg-red-950/50 p-3 text-start transition-all duration-150 hover:bg-strand-media-tint active:translate-y-[1px]"
                 >
-                  <Hand className="h-4 w-4 text-strand-media-deep dark:text-rose-300 mb-1" />
-                  <div className="font-mono text-xl font-black text-strand-media-deep dark:text-rose-200">{silentHands.length}</div>
-                  <div className="text-xs font-bold text-strand-media-deep dark:text-rose-200 leading-tight">Silent Hands</div>
+                  <Hand className="h-4 w-4 text-strand-media-deep dark:text-red-300 mb-1" />
+                  <div className="font-mono text-xl font-black text-strand-media-deep dark:text-red-200">{silentHands.length}</div>
+                  <div className="text-xs font-bold text-strand-media-deep dark:text-red-200 leading-tight">Silent Hands</div>
                 </button>
                 <button
                   type="button"
                   onClick={() => onOpenInbox('messages')}
-                  className="rounded-xl border-2 border-b-4 border-blue-200/90 dark:border-blue-800 bg-blue-50/80 dark:bg-blue-950/50 p-3 text-left transition-all duration-150 hover:bg-blue-100 dark:hover:bg-blue-900/50 active:border-b-2 active:translate-y-[2px]"
+                  className="rounded-xl border border-b-2 border-blue-200/90 dark:border-blue-800 bg-blue-50/80 dark:bg-blue-950/50 p-3 text-start transition-all duration-150 hover:bg-blue-100 dark:hover:bg-blue-900/50 active:translate-y-[1px]"
                 >
                   <Inbox className="h-4 w-4 text-strand-systems dark:text-blue-300 mb-1" />
                   <div className="font-mono text-xl font-black text-strand-systems-deep dark:text-blue-200">{unreadMessages}</div>
@@ -1004,7 +1020,7 @@ export function TeacherTodayDashboard({
                 <button
                   type="button"
                   onClick={() => onNavigateTab('heatmap')}
-                  className="rounded-xl border-2 border-b-4 border-emerald-200/90 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/50 p-3 text-left transition-all duration-150 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 active:border-b-2 active:translate-y-[2px]"
+                  className="rounded-xl border border-b-2 border-emerald-200/90 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/50 p-3 text-start transition-all duration-150 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 active:translate-y-[1px]"
                 >
                   <Send className="h-4 w-4 text-strand-programming dark:text-emerald-300 mb-1" />
                   <div className="font-mono text-xl font-black text-emerald-900 dark:text-emerald-200">
@@ -1064,7 +1080,7 @@ export function TeacherTodayDashboard({
                   type="button"
                   onClick={() => setActiveTodaySection(sec.id)}
                   aria-pressed={active}
-                  className={`group flex min-h-[56px] items-center justify-between gap-2 rounded-2xl border-2 border-b-4 px-3.5 py-3 text-left transition-all duration-150 active:border-b-2 active:translate-y-[2px] ${
+                  className={`group flex min-h-[56px] items-center justify-between gap-2 rounded-2xl border border-b-2 px-3.5 py-3 text-start transition-all duration-150 active:translate-y-[1px] ${
                     active
                       ? 'border-strand-systems bg-strand-systems text-white dark:border-blue-500 dark:bg-blue-600 dark:text-white shadow-sm'
                       : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems/50 hover:bg-strand-systems-tint/30'
@@ -1098,7 +1114,7 @@ export function TeacherTodayDashboard({
                       className={`inline-flex h-6 min-w-[24px] shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-xs font-extrabold ${
                         active
                           ? 'bg-white text-strand-systems-deep dark:text-blue-900'
-                          : 'bg-strand-media dark:bg-rose-700 text-white'
+                          : 'bg-strand-media dark:bg-red-700 text-white'
                       }`}
                     >
                       {sec.badge}
@@ -1196,7 +1212,7 @@ export function TeacherTodayDashboard({
                   type="button"
                   onClick={() => setActiveTodaySection(sec.id)}
                   aria-pressed={active}
-                  className={`inline-flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl border-2 px-4 py-2 text-left text-xs font-extrabold whitespace-nowrap transition-all ${
+                  className={`inline-flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-b-2 px-4 py-2 text-start text-xs font-extrabold whitespace-nowrap transition-all ${
                     active
                       ? 'border-strand-systems bg-strand-systems text-white dark:border-blue-500 dark:bg-blue-600 dark:text-white'
                       : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems/50'
@@ -1211,7 +1227,7 @@ export function TeacherTodayDashboard({
                       className={`inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-xs font-extrabold ${
                         active
                           ? 'bg-white text-strand-systems-deep dark:text-blue-900'
-                          : 'bg-strand-media dark:bg-rose-700 text-white'
+                          : 'bg-strand-media dark:bg-red-700 text-white'
                       }`}
                     >
                       {sec.badge}
@@ -1258,7 +1274,7 @@ export function TeacherTodayDashboard({
             <button
               type="button"
               onClick={() => onNavigateTab('heatmap')}
-              className="rounded-xl border border-red-200 bg-strand-media-tint/70 p-2.5 sm:p-3 text-left hover:bg-strand-media-tint transition-colors"
+              className="rounded-xl border border-red-200 bg-strand-media-tint/70 p-2.5 sm:p-3 text-start hover:bg-strand-media-tint transition-colors"
             >
               <Hand className="h-4 w-4 text-strand-media-deep mb-1" />
               <div className="font-display text-lg sm:text-xl font-black text-strand-media-deep">{silentHands.length}</div>
@@ -1268,7 +1284,7 @@ export function TeacherTodayDashboard({
             <button
               type="button"
               onClick={() => onOpenInbox('messages')}
-              className="rounded-xl border border-blue-200 bg-blue-50/70 p-2.5 sm:p-3 text-left hover:bg-blue-100 transition-colors"
+              className="rounded-xl border border-blue-200 bg-blue-50/70 p-2.5 sm:p-3 text-start hover:bg-blue-100 transition-colors"
             >
               <Inbox className="h-4 w-4 text-strand-systems mb-1" />
               <div className="font-display text-lg sm:text-xl font-black text-strand-systems-deep">{unreadMessages}</div>
@@ -1278,7 +1294,7 @@ export function TeacherTodayDashboard({
             <button
               type="button"
               onClick={() => onNavigateTab('heatmap')}
-              className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 sm:p-3 text-left hover:bg-emerald-100 transition-colors"
+              className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 sm:p-3 text-start hover:bg-emerald-100 transition-colors"
             >
               <Send className="h-4 w-4 text-strand-programming mb-1" />
               <div className="font-display text-lg sm:text-xl font-black text-emerald-900">
@@ -1290,7 +1306,7 @@ export function TeacherTodayDashboard({
 
           {silentHands.length > 0 ? (
             <div className="space-y-1.5 pt-1">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Raised Silent Hands
               </p>
               {silentHands.map((item) => (
@@ -1300,7 +1316,7 @@ export function TeacherTodayDashboard({
                   onClick={() =>
                     item.student && onOpenStudentProfile(item.student.code, item.lesson?.id)
                   }
-                  className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs hover:border-strand-systems hover:bg-blue-50"
+                  className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-start text-xs hover:border-strand-systems hover:bg-blue-50"
                 >
                   <span className="font-extrabold text-ink-primary truncate">
                     {item.student?.displayName}{' '}
@@ -1369,7 +1385,7 @@ export function TeacherTodayDashboard({
           {/* Fair Equity Cold-Call Picker (Rosenshine Principle 3) */}
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div className="min-w-0">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Fair Cold-Call Picker · Called {calledCodes.length}/{classRoster.length}
               </p>
               <p className="font-display text-sm font-black text-ink-primary truncate">
@@ -1381,7 +1397,7 @@ export function TeacherTodayDashboard({
                 type="button"
                 disabled={classRoster.length === 0}
                 onClick={handlePickFairStudent}
-                className="inline-flex min-h-[44px] sm:min-h-[38px] flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-3.5 text-xs font-extrabold text-white hover:bg-strand-systems-deep disabled:opacity-50"
+                className="inline-flex min-h-[44px] flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-3.5 text-xs font-extrabold text-white hover:bg-strand-systems-deep disabled:opacity-50"
               >
                 <Dices className="h-3.5 w-3.5 shrink-0" />
                 <span>Pick Student</span>
@@ -1405,7 +1421,7 @@ export function TeacherTodayDashboard({
 
           {classPulse.needHelpList.length > 0 ? (
             <div className="space-y-1.5 pt-1">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Who Needs Support Today
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -1438,19 +1454,19 @@ export function TeacherTodayDashboard({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
           aria-label="Live Class Misconception Radar"
-          className="studio-card p-4 sm:p-5 space-y-3 border-l-4 border-l-strand-data"
+          className="studio-card p-4 sm:p-6 space-y-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/70 dark:border-slate-800">
             <div>
-              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
-                Responsive Teaching · Live Bug Journal Radar
+              <p className="text-xs font-semibold text-strand-data-deep dark:text-amber-300">
+                Responsive teaching · Live Bug Journal Radar
               </p>
-              <h2 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">
+              <h2 className="font-display text-base sm:text-lg font-bold text-ink-primary">
                 Live Class {misconceptionRadar.className} Misconception Radar
               </h2>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-bold text-slate-700 tabular-nums">
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                 {misconceptionRadar.openBugCount} open{' '}
                 {misconceptionRadar.openBugCount === 1 ? 'bug' : 'bugs'}
               </span>
@@ -1458,7 +1474,7 @@ export function TeacherTodayDashboard({
                 <button
                   type="button"
                   onClick={() => void handleCopyPlenaryScript()}
-                  className="studio-btn-secondary min-h-[36px] px-3 text-xs"
+                  className="studio-btn-secondary min-h-[44px] px-3 text-xs"
                 >
                   Copy 60s Mini-Plenary
                 </button>
@@ -1513,12 +1529,12 @@ export function TeacherTodayDashboard({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
           aria-label="Live Class Misconception Radar"
-          className="studio-card p-4 sm:p-5 border-l-4 border-l-strand-data space-y-1.5"
+          className="studio-card p-4 sm:p-6 space-y-1.5"
         >
-          <h2 className="font-display text-sm sm:text-base font-extrabold text-ink-primary">
+          <h2 className="font-display text-sm sm:text-base font-bold text-ink-primary">
             Misconception Radar Ready
           </h2>
-          <p className="text-xs font-medium text-ink-secondary">
+          <p className="text-xs sm:text-sm font-normal text-ink-secondary leading-relaxed">
             Select an active KS2 class above to track live Bug Journal sticking points and generate a 60-second whiteboard mini-plenary.
           </p>
         </motion.section>

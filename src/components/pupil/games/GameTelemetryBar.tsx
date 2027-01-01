@@ -15,7 +15,7 @@ const TONE_VALUE_CLASS: Record<TelemetryTone, string> = {
   blue: 'text-blue-200',
   emerald: 'text-emerald-200',
   amber: 'text-amber-200',
-  rose: 'text-rose-200',
+  rose: 'text-red-200',
   slate: 'text-slate-100',
 };
 
@@ -23,7 +23,7 @@ const TONE_DOT_CLASS: Record<TelemetryTone, string> = {
   blue: 'bg-blue-400',
   emerald: 'bg-emerald-400',
   amber: 'bg-amber-400',
-  rose: 'bg-rose-400',
+  rose: 'bg-red-400',
   slate: 'bg-slate-400',
 };
 
@@ -67,7 +67,7 @@ export function GameTelemetryBar({
                 aria-hidden="true"
               />
             )}
-            <dt className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">
+            <dt className="font-mono text-xs font-bold text-slate-400">
               {item.label}
             </dt>
             <dd
@@ -95,7 +95,7 @@ export interface ScorePopupItem {
 const POPUP_TONE: Record<NonNullable<ScorePopupItem['tone']>, string> = {
   emerald: 'text-emerald-300 drop-shadow-[0_2px_10px_rgba(16,185,129,0.85)]',
   amber: 'text-amber-300 drop-shadow-[0_2px_10px_rgba(245,158,11,0.85)]',
-  rose: 'text-rose-300 drop-shadow-[0_2px_10px_rgba(244,63,94,0.85)]',
+  rose: 'text-red-300 drop-shadow-[0_2px_10px_rgba(244,63,94,0.85)]',
   sky: 'text-blue-300 drop-shadow-[0_2px_10px_rgba(56,189,248,0.85)]',
 };
 
@@ -160,7 +160,7 @@ export function GameOverlayCard({
       : accent === 'amber'
         ? 'border-amber-400/50'
         : accent === 'rose'
-          ? 'border-rose-400/50'
+          ? 'border-red-400/50'
           : 'border-blue-400/50';
   const eyebrowClass =
     accent === 'emerald'
@@ -168,7 +168,7 @@ export function GameOverlayCard({
       : accent === 'amber'
         ? 'text-amber-300'
         : accent === 'rose'
-          ? 'text-rose-300'
+          ? 'text-red-300'
           : 'text-blue-300';
 
   return (
@@ -184,7 +184,7 @@ export function GameOverlayCard({
         <div className="space-y-1">
           {eyebrow && (
             <p
-              className={`font-mono text-xs font-extrabold uppercase tracking-[0.2em] ${eyebrowClass}`}
+              className={`font-mono text-xs font-extrabold ${eyebrowClass}`}
             >
               {eyebrow}
             </p>
@@ -199,7 +199,7 @@ export function GameOverlayCard({
 
         {howToPlay && (
           <div className="rounded-2xl border border-white/15 bg-slate-900/95 p-3.5 text-left space-y-2.5">
-            <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-blue-300 font-mono">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-blue-300 font-mono">
               <HelpCircle className="h-3.5 w-3.5 shrink-0" />
               <span>How to Play</span>
             </div>
@@ -221,7 +221,7 @@ export function GameOverlayCard({
                 </ul>
               </div>
               <p className="rounded-lg border border-amber-400/25 bg-amber-500/10 px-2.5 py-1.5 text-amber-100">
-                <strong className="text-amber-300">Pro Tip:</strong> {howToPlay.tip}
+                <strong className="text-amber-300">Tip:</strong> {howToPlay.tip}
               </p>
             </div>
           </div>

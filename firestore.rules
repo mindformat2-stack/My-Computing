@@ -784,7 +784,7 @@ service cloud.firestore {
 
     function isValidSchedule(sc) {
       return sc is map
-        && sc.size() <= 68
+        && sc.size() <= 69
         && sc.keys().hasOnly([
           'activeTerm',
           'unlockMode',
@@ -850,7 +850,8 @@ service cloud.firestore {
           'schoolMarkSchemeTemplate',
           'livePupilNudges',
           'liveStarAwards',
-          'liveSpotlightLocks'
+          'liveSpotlightLocks',
+          'guardianPdpplConsents'
         ])
         && (!('activeTerm' in sc) || (sc.activeTerm is string && sc.activeTerm in ['Term 1', 'Term 2', 'Term 3']))
         && (!('unlockMode' in sc) || (sc.unlockMode is string && sc.unlockMode in ['calendar-auto', 'manual']))
@@ -916,7 +917,8 @@ service cloud.firestore {
         && (!('unitBaselines' in sc) || (sc.unitBaselines is map && sc.unitBaselines.size() <= 1500))
         && (!('livePupilNudges' in sc) || (sc.livePupilNudges is map && sc.livePupilNudges.size() <= 600))
         && (!('liveStarAwards' in sc) || (sc.liveStarAwards is map && sc.liveStarAwards.size() <= 600))
-        && (!('liveSpotlightLocks' in sc) || (sc.liveSpotlightLocks is map && sc.liveSpotlightLocks.size() <= 40));
+        && (!('liveSpotlightLocks' in sc) || (sc.liveSpotlightLocks is map && sc.liveSpotlightLocks.size() <= 40))
+        && (!('guardianPdpplConsents' in sc) || (sc.guardianPdpplConsents is map && sc.guardianPdpplConsents.size() <= 600));
     }
 
     function isValidExceedingChallenge(ec) {
@@ -1894,6 +1896,78 @@ service cloud.firestore {
           && isValidId(staffId)
           && existing().get('isPrimarySuperAdmin', false) != true
           && (existing().role != 'super_admin' || isSuperAdmin(schoolId));
+      }
+
+      // 15b. Per-Staff Quick Links & Recent Marking Preferences (Owner-Only)
+      function isValidRecentMarkingContext(ctx) {
+        return ctx is map
+          && ctx.size() == 6
+          && ctx.keys().hasAll(['className', 'yearGroup', 'unitId', 'unitTitle', 'tabTarget', 'updatedAt'])
+          && ctx.keys().hasOnly(['className', 'yearGroup', 'unitId', 'unitTitle', 'tabTarget', 'updatedAt'])
+          && ctx.className is string && ctx.className.size() >= 1 && ctx.className.size() <= 60
+          && isValidYearGroup(ctx.yearGroup)
+          && ctx.unitId is string && ctx.unitId.size() >= 1 && ctx.unitId.size() <= 120
+          && ctx.unitTitle is string && ctx.unitTitle.size() >= 1 && ctx.unitTitle.size() <= 160
+          && ctx.tabTarget is string && ctx.tabTarget in ['heatmap', 'speed-mark', 'marking']
+          && ctx.updatedAt is string && ctx.updatedAt.size() >= 1 && ctx.updatedAt.size() <= 40;
+      }
+
+      function isValidStaffPreferences(d, staffId) {
+        return d is map
+          && d.size() <= 7
+          && d.keys().hasAll(['staffId', 'ownerUid', 'pinnedQuickLinks', 'recentMarkingHistory', 'updatedAt'])
+          && d.keys().hasOnly([
+            'staffId', 'ownerUid', 'pinnedQuickLinks',
+            'recentMarkingContext', 'recentMarkingHistory',
+            'createdAt', 'updatedAt'
+          ])
+          && isValidId(d.staffId)
+          && d.staffId == staffId
+          && d.ownerUid == request.auth.uid
+          && d.pinnedQuickLinks is list
+          && d.pinnedQuickLinks.size() <= 3
+          && (d.pinnedQuickLinks.size() == 0 || (d.pinnedQuickLinks[0] is string && d.pinnedQuickLinks[0].size() >= 1 && d.pinnedQuickLinks[0].size() <= 40))
+          && (d.pinnedQuickLinks.size() < 2 || (d.pinnedQuickLinks[1] is string && d.pinnedQuickLinks[1].size() >= 1 && d.pinnedQuickLinks[1].size() <= 40))
+          && (d.pinnedQuickLinks.size() < 3 || (d.pinnedQuickLinks[2] is string && d.pinnedQuickLinks[2].size() >= 1 && d.pinnedQuickLinks[2].size() <= 40))
+          && (!('recentMarkingContext' in d) || d.recentMarkingContext == null || isValidRecentMarkingContext(d.recentMarkingContext))
+          && d.recentMarkingHistory is list
+          && d.recentMarkingHistory.size() <= 3
+          && (d.recentMarkingHistory.size() == 0 || isValidRecentMarkingContext(d.recentMarkingHistory[0]))
+          && (d.recentMarkingHistory.size() < 2 || isValidRecentMarkingContext(d.recentMarkingHistory[1]))
+          && (d.recentMarkingHistory.size() < 3 || isValidRecentMarkingContext(d.recentMarkingHistory[2]))
+          && (!('createdAt' in d) || d.createdAt is timestamp)
+          && d.updatedAt is timestamp;
+      }
+
+      match /staffPreferences/{staffId} {
+        allow get: if isVerifiedUser()
+          && isValidId(staffId)
+          && isSchoolOwner(schoolId)
+          && request.auth.uid == staffId;
+        allow list: if false;
+        allow create: if isVerifiedUser()
+          && isValidId(staffId)
+          && isSchoolOwner(schoolId)
+          && request.auth.uid == staffId
+          && isValidStaffPreferences(incoming(), staffId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(staffId)
+          && isSchoolOwner(schoolId)
+          && request.auth.uid == staffId
+          && isValidStaffPreferences(incoming(), staffId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().staffId == existing().staffId
+          && isCreatedAtImmutable()
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'pinnedQuickLinks', 'recentMarkingContext', 'recentMarkingHistory', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser()
+          && isValidId(staffId)
+          && isSchoolOwner(schoolId)
+          && request.auth.uid == staffId;
       }
 
       // 16. Standalone Practical & Theoretical Exams Bank
