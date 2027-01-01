@@ -467,7 +467,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
                       setEditorMode('python');
                       setHasRun(true);
                     }}
-                    className="text-xs font-extrabold text-sky-300 hover:underline"
+                    className="text-xs font-extrabold text-blue-300 hover:underline"
                   >
                     Edit in Python →
                   </button>
@@ -494,11 +494,11 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
               </button>
             </div>
             <p className="text-xs text-slate-300">
-              Supported commands: <code className="text-sky-300">t.forward(50)</code>,{' '}
-              <code className="text-sky-300">t.right(90)</code>,{' '}
-              <code className="text-sky-300">t.left(90)</code>,{' '}
-              <code className="text-sky-300">t.pencolor("#0F8B6D")</code>,{' '}
-              <code className="text-sky-300">for i in range(4):</code> (indent loop body with 4 spaces).
+              Supported commands: <code className="text-blue-300">t.forward(50)</code>,{' '}
+              <code className="text-blue-300">t.right(90)</code>,{' '}
+              <code className="text-blue-300">t.left(90)</code>,{' '}
+              <code className="text-blue-300">t.pencolor("#0F8B6D")</code>,{' '}
+              <code className="text-blue-300">for i in range(4):</code> (indent loop body with 4 spaces).
             </p>
             <textarea
               rows={10}

@@ -299,7 +299,7 @@ export function buildFridayParentDigest(params: {
     : '';
 
   const richHtml = `
-    <div style="font-family: Calibri, 'Segoe UI', Arial, sans-serif; color: #111827; line-height: 1.55;">
+    <div style="font-family: 'Plus Jakarta Sans', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif; color: #0F172A; line-height: 1.55;">
       <p>Dear ${escapePrintHtml(scopeTitle)} Parents &amp; Carers,</p>
       <p>Here is a quick update from our Computing Lab for <strong>${escapePrintHtml(weekLabel)}</strong>!</p>
       <p><strong>Current Unit:</strong> ${escapePrintHtml(unit.title)}${

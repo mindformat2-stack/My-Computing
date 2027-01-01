@@ -152,7 +152,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
       <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 border border-blue-200">
               <Brain className="h-5 w-5" />
             </span>
             <div>
@@ -188,7 +188,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
                 onClick={() => handleSelectMission(m.id)}
                 className={`min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-extrabold transition ${
                   active
-                    ? 'border-indigo-600 bg-indigo-600 text-white'
+                    ? 'border-blue-600 bg-blue-600 text-white'
                     : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                 }`}
               >
@@ -335,7 +335,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
               value={testInput}
               onChange={(e) => setTestInput(e.target.value)}
               placeholder="Type a new test phrase..."
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
             />
             <div className="flex flex-wrap gap-1.5">
               {mission.testCases.map((tc) => (
@@ -343,7 +343,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
                   key={tc.prompt}
                   type="button"
                   onClick={() => setTestInput(tc.prompt)}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:border-indigo-200"
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-blue-50 hover:border-blue-200"
                 >
                   Try: &ldquo;{tc.prompt}&rdquo;
                 </button>
@@ -352,9 +352,9 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
           </div>
 
           {/* Prediction Result Card */}
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 space-y-3">
+          <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3.5 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-blue-700">
                 AI Decision
               </span>
               <span className="font-display text-sm font-extrabold text-slate-900">
@@ -385,7 +385,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
                     {sc.matchedTokens.length > 0 && (
                       <p className="text-xs text-slate-600">
                         Matched words:{' '}
-                        <span className="font-mono font-bold text-indigo-800">
+                        <span className="font-mono font-bold text-blue-800">
                           {sc.matchedTokens.join(', ')}
                         </span>
                       </p>

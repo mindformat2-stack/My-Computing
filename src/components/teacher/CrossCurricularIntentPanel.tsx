@@ -97,7 +97,7 @@ export function CrossCurricularIntentPanel({
     <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 border border-sky-200">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 border border-blue-200">
             <Compass className="h-4 w-4" />
           </span>
           <div>
@@ -209,7 +209,7 @@ export function CrossCurricularIntentPanel({
                   })}
                 </div>
               ) : (
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2.5">
+                <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-3 space-y-2.5">
                   <div className="flex flex-wrap gap-1.5">
                     {CROSS_CURRICULAR_SUBJECTS.map((subj) => {
                       const active = draftSubjects.includes(subj.id);
@@ -220,7 +220,7 @@ export function CrossCurricularIntentPanel({
                           onClick={() => toggleDraftSubject(subj.id)}
                           className={`rounded-lg border px-2.5 py-1 text-xs font-extrabold transition ${
                             active
-                              ? 'border-indigo-600 bg-indigo-600 text-white'
+                              ? 'border-blue-600 bg-blue-600 text-white'
                               : 'border-slate-300 bg-white text-slate-700'
                           }`}
                         >

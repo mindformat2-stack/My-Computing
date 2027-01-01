@@ -13,6 +13,8 @@ import {
   Play,
   RotateCcw,
   Sparkles,
+  Star,
+  Trophy,
   XCircle,
   Zap,
 } from 'lucide-react';
@@ -37,6 +39,10 @@ import {
   isSequenceQuestion,
 } from '../../utils/aflHelpers';
 import { shuffleQuestionOptions } from '../../utils/answerShuffle';
+import { dispatchCompanionCheer } from '../../utils/companionPrefs';
+import { magicSoundFx } from '../../utils/magicSoundFx';
+import { ModalDialog } from '../shared/ModalDialog';
+import { CelebrationBurst } from '../shared/MotionPrimitives';
 import { announceToScreenReader } from '../shared/ScreenReaderAnnouncer';
 import { SpeechButton } from '../shared/SpeechButton';
 import { ComputingSprint } from './ComputingSprint';
@@ -103,6 +109,10 @@ export function MiniGameEngine({
   const [consecutiveMisses, setConsecutiveMisses] = useState(0);
   const [inlineScaffoldOpen, setInlineScaffoldOpen] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
+  const [scorePopupOpen, setScorePopupOpen] = useState(false);
+  const [popupScore, setPopupScore] = useState(0);
+  const [animatedScore, setAnimatedScore] = useState(0);
+  const [burstKey, setBurstKey] = useState(0);
 
   // Exceeding Boss Challenge state
   const [bossSelected, setBossSelected] = useState<number | null>(null);
@@ -135,32 +145,65 @@ export function MiniGameEngine({
     setConsecutiveMisses(0);
     setInlineScaffoldOpen(false);
     setLiveAnnouncement('');
+    setScorePopupOpen(false);
     setPlayNonce((n) => n + 1);
   }, [lesson.id]);
 
+  // Animate big percentage number inside the celebratory score popup modal
+  useEffect(() => {
+    if (!scorePopupOpen) return;
+    let raf = 0;
+    const start = performance.now();
+    const duration = 680;
+    const target = Math.max(0, Math.min(100, Math.round(popupScore)));
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setAnimatedScore(Math.round(target * eased));
+      if (progress < 1) {
+        raf = window.requestAnimationFrame(tick);
+      }
+    };
+    setAnimatedScore(0);
+    raf = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(raf);
+  }, [scorePopupOpen, popupScore]);
+
   const handleFinishGame = (scorePct: number) => {
+    const cleanScore = Math.max(0, Math.min(100, Math.round(scorePct)));
     dataService.recordGameScore({
       studentCode: student.code,
       className: student.className,
       unitId: unit.id,
       term: unit.term,
       lessonId: lesson.id,
-      scorePct,
+      scorePct: cleanScore,
     });
-    if (scorePct >= 60) {
+    if (cleanScore >= 60) {
       dataService.recordGamifiedCorrectAnswer(student.code, {
-        activityKey: scorePct >= 80 ? `minigame_mastery_${lesson.id}` : `minigame_pass_${lesson.id}`,
-        bonusCoins: scorePct >= 80 ? 25 : 15,
-        bonusGems: scorePct >= 90 ? 2 : 0,
+        activityKey: cleanScore >= 80 ? `minigame_mastery_${lesson.id}` : `minigame_pass_${lesson.id}`,
+        bonusCoins: cleanScore >= 80 ? 25 : 15,
+        bonusGems: cleanScore >= 90 ? 2 : 0,
         crackEgg: true,
       });
+      magicSoundFx.playVictoryFanfare();
+      dispatchCompanionCheer({
+        kind: cleanScore >= 80 ? 'green' : 'xp',
+        message: cleanScore >= 80 ? `Brilliance! ${cleanScore}% Mastery!` : `Well done! ${cleanScore}% scored!`,
+      });
+    } else {
+      magicSoundFx.playTryAgain();
     }
-    setLastAttemptScore(scorePct);
+    setLastAttemptScore(cleanScore);
+    setPopupScore(cleanScore);
+    setBurstKey((k) => k + 1);
+    setScorePopupOpen(true);
     setIsPlaying(false);
-    setLiveAnnouncement(`Challenge complete. Score: ${scorePct} percent.`);
+    setLiveAnnouncement(`Challenge complete. Score: ${cleanScore} percent.`);
   };
 
   const handleReplay = () => {
+    setScorePopupOpen(false);
     setConsecutiveMisses(0);
     setInlineScaffoldOpen(false);
     setLiveAnnouncement('Restarting challenge.');
@@ -655,6 +698,132 @@ export function MiniGameEngine({
       {existingScore && !isPlaying && (
         <ComputingSprint student={student} unit={unit} unitLessons={unitLessons} />
       )}
+
+      {/* Celebratory End-of-Lesson Score Pop-up Modal */}
+      {(() => {
+        const starsEarned = popupScore >= 90 ? 3 : popupScore >= 70 ? 2 : popupScore >= 40 ? 1 : 0;
+        const coinsEarned = popupScore >= 80 ? 25 : popupScore >= 60 ? 15 : 0;
+        const gemsEarned = popupScore >= 90 ? 2 : 0;
+        const tierLabel =
+          popupScore >= 80
+            ? 'Mastery Champion!'
+            : popupScore >= 60
+              ? 'Great Progress!'
+              : 'Keep Practising!';
+        const tierSub =
+          popupScore >= 80
+            ? 'Brilliant work — you unlocked the Greater Depth Boss Challenge!'
+            : popupScore >= 60
+              ? 'Solid Computing thinking! Replay anytime to push your score into Mastery (80%+).'
+              : 'Good effort! Check the Quick Tip Scaffold and have another go to beat your score.';
+        const accentRing =
+          popupScore >= 80
+            ? 'from-emerald-500 via-teal-500 to-blue-600'
+            : popupScore >= 60
+              ? 'from-amber-400 via-orange-500 to-rose-500'
+              : 'from-blue-500 via-blue-500 to-blue-500';
+
+        return (
+          <ModalDialog
+            open={scorePopupOpen}
+            onClose={() => setScorePopupOpen(false)}
+            title={tierLabel}
+            subtitle={`${lesson.title} · ${gameMeta.label}`}
+            maxWidthClass="max-w-md"
+            bodyClassName="relative p-6 overflow-hidden"
+            headerAccent={
+              <span className={`inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${accentRing} text-white shadow-sm`}>
+                <Trophy className="h-5 w-5" aria-hidden="true" />
+              </span>
+            }
+          >
+            {popupScore >= 60 && <CelebrationBurst triggerKey={burstKey} particleCount={28} />}
+            <div className="relative z-10 flex flex-col items-center text-center space-y-5">
+              {/* Glowing Score Ring */}
+              <div className={`relative flex h-36 w-36 items-center justify-center rounded-full bg-gradient-to-br ${accentRing} p-2 shadow-lg`}>
+                <div className="flex h-full w-full flex-col items-center justify-center rounded-full bg-white dark:bg-slate-900">
+                  <span className="font-display text-5xl font-black tracking-tight text-slate-950 dark:text-white tabular-nums">
+                    {animatedScore}%
+                  </span>
+                  <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-300">
+                    Your Score
+                  </span>
+                </div>
+              </div>
+
+              {/* 3 Star Rating */}
+              <div className="flex items-center justify-center gap-2.5" aria-label={`${starsEarned} out of 3 stars`}>
+                {[1, 2, 3].map((idx) => {
+                  const earned = idx <= starsEarned;
+                  return (
+                    <span
+                      key={idx}
+                      className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 transition-transform ${
+                        earned
+                          ? 'scale-105 border-amber-500 bg-amber-400 text-slate-950 shadow-sm'
+                          : 'border-slate-200 bg-slate-100 text-slate-400 dark:border-slate-700 dark:bg-slate-800'
+                      }`}
+                    >
+                      <Star
+                        className="h-6 w-6"
+                        fill={earned ? 'currentColor' : 'none'}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  );
+                })}
+              </div>
+
+              <p className="text-sm sm:text-base font-medium leading-relaxed text-ink-primary max-w-sm">
+                {tierSub}
+              </p>
+
+              {/* Rewards Summary Pills */}
+              <div className="grid w-full grid-cols-3 gap-2">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-2.5">
+                  <div className="font-mono text-xs font-bold text-slate-500 dark:text-slate-300">Best</div>
+                  <div className="font-display text-lg font-extrabold text-ink-primary tabular-nums">
+                    {Math.max(existingScore?.bestScorePct ?? 0, popupScore)}%
+                  </div>
+                </div>
+                <div className="rounded-xl border border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/60 px-2.5 py-2.5">
+                  <div className="font-mono text-xs font-bold text-amber-800 dark:text-amber-300">Coins</div>
+                  <div className="font-display text-lg font-extrabold text-amber-950 dark:text-amber-100 tabular-nums">
+                    +{coinsEarned}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-blue-300 bg-blue-50 dark:border-blue-700 dark:bg-blue-950/60 px-2.5 py-2.5">
+                  <div className="font-mono text-xs font-bold text-blue-800 dark:text-blue-300">Gems</div>
+                  <div className="font-display text-lg font-extrabold text-blue-950 dark:text-blue-100 tabular-nums">
+                    +{gemsEarned}
+                  </div>
+                </div>
+              </div>
+
+              {/* Symmetric 44px Actions */}
+              <div className="grid w-full grid-cols-2 gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={handleReplay}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border-2 border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800 px-4 text-sm font-extrabold text-slate-900 dark:text-white hover:border-blue-500 transition-colors"
+                >
+                  <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Try Again</span>
+                </button>
+                <button
+                  type="button"
+                  data-autofocus
+                  onClick={() => setScorePopupOpen(false)}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border-2 border-blue-800 bg-blue-600 px-4 text-sm font-extrabold text-white hover:bg-blue-700 transition-colors"
+                >
+                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Continue</span>
+                </button>
+              </div>
+            </div>
+          </ModalDialog>
+        );
+      })()}
     </div>
   );
 }

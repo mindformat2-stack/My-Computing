@@ -706,7 +706,7 @@ export function LoginScreen({
         <a href="#login-main-content" className="skip-to-content">
           Skip to sign in
         </a>
-        <header className="studio-header">
+        <header className="studio-header min-h-14">
           <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6">
             <div className="min-w-0 overflow-hidden">
               <SchoolBrandMark
@@ -1184,7 +1184,7 @@ export function LoginScreen({
         Skip to sign in
       </a>
       {/* Single-Line Swiss-Bauhaus Daylight Header */}
-      <header className="studio-header">
+      <header className="studio-header min-h-14">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6">
           <div className="min-w-0 overflow-hidden">
             <SchoolBrandMark

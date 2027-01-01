@@ -60,7 +60,7 @@ const STRAND_VISUAL_META: Record<
 > = {
   systems: {
     label: 'Computer Systems & Networks',
-    gradientClass: 'from-slate-950 via-blue-950/90 to-indigo-950/90',
+    gradientClass: 'from-slate-950 via-blue-950/90 to-blue-950/90',
     accentBadgeClass: 'bg-blue-500/25 text-blue-200 border-blue-400/40',
     progressClass: 'bg-blue-400',
     ringClass: 'ring-blue-400/40',
@@ -169,8 +169,8 @@ function StrandKineticBackdrop({
     const blocks = [
       { y: 26, w: 128, label: 'WHEN START', fill: 'fill-amber-400/90', textFill: 'fill-slate-950' },
       { y: 58, w: 146, label: 'REPEAT LOOP', fill: 'fill-emerald-400/90', textFill: 'fill-slate-950' },
-      { y: 90, w: 136, label: 'IF / CHECK', fill: 'fill-sky-400/90', textFill: 'fill-slate-950' },
-      { y: 122, w: 118, label: 'OUTPUT!', fill: 'fill-violet-400/90', textFill: 'fill-slate-950' },
+      { y: 90, w: 136, label: 'IF / CHECK', fill: 'fill-blue-400/90', textFill: 'fill-slate-950' },
+      { y: 122, w: 118, label: 'OUTPUT!', fill: 'fill-amber-400/90', textFill: 'fill-slate-950' },
     ];
     return (
       <svg
@@ -275,62 +275,106 @@ function StrandKineticBackdrop({
   }
 
   if (strand === 'media') {
+    const voiceHeights = [10, 22, 34, 28, 42, 30, 18, 38, 46, 26, 16, 36, 40, 24, 14, 28];
+    const musicHeights = [26, 28, 22, 16, 12, 10, 14, 10, 12, 10, 14, 18, 22, 26, 20, 12];
+    const playheadX = 48 + Math.round(154 * Math.max(0.05, Math.min(0.95, sceneProgress)));
     return (
       <svg
         viewBox="0 0 220 170"
         className="w-full h-full select-none pointer-events-none"
         aria-hidden="true"
       >
+        {/* Studio deck housing */}
         <rect
-          x="8"
-          y="8"
-          width="204"
-          height="154"
-          rx="18"
-          fill="rgba(244,63,94,0.09)"
-          stroke="rgba(251,113,133,0.3)"
+          x="6"
+          y="6"
+          width="208"
+          height="158"
+          rx="14"
+          fill="#0f172a"
+          stroke="rgba(148,163,184,0.38)"
+          strokeWidth="1.5"
         />
-        <motion.rect
-          x="36"
-          y="34"
-          width="96"
-          height="68"
-          rx="12"
-          fill="rgba(251,113,133,0.32)"
-          stroke="#fda4af"
-          strokeWidth="2"
-          animate={{
-            x: animateMotion ? 36 + activeStep * 6 : 36,
-            rotate: animateMotion ? (activeStep - 1.5) * 2.5 : 0,
-          }}
-          transition={{ duration: reducedMotion ? 0 : 0.5 }}
-        />
-        <motion.circle
-          cx="148"
-          cy="78"
-          r="30"
-          fill="rgba(56,189,248,0.32)"
-          stroke="#7dd3fc"
-          strokeWidth="2"
-          animate={{ scale: animateMotion ? [1, 1.12, 1] : 1 }}
-          transition={{ duration: reducedMotion ? 0 : 1.8, repeat: animateMotion ? Infinity : 0 }}
-        />
-        <motion.rect
-          x="26"
-          y="124"
-          width="168"
-          height="14"
-          rx="7"
-          fill="rgba(255,255,255,0.14)"
-        />
-        <motion.rect
-          y="124"
-          height="14"
-          rx="7"
-          fill="#fb7185"
-          animate={{ x: 26, width: Math.max(24, Math.round(168 * Math.max(0.15, sceneProgress))) }}
-          transition={{ duration: reducedMotion ? 0 : 0.3 }}
-        />
+        {/* Timecode ruler */}
+        <rect x="14" y="14" width="192" height="16" rx="4" fill="#1e293b" />
+        {[48, 72, 96, 120, 144, 168, 192].map((tx, idx) => (
+          <g key={tx}>
+            <line x1={tx} y1="22" x2={tx} y2="30" stroke="#64748b" strokeWidth="1" />
+            <text x={tx} y="20" textAnchor="middle" fontSize="6.5" fill="#94a3b8" fontFamily="monospace">
+              0:{String(idx * 5).padStart(2, '0')}
+            </text>
+          </g>
+        ))}
+        {/* Track 1: Voice Narration */}
+        <rect x="14" y="36" width="192" height="44" rx="7" fill="rgba(30,58,138,0.38)" stroke="rgba(96,165,250,0.45)" strokeWidth="1" />
+        <rect x="18" y="42" width="26" height="32" rx="4" fill="#1d4ed8" />
+        <text x="31" y="56" textAnchor="middle" fontSize="7" fontWeight="bold" fill="#ffffff" fontFamily="sans-serif">
+          VOX
+        </text>
+        <text x="31" y="66" textAnchor="middle" fontSize="6" fill="#bfdbfe" fontFamily="monospace">
+          0 dB
+        </text>
+        <line x1="48" y1="58" x2="200" y2="58" stroke="rgba(96,165,250,0.3)" strokeWidth="1" />
+        {voiceHeights.map((h, i) => {
+          const bx = 50 + i * 9.5;
+          const boosted = animateMotion ? h * (0.85 + 0.15 * Math.sin(activeStep + i * 0.7)) : h * 0.8;
+          return (
+            <rect
+              key={`v-${i}`}
+              x={bx}
+              y={58 - boosted / 2}
+              width="5.5"
+              height={boosted}
+              rx="2"
+              fill={bx <= playheadX ? '#60a5fa' : '#3b82f6'}
+              opacity={bx <= playheadX ? 1 : 0.55}
+            />
+          );
+        })}
+        {/* Track 2: Backing Music */}
+        <rect x="14" y="86" width="192" height="42" rx="7" fill="rgba(120,53,15,0.32)" stroke="rgba(251,191,36,0.45)" strokeWidth="1" />
+        <rect x="18" y="92" width="26" height="30" rx="4" fill="#d97706" />
+        <text x="31" y="106" textAnchor="middle" fontSize="7" fontWeight="bold" fill="#ffffff" fontFamily="sans-serif">
+          BGM
+        </text>
+        <text x="31" y="116" textAnchor="middle" fontSize="6" fill="#fef3c7" fontFamily="monospace">
+          -15
+        </text>
+        <line x1="48" y1="107" x2="200" y2="107" stroke="rgba(251,191,36,0.28)" strokeWidth="1" />
+        {musicHeights.map((h, i) => {
+          const bx = 50 + i * 9.5;
+          return (
+            <rect
+              key={`m-${i}`}
+              x={bx}
+              y={107 - h / 2}
+              width="5.5"
+              height={h}
+              rx="2"
+              fill={bx <= playheadX ? '#fbbf24' : '#f59e0b'}
+              opacity={bx <= playheadX ? 0.95 : 0.5}
+            />
+          );
+        })}
+        {/* Moving Studio Playhead */}
+        <motion.g
+          animate={{ x: playheadX }}
+          transition={{ duration: reducedMotion ? 0 : 0.25 }}
+        >
+          <polygon points="-5,24 5,24 0,32" fill="#f43f5e" />
+          <line x1="0" y1="31" x2="0" y2="130" stroke="#f43f5e" strokeWidth="2" />
+        </motion.g>
+        {/* Transport status strip */}
+        <rect x="14" y="136" width="192" height="20" rx="6" fill="#1e293b" />
+        <circle cx="28" cy="146" r="4" fill={isPlaying ? '#22c55e' : '#f59e0b'} />
+        <text x="38" y="149" fontSize="7.5" fontWeight="bold" fill="#e2e8f0" fontFamily="monospace">
+          {isPlaying ? 'STEREO MIX · 44.1 kHz' : 'STUDIO READY · PAUSED'}
+        </text>
+        {/* Mini stereo level meter */}
+        <rect x="150" y="142" width="48" height="3.5" rx="1.75" fill="#334155" />
+        <rect x="150" y="142" width={isPlaying ? 38 : 16} height="3.5" rx="1.75" fill="#22c55e" />
+        <rect x="150" y="148" width="48" height="3.5" rx="1.75" fill="#334155" />
+        <rect x="150" y="148" width={isPlaying ? 32 : 14} height="3.5" rx="1.75" fill="#38bdf8" />
       </svg>
     );
   }
@@ -932,7 +976,7 @@ export function LessonExplainerVideoPlayer({
     <div
       ref={stageRef}
       className={`rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-950 text-white overflow-hidden shadow-md ${
-        isFullscreen ? 'flex flex-col justify-between p-4' : ''
+        isFullscreen ? 'flex flex-col h-screen w-screen rounded-none border-0 p-0' : ''
       }`}
     >
       {/* Top Bar: Mode Switcher + Engagement Pill */}
@@ -1106,10 +1150,14 @@ export function LessonExplainerVideoPlayer({
         </div>
       ) : (
         /* Mode B: Creative Animated Computing Motion-Graphics Stage */
-        <div>
+        <div className={isFullscreen ? 'flex-1 flex flex-col min-h-0' : ''}>
           <div
             className={`relative w-full overflow-hidden bg-gradient-to-br ${strandMeta.gradientClass} ${
-              compact ? 'min-h-[280px]' : 'min-h-[320px] sm:min-h-[370px]'
+              isFullscreen
+                ? 'flex-1 flex flex-col justify-between min-h-0'
+                : compact
+                  ? 'min-h-[280px]'
+                  : 'min-h-[320px] sm:min-h-[370px]'
             }`}
           >
             {/* Subtle Ambient Unit Visual Backdrop with gentle Ken Burns drift */}
@@ -1180,14 +1228,18 @@ export function LessonExplainerVideoPlayer({
             </div>
 
             {/* Center Creative Split-Stage: Kinetic Motion Graphics + Storyboard Card */}
-            <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-4 items-center px-4 sm:px-6 py-4 sm:py-5">
+            <div
+              className={`relative z-10 grid grid-cols-1 md:grid-cols-12 gap-5 items-center px-5 sm:px-8 ${
+                isFullscreen ? 'flex-1 py-6 sm:py-10 max-w-7xl mx-auto w-full' : 'py-4 sm:py-6'
+              }`}
+            >
               {/* Left 5 Cols: Strand Motion-Graphics + Picture Frame */}
-              <div className="md:col-span-5 flex flex-col gap-2.5">
+              <div className="md:col-span-5 flex flex-col gap-3">
                 <div
-                  className={`relative rounded-2xl border border-white/15 bg-slate-900/75 p-2.5 backdrop-blur-xs ring-1 ${strandMeta.ringClass}`}
+                  className={`relative rounded-2xl border border-white/20 bg-slate-900/80 p-3 backdrop-blur-xs ring-1 ${strandMeta.ringClass}`}
                 >
-                  <div className="grid grid-cols-2 gap-2 items-center">
-                    <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-white/15 bg-slate-950">
+                  <div className={`grid grid-cols-1 ${isFullscreen ? 'gap-3' : 'sm:grid-cols-2 gap-2.5'} items-center`}>
+                    <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-white/15 bg-slate-950">
                       <AnimatePresence mode="wait">
                         <motion.img
                           key={`thumb-${chapterIdx}-${activeChapter.imageSrc}`}
@@ -1200,12 +1252,12 @@ export function LessonExplainerVideoPlayer({
                           className="h-full w-full object-cover"
                         />
                       </AnimatePresence>
-                      <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-md bg-slate-950/85 px-1.5 py-0.5 text-xs font-bold text-slate-200">
-                        <ImageIcon className="h-3 w-3 text-blue-300" />
-                        Visual
+                      <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-slate-950/85 px-2 py-0.5 text-xs font-bold text-slate-100">
+                        <ImageIcon className="h-3.5 w-3.5 text-blue-300" />
+                        Lesson Visual
                       </span>
                     </div>
-                    <div className="aspect-[4/3] overflow-hidden rounded-xl bg-slate-950/60">
+                    <div className="aspect-[16/10] overflow-hidden rounded-xl border border-white/10 bg-slate-950/85">
                       <StrandKineticBackdrop
                         strand={strand}
                         chapterIdx={chapterIdx}
@@ -1219,7 +1271,7 @@ export function LessonExplainerVideoPlayer({
               </div>
 
               {/* Right 7 Cols: Animated Scene Storyboard + Live Sentence Karaoke + Interactive Tap */}
-              <div className="md:col-span-7 space-y-3">
+              <div className="md:col-span-7 space-y-4">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={`scene-${chapterIdx}`}
@@ -1227,14 +1279,18 @@ export function LessonExplainerVideoPlayer({
                     animate={{ opacity: 1, y: 0 }}
                     exit={effectiveReducedMotion ? { opacity: 1 } : { opacity: 0, y: -10 }}
                     transition={{ duration: effectiveReducedMotion ? 0 : 0.32 }}
-                    className="space-y-2.5"
+                    className="space-y-3.5"
                   >
-                    <h3 className="font-display text-lg sm:text-2xl font-black text-white leading-tight">
+                    <h3
+                      className={`font-display font-extrabold tracking-tight text-white leading-snug ${
+                        isFullscreen ? 'text-2xl sm:text-4xl' : 'text-xl sm:text-2xl'
+                      }`}
+                    >
                       {activeChapter.title}
                     </h3>
 
                     {activeChapter.secondaryBullets.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         {activeChapter.secondaryBullets.slice(0, 3).map((chip, idx) => (
                           <motion.span
                             key={chip}
@@ -1244,7 +1300,7 @@ export function LessonExplainerVideoPlayer({
                               duration: effectiveReducedMotion ? 0 : 0.25,
                               delay: effectiveReducedMotion ? 0 : idx * 0.08,
                             }}
-                            className="rounded-lg border border-amber-300/45 bg-amber-400/20 px-2.5 py-0.5 text-xs font-extrabold text-amber-200"
+                            className="rounded-xl border border-blue-300/45 bg-slate-900/90 px-3 py-1.5 text-xs sm:text-sm font-semibold leading-snug text-blue-100 shadow-xs"
                           >
                             {chip}
                           </motion.span>
@@ -1254,8 +1310,8 @@ export function LessonExplainerVideoPlayer({
 
                     {/* Kinetic Live Captions: highlights the active sentence being spoken */}
                     {captionsOn && (
-                      <div className="rounded-xl border border-white/15 bg-slate-950/75 p-3 space-y-1.5 backdrop-blur-xs">
-                        <div className="space-y-1 text-xs sm:text-sm leading-relaxed">
+                      <div className="rounded-2xl border border-white/20 bg-slate-950/85 p-4 sm:p-5 space-y-2 backdrop-blur-xs">
+                        <div className={`space-y-2 leading-relaxed ${isFullscreen ? 'text-base sm:text-lg' : 'text-sm sm:text-[15px]'}`}>
                           {sentences.map((sentence, sIdx) => {
                             const isCurrent = isPlaying && sIdx === activeSentenceIdx;
                             const isPast = isPlaying && sIdx < activeSentenceIdx;

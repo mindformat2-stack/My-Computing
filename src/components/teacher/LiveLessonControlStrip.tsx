@@ -256,6 +256,10 @@ export function LiveLessonControlStrip({
   const isEyesFrontActive =
     pushedSignal?.mode === 'eyes-front' &&
     (!pushedSignal.className || pushedSignal.className === selectedClass);
+  const isStretchBreakActive =
+    pushedSignal?.mode === 'stretch-break' &&
+    (!pushedSignal.className || pushedSignal.className === selectedClass) &&
+    (!pushedSignal.expiresAt || Date.parse(pushedSignal.expiresAt) > Date.now());
 
   const syncedSpotlightLock = db.settings.schedule.liveSpotlightLocks?.[selectedClass] ?? null;
   const activeSpotlightLock: SpotlightLockState | null = useMemo(() => {
@@ -502,6 +506,27 @@ export function LiveLessonControlStrip({
     armSpotlightAutoExpiry(wrapUp.lock);
     onFlashToast?.(
       `Wrap-Up Lock active for ${selectedClass}: pupils jumped to Stage 4 Traffic Light AfL (auto-unlocks in 20m).`
+    );
+  };
+
+  const handleTriggerClassStretch = () => {
+    if (!magicSoundFx.isMuted()) {
+      magicSoundFx.playToggle(!isStretchBreakActive);
+    }
+    if (isStretchBreakActive) {
+      dataService.clearFocusSignal();
+      onFlashToast?.(`Class Stretch ended early for ${selectedClass}.`);
+      return;
+    }
+    const expiresAt = new Date(Date.now() + 30 * 1000).toISOString();
+    dataService.pushFocusSignal({
+      mode: 'stretch-break',
+      className: selectedClass,
+      expiresAt,
+      allowAtHome: false,
+    });
+    onFlashToast?.(
+      `20-20-20 Class Stretch launched for ${selectedClass}! Pupils earn +5 XP when complete.`
     );
   };
 
@@ -852,6 +877,22 @@ export function LiveLessonControlStrip({
             >
               <Clock className="h-3.5 w-3.5 shrink-0" />
               <span>{isWrapUpActive ? 'Unlock Wrap-Up' : 'Wrap-Up Lock (3m)'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-custom-sfx="true"
+              aria-pressed={isStretchBreakActive}
+              onClick={handleTriggerClassStretch}
+              title="Launch a synchronised 20-second eye & posture stretch break across the class"
+              className={`col-span-2 sm:col-span-1 tactile-pill inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 active:border-b-0 active:translate-y-[3px] px-3.5 text-xs font-extrabold transition-all duration-150 whitespace-nowrap ${
+                isStretchBreakActive
+                  ? 'border-emerald-800 border-b-emerald-950 bg-emerald-600 text-white shadow-sm'
+                  : 'border-emerald-400 border-b-emerald-600 dark:border-emerald-700 dark:border-b-emerald-950 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-950 dark:text-emerald-100 hover:bg-emerald-100 dark:hover:bg-emerald-900/70'
+              }`}
+            >
+              <span aria-hidden="true">🧘</span>
+              <span>{isStretchBreakActive ? 'End Stretch' : 'Class Stretch (20s)'}</span>
             </button>
 
             {countdownLabel && (

@@ -4,6 +4,7 @@ import {
   AMBIENT_THEMES,
   type AmbientThemeDefinition,
   resolveAmbientThemeKey,
+  resolveUnitCardBackgroundImage,
   useGlobalAmbientUnit,
 } from '../../utils/ambientUnitContext';
 import { useColorMode } from '../../utils/colorMode';
@@ -772,6 +773,34 @@ export function UnitAmbientBackground({
     triggerAction(slot.instanceKey, randomKind, 1950);
   };
 
+  // Sync current lesson real-world photo & colour tint to CSS variables so all cards reflect the active lesson
+  const lessonBgImage = useMemo(
+    () => (highContrast ? null : resolveUnitCardBackgroundImage(resolvedUnit, themeKey)),
+    [highContrast, resolvedUnit, themeKey]
+  );
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const root = document.documentElement;
+    if (lessonBgImage && !highContrast) {
+      root.setAttribute('data-has-lesson-bg', 'true');
+      root.style.setProperty('--active-lesson-bg-image', `url("${lessonBgImage}")`);
+      root.style.setProperty('--active-lesson-tint', theme.waveA);
+      root.style.setProperty('--active-lesson-tint-soft', theme.tileTint);
+    } else {
+      root.removeAttribute('data-has-lesson-bg');
+      root.style.removeProperty('--active-lesson-bg-image');
+      root.style.removeProperty('--active-lesson-tint');
+      root.style.removeProperty('--active-lesson-tint-soft');
+    }
+    return () => {
+      root.removeAttribute('data-has-lesson-bg');
+      root.style.removeProperty('--active-lesson-bg-image');
+      root.style.removeProperty('--active-lesson-tint');
+      root.style.removeProperty('--active-lesson-tint-soft');
+    };
+  }, [lessonBgImage, highContrast, theme.waveA, theme.tileTint]);
+
   if (highContrast) {
     return (
       <div
@@ -804,7 +833,7 @@ export function UnitAmbientBackground({
         viewBox="0 0 1440 900"
         preserveAspectRatio="xMidYMid slice"
         aria-hidden="true"
-        className={`absolute inset-0 h-full w-full ${isDark ? 'opacity-65' : 'opacity-95'}`}
+        className={`absolute inset-0 h-full w-full ${isDark ? 'opacity-85' : 'opacity-100'}`}
       >
         <path
           className={reducedMotion ? '' : 'uab-silk-wave-a'}

@@ -84,6 +84,156 @@ function ToolCopyButton({
   );
 }
 
+function InteractiveShortcutsGrid({
+  items,
+}: {
+  items: ComputingToolGuide['essentialTools'];
+}) {
+  const [expandedIdx, setExpandedIdx] = useState<number | null>(0);
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+
+  const handleCopyShortcut = async (text: string, idx: number) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setCopiedIdx(idx);
+    window.setTimeout(() => setCopiedIdx((cur) => (cur === idx ? null : cur)), 1800);
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
+            <MousePointerClick className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="font-display text-sm sm:text-base font-extrabold text-ink-primary">
+              Essential Buttons, Commands &amp; Shortcuts
+            </p>
+            <p className="text-xs text-ink-secondary">
+              Tap any card to open a quick classroom tip, listen aloud, or copy the shortcut.
+            </p>
+          </div>
+        </div>
+        <span className="rounded-lg border border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/60 px-2.5 py-1 font-mono text-xs font-extrabold text-blue-800 dark:text-blue-200">
+          {items.length} Tools
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {items.map((et, idx) => {
+          const isOpen = expandedIdx === idx;
+          const shortcutParts = (et.shortcutOrSyntax ?? '')
+            .split(/\s*\+\s*|\s*\/\s*/)
+            .map((p) => p.trim())
+            .filter(Boolean);
+          const isCopied = copiedIdx === idx;
+
+          return (
+            <div
+              key={`${et.label}-${idx}`}
+              className={`rounded-2xl border-2 transition-all overflow-hidden ${
+                isOpen
+                  ? 'border-blue-600 bg-blue-50/75 dark:border-blue-400 dark:bg-blue-950/45 shadow-sm'
+                  : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900/90 hover:border-blue-400'
+              }`}
+            >
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => setExpandedIdx(isOpen ? null : idx)}
+                className="w-full min-h-[44px] px-3.5 py-3 text-left flex flex-wrap items-center justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-extrabold ${
+                      isOpen
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100'
+                    }`}
+                  >
+                    {idx + 1}
+                  </span>
+                  <span className="font-display text-sm font-extrabold text-ink-primary">
+                    {et.label}
+                  </span>
+                </div>
+                {et.shortcutOrSyntax && (
+                  <span className="inline-flex flex-wrap items-center gap-1 shrink-0">
+                    {shortcutParts.length <= 4 ? (
+                      shortcutParts.map((part, pIdx) => (
+                        <kbd
+                          key={`${part}-${pIdx}`}
+                          className="inline-flex items-center rounded-md border border-b-2 border-slate-400 bg-slate-100 dark:border-slate-500 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs font-extrabold text-slate-950 dark:text-slate-50 shadow-2xs"
+                        >
+                          {part}
+                        </kbd>
+                      ))
+                    ) : (
+                      <kbd className="inline-flex items-center rounded-md border border-b-2 border-slate-400 bg-slate-100 dark:border-slate-500 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs font-extrabold text-slate-950 dark:text-slate-50">
+                        {et.shortcutOrSyntax}
+                      </kbd>
+                    )}
+                  </span>
+                )}
+              </button>
+
+              <div className="px-3.5 pb-3 space-y-2.5 border-t border-slate-200/70 dark:border-slate-700/70 pt-2.5">
+                <p className="text-xs sm:text-sm leading-relaxed text-ink-primary/90">
+                  {et.meaning}
+                </p>
+                {isOpen && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-white dark:border-blue-800 dark:bg-slate-950/70 px-3 py-2">
+                    <span className="text-xs font-semibold text-blue-900 dark:text-blue-200">
+                      Try it: practise using <strong>{et.label}</strong> on a test copy first.
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {et.shortcutOrSyntax && (
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyShortcut(et.shortcutOrSyntax!, idx)}
+                          className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-800 px-3 text-xs font-extrabold text-slate-900 dark:text-slate-100 hover:border-blue-500"
+                        >
+                          {isCopied ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                              <span className="text-emerald-700 dark:text-emerald-300">Copied!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+                      <SpeechButton
+                        text={`${et.label}. ${et.shortcutOrSyntax ? `Shortcut: ${et.shortcutOrSyntax}. ` : ''}${et.meaning}`}
+                        label={`Read ${et.label} aloud`}
+                        size="sm"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function ToolSafetyStrip({ toolId }: { toolId: ComputingToolId }) {
   const safety = getToolSafetyMeta(toolId);
   const needsSupervision =
@@ -616,42 +766,129 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
 
     case 'audacity-audio':
       return (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-2.5 text-xs">
-          <div className="flex items-center justify-between border-b border-amber-200/80 pb-2">
-            <span className="font-display font-bold text-amber-950">Multi-Track Audio Studio · Podcast Mix</span>
-            <span className="font-mono text-xs font-bold text-amber-900">STOP before editing!</span>
+        <div className="rounded-xl border border-slate-700 bg-slate-950 text-slate-100 p-3.5 sm:p-4 space-y-2.5 text-xs shadow-md overflow-hidden">
+          {/* Realistic DAW Transport & Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-blue-600 text-xs font-extrabold text-white">
+                ♫
+              </span>
+              <span className="font-display font-extrabold text-white text-xs sm:text-sm">
+                Multi-Track Audio Studio · Podcast Mix
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 font-mono text-xs">
+              <span className="rounded bg-slate-800 border border-slate-700 px-2 py-0.5 text-emerald-300 font-bold tabular-nums">
+                00:14.2
+              </span>
+              <span className="rounded bg-amber-400 px-2 py-0.5 font-extrabold text-slate-950">
+                STOP before editing!
+              </span>
+            </div>
           </div>
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 rounded-lg border border-blue-300 bg-white p-2">
-              <span className="w-20 shrink-0 rounded bg-strand-systems-tint px-1.5 py-0.5 text-xs font-bold text-strand-systems-deep">
-                T1: Voice
-              </span>
-              <div className="flex flex-1 items-center gap-0.5 h-6">
-                {[1, 1, 5, 9, 7, 10, 6, 8, 9, 4, 7, 10, 8, 5, 2, 1].map((h, i) => (
-                  <span
-                    key={i}
-                    className="flex-1 rounded-xs bg-strand-systems"
-                    style={{ height: `${h * 10}%` }}
-                  />
-                ))}
-              </div>
-              <span className="font-mono text-xs font-bold text-slate-700">0 dB</span>
+
+          {/* Transport buttons + dB meter */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-900 border border-slate-800 px-2.5 py-1.5">
+            <div className="flex items-center gap-1.5 font-mono text-xs font-bold">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-slate-800 text-slate-200 border border-slate-700" title="Rewind">⏮</span>
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-emerald-600 text-white" title="Play">▶</span>
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-slate-800 text-amber-300 border border-slate-700" title="Pause">⏸</span>
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-slate-800 text-slate-100 border border-slate-700" title="Stop">■</span>
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-rose-600 text-white" title="Record">●</span>
             </div>
-            <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-white p-2">
-              <span className="w-20 shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-950">
-                T2: Music
-              </span>
-              <div className="flex flex-1 items-center gap-0.5 h-6">
-                {[8, 8, 7, 6, 4, 3, 2, 1, 1, 1, 1, 1, 2, 4, 6, 3].map((h, i) => (
-                  <span
-                    key={i}
-                    className="flex-1 rounded-xs bg-amber-500"
-                    style={{ height: `${h * 10}%` }}
-                  />
-                ))}
+            <div className="flex items-center gap-2 font-mono text-xs text-slate-300">
+              <span>Output:</span>
+              <div className="w-24 sm:w-32 h-2.5 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
+                <div className="h-full w-4/5 rounded-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500" />
               </div>
-              <span className="font-mono text-xs font-bold text-amber-900">−15 dB Fade</span>
+              <span className="text-emerald-300 font-bold">-3 dB</span>
             </div>
+          </div>
+
+          {/* Timecode Ruler + Stereo Oscillating SVG Waveforms */}
+          <div className="rounded-lg border border-slate-700/80 bg-slate-900/90 overflow-hidden">
+            <svg viewBox="0 0 600 164" className="w-full h-auto block" role="img" aria-label="Realistic multi-track podcast audio waveform showing voice narration over faded backing music">
+              {/* Timecode ruler */}
+              <rect x="0" y="0" width="600" height="22" fill="#1e293b" />
+              {[110, 180, 250, 320, 390, 460, 530].map((tx, idx) => (
+                <g key={tx}>
+                  <line x1={tx} y1="14" x2={tx} y2="22" stroke="#64748b" strokeWidth="1" />
+                  <text x={tx} y="12" textAnchor="middle" fontSize="9" fill="#cbd5e1" fontFamily="monospace">
+                    0:0{idx * 5}
+                  </text>
+                </g>
+              ))}
+              {/* Track 1: Voice */}
+              <rect x="0" y="24" width="102" height="66" fill="#1e3a8a" />
+              <rect x="8" y="32" width="86" height="22" rx="4" fill="#1d4ed8" />
+              <text x="51" y="47" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#ffffff" fontFamily="sans-serif">
+                T1 · Voice
+              </text>
+              <rect x="8" y="60" width="38" height="18" rx="3" fill="#0f172a" />
+              <text x="27" y="72" textAnchor="middle" fontSize="8.5" fontWeight="bold" fill="#93c5fd" fontFamily="monospace">
+                Mute
+              </text>
+              <rect x="52" y="60" width="42" height="18" rx="3" fill="#0f172a" />
+              <text x="73" y="72" textAnchor="middle" fontSize="8.5" fontWeight="bold" fill="#fcd34d" fontFamily="monospace">
+                Solo
+              </text>
+              <rect x="102" y="24" width="498" height="66" fill="#0f172a" />
+              <line x1="102" y1="57" x2="600" y2="57" stroke="#334155" strokeWidth="1" />
+              <path
+                d="M110,57 L122,56 L130,52 L138,61 L146,40 L154,73 L162,32 L170,82 L178,45 L186,69 L194,36 L202,77 L210,49 L218,65 L226,57 L240,56 L248,43 L256,71 L264,34 L272,80 L280,41 L288,73 L296,48 L304,66 L312,56 L326,57 L334,42 L342,72 L350,29 L358,84 L366,37 L374,77 L382,46 L390,68 L398,55 L412,57 L420,44 L428,70 L436,33 L444,81 L452,47 L460,67 L468,53 L476,61 L486,57 L502,57 L510,52 L518,62 L528,57 L592,57"
+                fill="none"
+                stroke="#60a5fa"
+                strokeWidth="2.2"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M110,57 L138,54 L146,42 L154,72 L162,35 L170,79 L178,48 L186,66 L194,39 L202,74 L218,62 L248,45 L256,69 L264,37 L272,77 L280,44 L288,70 L304,63 L334,45 L342,69 L350,33 L358,80 L366,40 L374,74 L390,64 L420,47 L428,67 L436,36 L444,78 L460,64 L592,57"
+                fill="rgba(59,130,246,0.22)"
+                stroke="none"
+              />
+              <text x="588" y="40" textAnchor="end" fontSize="9.5" fontWeight="bold" fill="#93c5fd" fontFamily="monospace">
+                0 dB (Clear)
+              </text>
+
+              {/* Track 2: Backing Music with Fade Envelope */}
+              <rect x="0" y="94" width="102" height="66" fill="#78350f" />
+              <rect x="8" y="102" width="86" height="22" rx="4" fill="#d97706" />
+              <text x="51" y="117" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#ffffff" fontFamily="sans-serif">
+                T2 · Music
+              </text>
+              <rect x="8" y="130" width="86" height="18" rx="3" fill="#0f172a" />
+              <text x="51" y="142" textAnchor="middle" fontSize="8.5" fontWeight="bold" fill="#fcd34d" fontFamily="monospace">
+                Auto-Duck ON
+              </text>
+              <rect x="102" y="94" width="498" height="66" fill="#0c111d" />
+              <line x1="102" y1="127" x2="600" y2="127" stroke="#334155" strokeWidth="1" />
+              <path
+                d="M110,127 L118,103 L126,151 L134,105 L142,149 L150,111 L158,143 L166,118 L174,136 L182,122 L190,132 L198,123 L206,131 L214,123 L222,131 L230,122 L238,132 L246,123 L254,131 L262,123 L270,131 L278,123 L286,131 L294,122 L302,132 L310,123 L318,131 L326,123 L334,131 L342,123 L350,131 L358,122 L366,132 L374,123 L382,131 L390,123 L398,131 L406,123 L414,131 L422,123 L430,131 L438,123 L446,131 L454,122 L462,132 L470,121 L478,133 L486,117 L494,137 L502,109 L510,145 L518,103 L526,151 L534,107 L542,147 L550,115 L558,139 L566,121 L574,133 L582,125 L592,127"
+                fill="none"
+                stroke="#fbbf24"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+              {/* Volume ducking envelope line */}
+              <polyline
+                points="110,104 148,104 180,122 465,122 505,104 548,104 590,127"
+                fill="none"
+                stroke="#34d399"
+                strokeWidth="1.6"
+                strokeDasharray="5 3"
+              />
+              <text x="588" y="110" textAnchor="end" fontSize="9.5" fontWeight="bold" fill="#fde68a" fontFamily="monospace">
+                −15 dB Fade
+              </text>
+
+              {/* Active Playhead Line */}
+              <polygon points="274,14 286,14 280,23" fill="#f43f5e" />
+              <line x1="280" y1="22" x2="280" y2="162" stroke="#f43f5e" strokeWidth="2.2" />
+            </svg>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+            <span><strong className="text-emerald-300">Green dashed line:</strong> music fades quieter under your voice.</span>
+            <span className="font-mono text-rose-300 font-bold">Red line = Playhead</span>
           </div>
         </div>
       );
@@ -1055,30 +1292,8 @@ export function ComputingToolSpotlight({
           </div>
         </div>
 
-        {/* Full-Width Essential Buttons, Commands & Shortcuts Grid */}
-        <div className="space-y-2.5">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Essential Buttons, Commands &amp; Shortcuts
-          </p>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {tool.essentialTools.map((et, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs sm:text-sm"
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="font-bold text-slate-900">{et.label}</span>
-                  {et.shortcutOrSyntax && (
-                    <code className="rounded bg-white border border-slate-200 px-2 py-0.5 font-mono text-xs font-bold text-strand-systems-deep">
-                      {et.shortcutOrSyntax}
-                    </code>
-                  )}
-                </div>
-                <p className="mt-1 text-slate-600 leading-relaxed">{et.meaning}</p>
-              </div>
-            ))}
-          </div>
-        </div>
+        {/* Full-Width Interactive Essential Buttons, Commands & Shortcuts */}
+        <InteractiveShortcutsGrid items={tool.essentialTools} />
 
         {/* Common Beginner Traps */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 border-t border-slate-100 pt-4">

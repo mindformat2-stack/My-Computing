@@ -611,7 +611,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader(
       'Permissions-Policy',
-      'camera=(), geolocation=(), microphone=(self), usb=(), payment=()'
+      'camera=(self), geolocation=(), microphone=(self), usb=(), payment=()'
     );
     if (IS_PROD) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -695,7 +695,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   // 0a. LIVE CLASSROOM SIGNALS (SERVER-SENT EVENTS FOR INSTANT LAB SYNC)
   // =========================================================================
   interface ClassroomSignalEventPayload {
-    mode: 'eyes-front' | 'quiet-coding' | 'save-logoff' | 'wrap-up' | 'clear';
+    mode: 'eyes-front' | 'quiet-coding' | 'save-logoff' | 'wrap-up' | 'stretch-break' | 'clear';
     className?: string;
     pushedAt: string;
     expiresAt?: string;
@@ -842,6 +842,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       rawMode !== 'quiet-coding' &&
       rawMode !== 'save-logoff' &&
       rawMode !== 'wrap-up' &&
+      rawMode !== 'stretch-break' &&
       rawMode !== 'clear'
     ) {
       res.status(400).json({ ok: false, error: 'Invalid classroom signal mode.' });

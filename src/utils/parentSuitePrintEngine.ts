@@ -143,29 +143,29 @@ export async function printBilingualFamilyInviteLetters(
   );
 
   const styleBlock = `<style>
-    .invite-sheet { font-family: 'Plus Jakarta Sans', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif; color: #111827; }
+    .invite-sheet { font-family: 'Plus Jakarta Sans', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif; color: #0F172A; }
     .invite-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
     .invite-col { border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 14px 16px; background: #FFFFFF; font-size: 11.5px; line-height: 1.55; }
-    .en-col { border-top: 4px solid #2554D4; }
-    .ar-col { border-top: 4px solid #0F8B6D; }
-    .inv-eyebrow { font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #2554D4; margin: 0 0 4px 0; }
-    .ar-col .inv-eyebrow { color: #0B6650; letter-spacing: 0; }
+    .en-col { border-top: 4px solid #1E3A8A; }
+    .ar-col { border-top: 4px solid #F59E0B; }
+    .inv-eyebrow { font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #1E3A8A; margin: 0 0 4px 0; }
+    .ar-col .inv-eyebrow { color: #92400E; letter-spacing: 0; }
     .invite-col h2 { font-size: 15px; margin: 0 0 8px 0; color: #0F172A; }
     .inv-steps { padding-left: 18px; margin: 8px 0; }
     .ar-col .inv-steps { padding-left: 0; padding-right: 18px; }
     .inv-steps li { margin-bottom: 5px; }
-    .fam-pill { display: inline-block; font-family: monospace; background: #EEF3FF; border: 1px solid #BFDBFE; color: #1E3A8A; padding: 1px 6px; border-radius: 6px; font-size: 12px; }
-    .mono-url { font-family: monospace; font-size: 10px; color: #1E3A8A; word-break: break-all; }
+    .fam-pill { display: inline-block; font-family: 'IBM Plex Mono', ui-monospace, monospace; background: #EEF3FF; border: 1px solid #BFDBFE; color: #1E3A8A; padding: 1px 6px; border-radius: 6px; font-size: 12px; }
+    .mono-url { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 10px; color: #1E3A8A; word-break: break-all; }
     .inv-sign { margin-top: 10px; color: #334155; }
-    .qr-strip { display: flex; align-items: center; gap: 16px; border: 2px dashed #2554D4; border-radius: 12px; background: #F8FAFC; padding: 12px 16px; break-inside: avoid; page-break-inside: avoid; }
+    .qr-strip { display: flex; align-items: center; gap: 16px; border: 2px dashed #1E3A8A; border-radius: 12px; background: #F8FAFC; padding: 12px 16px; break-inside: avoid; page-break-inside: avoid; }
     .qr-box { width: 116px; height: 116px; flex-shrink: 0; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 6px; }
     .qr-img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .qr-fallback { font-family: monospace; font-size: 12px; font-weight: 800; color: #1E3A8A; }
+    .qr-fallback { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 800; color: #1E3A8A; }
     .qr-meta { flex: 1; }
     .qr-title { font-size: 13px; font-weight: 800; color: #0F172A; margin-bottom: 4px; }
     .qr-code-line { font-size: 12px; margin-bottom: 4px; }
-    .qr-url { font-family: monospace; font-size: 10.5px; color: #334155; word-break: break-all; margin-bottom: 4px; }
-    .qr-privacy { font-size: 10px; color: #64748B; }
+    .qr-url { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 10.5px; color: #334155; word-break: break-all; margin-bottom: 4px; }
+    .qr-privacy { font-size: 10px; color: #475569; }
   </style>`;
 
   printHtmlDocument({
@@ -291,7 +291,7 @@ export function buildParentsEveningPrepSheetHtml(db: AfLDatabase, student: Stude
           <div class="pe-kpi-lbl">${escapePrintHtml(t.term)}</div>
           <div class="pe-kpi-val">${escapePrintHtml(t.formatted)}</div>
           <div class="pe-kpi-sub">${escapePrintHtml(t.band)}</div>
-          <div class="pe-grade-pill">${escapePrintHtml(t.achievementCode === 'Unassessed' ? '—' : t.achievementCode)} · Eff ${escapePrintHtml(String(t.effortCode))}</div>
+          <div class="pe-grade-pill"><bdi dir="ltr">${escapePrintHtml(t.achievementCode === 'Unassessed' ? '—' : t.achievementCode)} · Eff ${escapePrintHtml(String(t.effortCode))}</bdi></div>
         </div>`
       )
       .join('')}

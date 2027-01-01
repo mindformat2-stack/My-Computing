@@ -1,3 +1,4 @@
+import { HOUSE_BRAND, HOUSE_STRANDS } from '../config/houseStyleTheme';
 import { HOUSE_STYLE_CRESTS, HOUSE_STYLE_LOGOS } from '../data/houseStyleAssets';
 
 /**
@@ -16,25 +17,26 @@ export const IP_COPYRIGHT = {
 } as const;
 
 export const HOUSE_STYLE_TOKENS = {
-  cobalt: '#2554D4',
-  vermilion: '#E04E32',
-  emerald: '#0F8B6D',
-  marigold: '#D98A16',
-  royalNavy: '#1E3A8A',
-  gold: '#C59B27',
-  ink: '#111827',
-  slate: '#475467',
-  paper: '#F7F6F2',
-  schoolName: 'Newton International School West Bay',
-  department: 'Key Stage 2 Computing Department · Doha, Qatar',
-  watermarkLabel: 'NIS WEST BAY · MYCOMPUTING',
+  cobalt: HOUSE_STRANDS.systems.hex,
+  vermilion: HOUSE_STRANDS.media.hex,
+  emerald: HOUSE_STRANDS.programming.hex,
+  marigold: HOUSE_STRANDS.data.hex,
+  royalNavy: HOUSE_BRAND.royalBlue,
+  deepNavy: HOUSE_BRAND.deepNavy,
+  gold: HOUSE_BRAND.warmGold,
+  ink: HOUSE_BRAND.inkPrimary,
+  slate: HOUSE_BRAND.inkSecondary,
+  paper: HOUSE_BRAND.canvasPaper,
+  schoolName: HOUSE_BRAND.schoolName,
+  department: HOUSE_BRAND.department,
+  watermarkLabel: HOUSE_BRAND.watermarkLabel,
 } as const;
 
 export const HOUSE_STYLE_STRAND_RGB = [
-  [37, 84, 212], // Cobalt
-  [224, 78, 50], // Vermilion
-  [15, 139, 109], // Emerald
-  [217, 138, 22], // Marigold
+  HOUSE_STRANDS.systems.rgb,
+  HOUSE_STRANDS.media.rgb,
+  HOUSE_STRANDS.programming.rgb,
+  HOUSE_STRANDS.data.rgb,
 ] as const;
 
 function escapeBrandHtml(s: string): string {

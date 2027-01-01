@@ -42,6 +42,7 @@ import { SAMPLE_STUDENT_CODES } from '../../data/seedData';
 import { IP_COPYRIGHT } from '../../utils/ipProtection';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { resolveLiveRoomTimetableState } from '../../utils/timetableLessonResolver';
+import { setGlobalAmbientUnit } from '../../utils/ambientUnitContext';
 import { AudioControlPill } from '../shared/AudioControlPill';
 import { ColorModeToggle } from '../shared/ColorModeToggle';
 import { ErrorBoundary } from '../shared/ErrorBoundary';
@@ -356,6 +357,23 @@ export function TeacherCommandCentre({
   const [heatmapStepFilter, setHeatmapStepFilter] = useState<
     import('./LiveLessonControlStrip').LessonStageFilter | null
   >(null);
+
+  useEffect(() => {
+    const hint =
+      activeTab === 'planning' || activeTab === 'resources' || activeTab === 'virtual'
+        ? 'media'
+        : activeTab === 'kpis-action' || activeTab === 'heatmap' || activeTab === 'slt'
+          ? 'data'
+          : activeTab === 'controls' || activeTab === 'staff'
+            ? 'safety'
+            : activeTab === 'lab' || activeTab === 'awards'
+              ? 'coding'
+              : 'systems';
+    setGlobalAmbientUnit(hint, hint, `teacher:${activeTab}`);
+    return () => {
+      setGlobalAmbientUnit(null, null, 'teacher:exit');
+    };
+  }, [activeTab]);
 
   // Enable admin/enterprise Firestore subcollection listeners lazily once staff dashboard mounts,
   // hydrate the shared school workspace ID for colleagues, and keep server PIN hashes warm.
@@ -1138,7 +1156,7 @@ export function TeacherCommandCentre({
       {/* Desktop Collapsible Left Sidebar */}
       {!projectorMode && (
         <aside
-          className={`hidden lg:block shrink-0 border-r border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-950 sticky top-0 h-screen transition-[width] duration-200 no-print ${
+          className={`hidden lg:block shrink-0 border-r border-slate-200/60 dark:border-slate-800/70 bg-white/76 dark:bg-slate-950/76 backdrop-blur-xl sticky top-0 h-screen transition-[width] duration-200 no-print ${
             sidebarCollapsed ? 'w-[72px]' : 'w-64'
           }`}
         >
@@ -1163,7 +1181,7 @@ export function TeacherCommandCentre({
 
       {/* Main Column: Clean 4-Button Labelled Header + Full-Width Workspace */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md no-print">
+        <header className="studio-header min-h-14 sticky top-0 z-30 border-b border-slate-200/60 dark:border-slate-800/70 bg-white/72 dark:bg-slate-950/76 backdrop-blur-xl no-print">
           <div className="flex h-14 sm:h-16 items-center justify-between gap-2 px-3 sm:px-6">
             {/* Left: Clickable Brand Home Link (mobile) + Clean Current Workspace Title */}
             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
@@ -1885,7 +1903,7 @@ export function TeacherCommandCentre({
       {!projectorMode && (
         <nav
           aria-label="Mobile teacher navigation"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md pb-safe shadow-[0_-4px_16px_rgba(15,23,42,0.06)] no-print"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/60 dark:border-slate-700/70 bg-white/78 dark:bg-slate-950/80 backdrop-blur-xl pb-safe shadow-[0_-8px_28px_rgba(15,23,42,0.1)] no-print"
         >
           <div className="flex items-stretch justify-around">
             {(

@@ -356,7 +356,7 @@ function inlineSegmentsToHtml(text: string): string {
       if (seg.type === 'bold') return `<strong style="color:#0F172A;font-weight:700;">${safe}</strong>`;
       if (seg.type === 'italic') return `<em>${safe}</em>`;
       if (seg.type === 'code') {
-        return `<code style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.9em;background:#F1F5F9;padding:1px 5px;border-radius:4px;color:#1E3A8A;">${safe}</code>`;
+        return `<code style="font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.9em;background:#F1F5F9;padding:1px 5px;border-radius:4px;color:#1E3A8A;">${safe}</code>`;
       }
       return safe;
     })
@@ -417,7 +417,7 @@ function blocksToHouseStyleBodyHtml(blocks: ReportBlock[]): string {
         return `<table style="width:100%;border-collapse:collapse;margin:0 0 14px;"><thead><tr>${headCells}</tr></thead><tbody>${bodyRows}</tbody></table>`;
       }
       if (block.type === 'code') {
-        return `<pre style="margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#0F172A;color:#F8FAFC;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.5;white-space:pre-wrap;">${escapeHtml(block.code)}</pre>`;
+        return `<pre style="margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#0F172A;color:#F8FAFC;font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.5;white-space:pre-wrap;">${escapeHtml(block.code)}</pre>`;
       }
       return `<hr style="border:0;border-top:1px solid #CBD5E1;margin:14px 0;"/>`;
     })
@@ -458,7 +458,7 @@ export function buildHouseStylePrintHtml(params: HouseStyleReportParams): string
       * { box-sizing: border-box; }
       body {
         margin: 0;
-        font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+        font-family: "Plus Jakarta Sans", "Noto Sans Arabic", "Segoe UI", system-ui, -apple-system, sans-serif;
         color: #0F172A;
         background: #FFFFFF;
         -webkit-print-color-adjust: exact;

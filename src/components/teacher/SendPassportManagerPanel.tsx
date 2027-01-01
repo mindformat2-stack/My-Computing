@@ -300,9 +300,9 @@ export function SendPassportManagerPanel({
                         <span
                           className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-xs font-extrabold ${
                             shortBadge === 'EAL'
-                              ? 'bg-sky-100 dark:bg-sky-950 text-sky-900 dark:text-sky-200'
+                              ? 'bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-200'
                               : shortBadge === 'EXT'
-                                ? 'bg-violet-100 dark:bg-violet-950 text-violet-900 dark:text-violet-200'
+                                ? 'bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200'
                                 : 'bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200'
                           }`}
                         >

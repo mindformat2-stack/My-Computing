@@ -239,7 +239,7 @@ export function TeacherSuperAgentDrawer({
                         setPreviewScene(true);
                       }
                     }}
-                    className="min-h-[44px] rounded-lg border border-sky-200 bg-sky-50 px-3 text-xs font-semibold text-sky-900 transition hover:bg-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-200"
+                    className="min-h-[44px] rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-900 transition hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-200"
                   >
                     {previewScene
                       ? `Next: ${FROSTED_SCENE_LIST[(sceneIndex + 1) % FROSTED_SCENE_LIST.length].label}`

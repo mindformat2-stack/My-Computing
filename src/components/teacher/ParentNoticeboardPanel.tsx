@@ -25,7 +25,7 @@ const CATEGORY_META: Record<
   },
   celebration: {
     label: 'Celebration & Stars',
-    badgeClass: 'bg-purple-100 text-purple-900 border-purple-200',
+    badgeClass: 'bg-amber-100 text-amber-900 border-amber-200',
   },
 };
 

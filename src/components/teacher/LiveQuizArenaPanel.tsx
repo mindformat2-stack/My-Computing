@@ -369,7 +369,7 @@ export function LiveQuizArenaPanel({
                       <div className="h-2.5 w-full rounded-full bg-black/30 overflow-hidden">
                         <div
                           className={`h-full transition-all duration-300 ${
-                            isCorrect ? 'bg-emerald-400' : 'bg-sky-400'
+                            isCorrect ? 'bg-emerald-400' : 'bg-blue-400'
                           }`}
                           style={{ width: `${pct}%` }}
                         />

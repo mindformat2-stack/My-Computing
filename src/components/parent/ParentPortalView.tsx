@@ -22,6 +22,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiClient } from '../../services/apiClient';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Student } from '../../types/afl';
+import { setGlobalAmbientUnit } from '../../utils/ambientUnitContext';
 import {
   buildParentCertificateHtml,
   getParentSafeAdjustments,
@@ -140,6 +141,19 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
       document.documentElement.lang = prevLang || 'en';
     };
   }, [lang]);
+
+  useEffect(() => {
+    const hint =
+      activeParentTab === 'grades'
+        ? 'data'
+        : activeParentTab === 'feedback'
+          ? 'media'
+          : 'safety';
+    setGlobalAmbientUnit(hint, hint, `parent:${activeParentTab}`);
+    return () => {
+      setGlobalAmbientUnit(null, null, 'parent:exit');
+    };
+  }, [activeParentTab]);
   const [parentNote, setParentNote] = useState('');
   const [justConfirmed, setJustConfirmed] = useState(false);
   const [largeText, setLargeText] = useState(false);
@@ -441,7 +455,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
         {lang === 'ar' ? 'انتقل إلى ملخص التقدم' : 'Skip to progress summary'}
       </a>
 
-      <header className="studio-header !h-14">
+      <header className="studio-header min-h-14">
         <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6">
           <div className="min-w-0 flex-1 overflow-hidden">
             <SchoolBrandMark
@@ -540,13 +554,13 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
             </div>
           </div>
           {/* Parent Accessibility & Printable Certificate Strip (clean 2×2 grid on mobile) */}
-          <div className="border-t border-slate-200 dark:border-slate-700 bg-slate-50/85 dark:bg-slate-900/80 px-3.5 sm:px-5 py-3.5 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="border-t border-slate-200/60 dark:border-slate-700/60 bg-white/65 dark:bg-slate-900/60 backdrop-blur-md px-3.5 sm:px-5 py-3.5 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
             <button
               type="button"
               onClick={handleToggleReadAloud}
               className={`inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 px-3 sm:px-4 text-xs sm:text-sm font-extrabold transition-all duration-150 active:border-b-0 active:translate-y-[3px] ${
                 isSpeaking
-                  ? 'border-indigo-800 bg-indigo-600 text-white'
+                  ? 'border-strand-systems-deep bg-strand-systems-deep text-white'
                   : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700'
               }`}
             >
@@ -769,8 +783,8 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
           >
             {/* Opt-In Parent-Safe Classroom Support Summary (NEVER exposes private staff SEND notes) */}
             {stats.safeAdjustments.length > 0 && (
-              <section className="studio-card surface-elevated p-5 space-y-2.5 border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/30">
-                <div className="flex items-center gap-2 text-xs font-extrabold text-indigo-800 dark:text-indigo-200">
+              <section className="studio-card surface-elevated p-5 space-y-2.5 border-blue-200 dark:border-blue-800 bg-blue-50/40 dark:bg-blue-950/30">
+                <div className="flex items-center gap-2 text-xs font-extrabold text-strand-systems-deep dark:text-blue-200">
                   <HeartHandshake className="h-4 w-4" />
                   <span>
                     {lang === 'ar'
@@ -787,9 +801,9 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                   {stats.safeAdjustments.map((adj) => (
                     <li
                       key={adj.key}
-                      className="rounded-xl border border-indigo-200/80 dark:border-indigo-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-start gap-2"
+                      className="rounded-xl border border-blue-200/80 dark:border-blue-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-start gap-2"
                     >
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400 mt-0.5" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-strand-systems-deep dark:text-blue-400 mt-0.5" />
                       <span>{lang === 'ar' ? adj.ar : adj.en}</span>
                     </li>
                   ))}

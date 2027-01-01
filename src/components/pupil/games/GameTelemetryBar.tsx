@@ -12,7 +12,7 @@ export interface TelemetryItem {
 }
 
 const TONE_VALUE_CLASS: Record<TelemetryTone, string> = {
-  blue: 'text-sky-200',
+  blue: 'text-blue-200',
   emerald: 'text-emerald-200',
   amber: 'text-amber-200',
   rose: 'text-rose-200',
@@ -20,7 +20,7 @@ const TONE_VALUE_CLASS: Record<TelemetryTone, string> = {
 };
 
 const TONE_DOT_CLASS: Record<TelemetryTone, string> = {
-  blue: 'bg-sky-400',
+  blue: 'bg-blue-400',
   emerald: 'bg-emerald-400',
   amber: 'bg-amber-400',
   rose: 'bg-rose-400',
@@ -96,7 +96,7 @@ const POPUP_TONE: Record<NonNullable<ScorePopupItem['tone']>, string> = {
   emerald: 'text-emerald-300 drop-shadow-[0_2px_10px_rgba(16,185,129,0.85)]',
   amber: 'text-amber-300 drop-shadow-[0_2px_10px_rgba(245,158,11,0.85)]',
   rose: 'text-rose-300 drop-shadow-[0_2px_10px_rgba(244,63,94,0.85)]',
-  sky: 'text-sky-300 drop-shadow-[0_2px_10px_rgba(56,189,248,0.85)]',
+  sky: 'text-blue-300 drop-shadow-[0_2px_10px_rgba(56,189,248,0.85)]',
 };
 
 /**
@@ -161,7 +161,7 @@ export function GameOverlayCard({
         ? 'border-amber-400/50'
         : accent === 'rose'
           ? 'border-rose-400/50'
-          : 'border-sky-400/50';
+          : 'border-blue-400/50';
   const eyebrowClass =
     accent === 'emerald'
       ? 'text-emerald-300'
@@ -169,7 +169,7 @@ export function GameOverlayCard({
         ? 'text-amber-300'
         : accent === 'rose'
           ? 'text-rose-300'
-          : 'text-sky-300';
+          : 'text-blue-300';
 
   return (
     <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/88 p-3 sm:p-5 overflow-y-auto">
@@ -199,7 +199,7 @@ export function GameOverlayCard({
 
         {howToPlay && (
           <div className="rounded-2xl border border-white/15 bg-slate-900/95 p-3.5 text-left space-y-2.5">
-            <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-sky-300 font-mono">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-blue-300 font-mono">
               <HelpCircle className="h-3.5 w-3.5 shrink-0" />
               <span>How to Play</span>
             </div>
@@ -208,7 +208,7 @@ export function GameOverlayCard({
                 <strong className="text-emerald-300">Goal:</strong> {howToPlay.goal}
               </p>
               <div>
-                <strong className="text-sky-300">Controls:</strong>
+                <strong className="text-blue-300">Controls:</strong>
                 <ul className="mt-1 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                   {howToPlay.controls.map((ctrl, idx) => (
                     <li

@@ -727,7 +727,7 @@ export function FrostedSceneOverlay({
       onPointerLeave={handlePointerLeave}
       onClick={handleClick}
       title={onDismiss ? 'Click to return to typing' : label}
-      className={`absolute inset-0 z-20 overflow-hidden rounded-[inherit] border-[1.5px] border-sky-400/65 bg-gradient-to-br from-sky-100/72 via-white/48 to-cyan-100/68 backdrop-blur-[7px] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-1.5px_0_rgba(56,189,248,0.45),0_12px_28px_rgba(37,84,212,0.16)] dark:border-sky-400/50 dark:from-sky-950/75 dark:via-slate-900/60 dark:to-indigo-950/75 ${
+      className={`absolute inset-0 z-20 overflow-hidden rounded-[inherit] border-[1.5px] border-blue-400/65 bg-gradient-to-br from-blue-100/72 via-white/48 to-cyan-100/68 backdrop-blur-[7px] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-1.5px_0_rgba(56,189,248,0.45),0_12px_28px_rgba(37,84,212,0.16)] dark:border-blue-400/50 dark:from-blue-950/75 dark:via-slate-900/60 dark:to-blue-950/75 ${
         onDismiss ? 'cursor-pointer' : 'pointer-events-none'
       } ${className}`}
     >

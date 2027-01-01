@@ -74,7 +74,7 @@ const COLOR_STYLE: Record<
   cobalt: {
     label: 'BLUE',
     bg: 'bg-strand-systems',
-    border: 'border-sky-300',
+    border: 'border-blue-300',
     text: 'text-white',
   },
   emerald: {
@@ -669,7 +669,7 @@ export function PixelForgeRacerGame({
               onClick={() => handleTileTap(x, y)}
               className={`relative flex flex-col items-center justify-center rounded-xl border transition-all ${
                 isRover
-                  ? 'border-sky-300 bg-sky-900/80 shadow-[0_0_16px_rgba(56,189,248,0.65)]'
+                  ? 'border-blue-300 bg-blue-900/80 shadow-[0_0_16px_rgba(56,189,248,0.65)]'
                   : drone
                     ? 'border-rose-400 bg-rose-950/90'
                     : token
@@ -761,7 +761,7 @@ export function PixelForgeRacerGame({
               label: 'Total',
               value: mainTotalScore,
               tone: 'blue',
-              icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
+              icon: <Star className="h-3.5 w-3.5 text-blue-300 fill-blue-300" />,
               hideBelowSm: true,
             },
           ]}
@@ -771,7 +771,7 @@ export function PixelForgeRacerGame({
           <button
             type="button"
             onClick={() => setCameraMode((m) => (m === 'chase' ? 'tactical' : 'chase'))}
-            className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-sky-400/35 bg-sky-500/15 px-2.5 text-xs font-extrabold text-sky-200 hover:bg-sky-500/25"
+            className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-blue-400/35 bg-blue-500/15 px-2.5 text-xs font-extrabold text-blue-200 hover:bg-blue-500/25"
             title="Switch between 3D Studio Chase camera and 3D Overhead Tactical view"
           >
             <Camera className="h-3.5 w-3.5" />
@@ -813,7 +813,7 @@ export function PixelForgeRacerGame({
           </span>
           <span className="text-xs font-bold text-amber-200">— {activeRule.plainHint}</span>
         </div>
-        <div className="flex items-center gap-3 text-xs font-mono text-sky-200 shrink-0">
+        <div className="flex items-center gap-3 text-xs font-mono text-blue-200 shrink-0">
           <span>
             Rover: ({rover.x}, {rover.y})
           </span>
@@ -848,7 +848,7 @@ export function PixelForgeRacerGame({
             type="button"
             onClick={() => moveRover(0, -1)}
             aria-label="Drive Up"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/25 text-white hover:bg-sky-500/40 active:scale-95"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-blue-400/50 bg-blue-500/25 text-white hover:bg-blue-500/40 active:scale-95"
           >
             <ArrowUp className="h-4 w-4" />
           </button>
@@ -857,7 +857,7 @@ export function PixelForgeRacerGame({
               type="button"
               onClick={() => moveRover(-1, 0)}
               aria-label="Drive Left"
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/25 text-white hover:bg-sky-500/40 active:scale-95"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-blue-400/50 bg-blue-500/25 text-white hover:bg-blue-500/40 active:scale-95"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
@@ -865,7 +865,7 @@ export function PixelForgeRacerGame({
               type="button"
               onClick={() => moveRover(0, 1)}
               aria-label="Drive Down"
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/25 text-white hover:bg-sky-500/40 active:scale-95"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-blue-400/50 bg-blue-500/25 text-white hover:bg-blue-500/40 active:scale-95"
             >
               <ArrowDown className="h-4 w-4" />
             </button>
@@ -873,7 +873,7 @@ export function PixelForgeRacerGame({
               type="button"
               onClick={() => moveRover(1, 0)}
               aria-label="Drive Right"
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/25 text-white hover:bg-sky-500/40 active:scale-95"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-blue-400/50 bg-blue-500/25 text-white hover:bg-blue-500/40 active:scale-95"
             >
               <ArrowRight className="h-4 w-4" />
             </button>
@@ -921,7 +921,7 @@ export function PixelForgeRacerGame({
             accent={gameOver ? (hearts > 0 ? 'emerald' : 'rose') : paused ? 'amber' : 'emerald'}
             icon={
               showHowToPlay ? (
-                <HelpCircle className="h-7 w-7 text-sky-300" />
+                <HelpCircle className="h-7 w-7 text-blue-300" />
               ) : (
                 <Sparkles className="h-7 w-7 text-emerald-300" />
               )

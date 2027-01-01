@@ -186,11 +186,11 @@ function ScratchBlocksPreview({
   > = {
     event: 'bg-amber-400 text-slate-950 border-amber-500 rounded-t-2xl',
     motion: 'bg-blue-600 text-white border-blue-700',
-    looks: 'bg-violet-600 text-white border-violet-700',
-    sound: 'bg-fuchsia-600 text-white border-fuchsia-700',
+    looks: 'bg-amber-600 text-white border-amber-700',
+    sound: 'bg-rose-600 text-white border-rose-700',
     control: 'bg-orange-500 text-white border-orange-600',
     variable: 'bg-orange-600 text-white border-orange-700',
-    sensing: 'bg-sky-500 text-white border-sky-600',
+    sensing: 'bg-blue-500 text-white border-blue-600',
   };
 
   return (
@@ -328,7 +328,7 @@ function HtmlSplitPreview({
 }) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <pre className="rounded-xl bg-slate-900 p-3.5 font-mono text-xs text-sky-300 overflow-x-auto leading-relaxed">
+      <pre className="rounded-xl bg-slate-900 p-3.5 font-mono text-xs text-blue-300 overflow-x-auto leading-relaxed">
         {preview.codeLines.join('\n')}
       </pre>
       <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
@@ -447,11 +447,11 @@ function MediaStudioPreview({
   preview: Extract<VisualPreview, { kind: 'media' }>;
 }) {
   const modeAccent: Record<Extract<VisualPreview, { kind: 'media' }>['mode'], string> = {
-    storyboard: 'border-indigo-200 dark:border-indigo-700 bg-indigo-50/60 dark:bg-indigo-950/55 text-indigo-950 dark:text-indigo-100',
+    storyboard: 'border-blue-200 dark:border-blue-700 bg-blue-50/60 dark:bg-blue-950/55 text-blue-950 dark:text-blue-100',
     waveform: 'border-emerald-200 dark:border-emerald-700 bg-emerald-50/60 dark:bg-emerald-950/55 text-emerald-950 dark:text-emerald-100',
     vector: 'border-blue-200 dark:border-blue-700 bg-blue-50/60 dark:bg-blue-950/55 text-blue-950 dark:text-blue-100',
     cad3d: 'border-amber-200 dark:border-amber-700 bg-amber-50/60 dark:bg-amber-950/55 text-amber-950 dark:text-amber-100',
-    layout: 'border-violet-200 dark:border-violet-700 bg-violet-50/60 dark:bg-violet-950/55 text-violet-950 dark:text-violet-100',
+    layout: 'border-amber-200 dark:border-amber-700 bg-amber-50/60 dark:bg-amber-950/55 text-amber-950 dark:text-amber-100',
   };
 
   return (

@@ -1086,7 +1086,7 @@ export interface HomeModeSettings {
 }
 
 export interface PushedFocusSignal {
-  mode: 'eyes-front' | 'quiet-coding' | 'save-logoff' | 'wrap-up';
+  mode: 'eyes-front' | 'quiet-coding' | 'save-logoff' | 'wrap-up' | 'stretch-break';
   className?: string; // undefined = all active classes
   pushedAt: string;
   /** Auto-clear ISO timestamp synced to the active period end so signals never linger at home */

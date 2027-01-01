@@ -481,7 +481,7 @@ export function MasterBreakDutyRotaPanel({
                       className={
                         ramadanActive
                           ? 'text-slate-500 dark:text-slate-400 font-bold tabular-nums'
-                          : 'text-purple-700 dark:text-purple-300 font-bold tabular-nums'
+                          : 'text-amber-700 dark:text-amber-300 font-bold tabular-nums'
                       }
                     >
                       {ramadanActive ? 'Clubs: Paused (Ramadan)' : `Clubs: ${c.clubs.length}`}
@@ -538,21 +538,21 @@ export function MasterBreakDutyRotaPanel({
                     className={`rounded-lg border p-2.5 space-y-2 ${
                       ramadanActive
                         ? 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60'
-                        : 'border-purple-200 dark:border-purple-800 bg-purple-50/60 dark:bg-purple-950/30'
+                        : 'border-amber-200 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/30'
                     }`}
                   >
                     <label
                       className={`flex items-center gap-1.5 text-xs font-extrabold cursor-pointer ${
                         ramadanActive
                           ? 'text-slate-700 dark:text-slate-300'
-                          : 'text-purple-900 dark:text-purple-200'
+                          : 'text-amber-900 dark:text-amber-200'
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={Boolean(club?.enabled)}
                         onChange={(e) => updateClub(staff.id, { enabled: e.target.checked })}
-                        className="rounded border-purple-400"
+                        className="rounded border-amber-400"
                       />
                       <Sparkles className="h-3.5 w-3.5" />
                       {ramadanActive
@@ -646,21 +646,21 @@ export function MasterBreakDutyRotaPanel({
                         className={`rounded-lg border p-2 space-y-1.5 ${
                           ramadanActive
                             ? 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60'
-                            : 'border-purple-200 dark:border-purple-800 bg-purple-50/60 dark:bg-purple-950/30'
+                            : 'border-amber-200 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/30'
                         }`}
                       >
                         <label
                           className={`flex items-center gap-1.5 text-xs font-extrabold cursor-pointer ${
                             ramadanActive
                               ? 'text-slate-700 dark:text-slate-300'
-                              : 'text-purple-900 dark:text-purple-200'
+                              : 'text-amber-900 dark:text-amber-200'
                           }`}
                         >
                           <input
                             type="checkbox"
                             checked={Boolean(club?.enabled)}
                             onChange={(e) => updateClub(staff.id, { enabled: e.target.checked })}
-                            className="rounded border-purple-400"
+                            className="rounded border-amber-400"
                           />
                           <Sparkles className="h-3 w-3" />
                           {ramadanActive

@@ -508,7 +508,7 @@ export function AlgorithmMazeRunnerGame({
                 label: 'Total',
                 value: mainTotalScore,
                 tone: 'blue',
-                icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
+                icon: <Star className="h-3.5 w-3.5 text-blue-300 fill-blue-300" />,
                 hideBelowSm: true,
               },
             ]}
@@ -630,7 +630,7 @@ export function AlgorithmMazeRunnerGame({
             accent="emerald"
             icon={
               showHowToPlay ? (
-                <HelpCircle className="h-7 w-7 text-sky-300" />
+                <HelpCircle className="h-7 w-7 text-blue-300" />
               ) : (
                 <Compass className="h-7 w-7 text-emerald-300" />
               )
@@ -1234,7 +1234,7 @@ export function PhishOrSafeGame({
               label: 'Total',
               value: mainTotalScore,
               tone: 'blue',
-              icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
+              icon: <Star className="h-3.5 w-3.5 text-blue-300 fill-blue-300" />,
               hideBelowSm: true,
             },
           ]}
@@ -1297,7 +1297,7 @@ export function PhishOrSafeGame({
             accent="rose"
             icon={
               showHowToPlay ? (
-                <HelpCircle className="h-7 w-7 text-sky-300" />
+                <HelpCircle className="h-7 w-7 text-blue-300" />
               ) : (
                 <ShieldCheck className="h-7 w-7 text-rose-300" />
               )
@@ -1450,7 +1450,7 @@ export function PhishOrSafeGame({
                       </p>
                     </div>
                   </div>
-                  <div className="w-full sm:w-auto sm:max-w-[48%] rounded-xl border border-sky-400/35 bg-sky-500/15 px-3 py-2 font-mono text-xs font-bold text-sky-200 leading-snug break-all">
+                  <div className="w-full sm:w-auto sm:max-w-[48%] rounded-xl border border-blue-400/35 bg-blue-500/15 px-3 py-2 font-mono text-xs font-bold text-blue-200 leading-snug break-all">
                     {card.urlOrTag}
                   </div>
                 </div>
@@ -1712,13 +1712,13 @@ export function BinaryBlitzGame({
               label: 'Solved',
               value: solved,
               tone: 'blue',
-              icon: <Zap className="h-3.5 w-3.5 text-sky-300" />,
+              icon: <Zap className="h-3.5 w-3.5 text-blue-300" />,
             },
             {
               label: 'Total',
               value: mainTotalScore,
               tone: 'blue',
-              icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
+              icon: <Star className="h-3.5 w-3.5 text-blue-300 fill-blue-300" />,
               hideBelowSm: true,
             },
           ]}
@@ -1781,7 +1781,7 @@ export function BinaryBlitzGame({
             accent="amber"
             icon={
               showHowToPlay ? (
-                <HelpCircle className="h-7 w-7 text-sky-300" />
+                <HelpCircle className="h-7 w-7 text-blue-300" />
               ) : (
                 <Binary className="h-7 w-7 text-amber-300" />
               )
@@ -1881,7 +1881,7 @@ export function BinaryBlitzGame({
               {/* Central Holographic Quantum Core Gauge + Target & Charge Readouts */}
               <div className="grid grid-cols-3 items-center gap-4 sm:gap-6 rounded-2xl border border-emerald-400/35 bg-slate-950/85 p-5 sm:p-6">
                 <div className="space-y-1">
-                  <p className="font-mono text-xs font-bold text-sky-300">TARGET DECIMAL</p>
+                  <p className="font-mono text-xs font-bold text-blue-300">TARGET DECIMAL</p>
                   <p className="font-display text-4xl sm:text-6xl font-black text-white tabular-nums drop-shadow">
                     {target}
                   </p>
@@ -1963,7 +1963,7 @@ export function BinaryBlitzGame({
                         className={`tap-bouncy relative w-20 sm:w-24 rounded-2xl border-2 py-4 px-2 transition-all duration-200 ${
                           isOn
                             ? 'border-amber-300 bg-gradient-to-b from-emerald-500 via-emerald-600 to-emerald-800 text-white shadow-[0_0_24px_rgba(52,211,153,0.7)] -translate-y-1'
-                            : 'border-slate-600 bg-gradient-to-b from-slate-800 to-slate-900 text-slate-300 hover:border-sky-400 hover:text-white'
+                            : 'border-slate-600 bg-gradient-to-b from-slate-800 to-slate-900 text-slate-300 hover:border-blue-400 hover:text-white'
                         }`}
                       >
                         <span

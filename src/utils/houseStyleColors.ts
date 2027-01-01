@@ -1,15 +1,17 @@
+import { HOUSE_STRANDS } from '../config/houseStyleTheme';
 import { HOUSE_STYLE_TOKENS } from '../data/brandStudioLinks';
 
 /**
  * MyComputing — Single Source of Truth for Semantic House-Style Colours
  * Newton International School West Bay · Think · Code · Create
  *
- * Every colour across the platform is bound to both a KS2 Computing strand
- * and a clear functional meaning so pupils and teachers can read the UI at a glance:
- * - Cobalt Signal   (#2554D4): Computing Systems & Networks · Navigation, Primary Actions, Core Learning & Tools
+ * Every colour across the platform is anchored to Royal Blue (#1E3A8A),
+ * Deep Navy (#0F172A), and Warm Gold (#F59E0B), bound to both a KS2 Computing
+ * strand and a clear functional meaning so pupils and teachers can read the UI at a glance:
+ * - Cobalt Signal   (#2554D4 / #1E3A8A): Computing Systems & Networks · Navigation, Primary Actions, Core Learning & Tools
  * - Vermilion Spark (#E04E32): Creating Media · Creative Studio, Urgent Alerts, Red RAG ("I Need Help"), Destructive Actions
  * - Emerald Logic   (#0F8B6D): Programming · Coding, Mastery, Green RAG ("I've Got It!"), Live Active Sessions & Safe Messaging
- * - Marigold Data   (#D98A16): Data & Information · Analytics, Amber RAG ("Getting There"), Awards, Certificates & Caution Notices
+ * - Gold Data       (#F59E0B / #92400E): Data & Information · Analytics, Amber RAG ("Getting There"), Awards, Certificates & Caution Notices
  */
 export type HouseColorKey = 'cobalt' | 'vermilion' | 'emerald' | 'marigold';
 
@@ -36,28 +38,28 @@ export const HOUSE_COLORS: Record<HouseColorKey, HouseColorSpec> = {
     key: 'cobalt',
     signalName: HOUSE_STYLE_TOKENS.strands.networks.signalName,
     strandLabel: HOUSE_STYLE_TOKENS.strands.networks.label,
-    shortStrand: 'Systems & Networks',
+    shortStrand: HOUSE_STRANDS.systems.shortLabel,
     functionalMeaning: 'Navigation, core lessons, primary actions & tools',
-    hex: HOUSE_STYLE_TOKENS.strands.networks.hex, // #2554D4
-    deepHex: '#1A3DA0',
-    tintHex: '#EEF3FF',
+    hex: HOUSE_STRANDS.systems.hex, // #2554D4
+    deepHex: HOUSE_STRANDS.systems.deepHex, // #1E3A8A
+    tintHex: HOUSE_STRANDS.systems.tintHex, // #EEF3FF
     houseCardClass: 'house-card-cobalt',
     lessonFrameClass: 'lesson-frame-cobalt',
     solidBgClass: 'bg-[#2554D4] text-white',
     softBgClass: 'bg-[#EEF3FF]',
     borderClass: 'border-[#2554D4]',
     textClass: 'text-[#2554D4]',
-    deepTextClass: 'text-[#1A3DA0]',
+    deepTextClass: 'text-[#1E3A8A]',
   },
   vermilion: {
     key: 'vermilion',
     signalName: HOUSE_STYLE_TOKENS.strands.media.signalName,
     strandLabel: HOUSE_STYLE_TOKENS.strands.media.label,
-    shortStrand: 'Creating Media',
+    shortStrand: HOUSE_STRANDS.media.shortLabel,
     functionalMeaning: 'Creative work, urgent alerts & Red RAG (need help)',
-    hex: HOUSE_STYLE_TOKENS.strands.media.hex, // #E04E32
-    deepHex: '#B2361F',
-    tintHex: '#FFF1EE',
+    hex: HOUSE_STRANDS.media.hex, // #E04E32
+    deepHex: HOUSE_STRANDS.media.deepHex, // #B2361F
+    tintHex: HOUSE_STRANDS.media.tintHex, // #FFF1EE
     houseCardClass: 'house-card-vermilion',
     lessonFrameClass: 'lesson-frame-vermilion',
     solidBgClass: 'bg-[#E04E32] text-white',
@@ -70,11 +72,11 @@ export const HOUSE_COLORS: Record<HouseColorKey, HouseColorSpec> = {
     key: 'emerald',
     signalName: HOUSE_STYLE_TOKENS.strands.programming.signalName,
     strandLabel: HOUSE_STYLE_TOKENS.strands.programming.label,
-    shortStrand: 'Programming',
+    shortStrand: HOUSE_STRANDS.programming.shortLabel,
     functionalMeaning: 'Coding, mastery, Green RAG (got it!) & live safe spaces',
-    hex: HOUSE_STYLE_TOKENS.strands.programming.hex, // #0F8B6D
-    deepHex: '#0B6650',
-    tintHex: '#ECFBF6',
+    hex: HOUSE_STRANDS.programming.hex, // #0F8B6D
+    deepHex: HOUSE_STRANDS.programming.deepHex, // #0B6650
+    tintHex: HOUSE_STRANDS.programming.tintHex, // #ECFBF6
     houseCardClass: 'house-card-emerald',
     lessonFrameClass: 'lesson-frame-emerald',
     solidBgClass: 'bg-[#0F8B6D] text-white',
@@ -87,18 +89,18 @@ export const HOUSE_COLORS: Record<HouseColorKey, HouseColorSpec> = {
     key: 'marigold',
     signalName: HOUSE_STYLE_TOKENS.strands.data.signalName,
     strandLabel: HOUSE_STYLE_TOKENS.strands.data.label,
-    shortStrand: 'Data & Information',
+    shortStrand: HOUSE_STRANDS.data.shortLabel,
     functionalMeaning: 'Data, Amber RAG (getting there), rewards & caution notices',
-    hex: HOUSE_STYLE_TOKENS.strands.data.hex, // #D98A16
-    deepHex: '#9A5D0A',
-    tintHex: '#FFF8EB',
+    hex: HOUSE_STRANDS.data.hex, // #F59E0B
+    deepHex: HOUSE_STRANDS.data.deepHex, // #92400E
+    tintHex: HOUSE_STRANDS.data.tintHex, // #FFFBEB
     houseCardClass: 'house-card-marigold',
     lessonFrameClass: 'lesson-frame-marigold',
-    solidBgClass: 'bg-[#D98A16] text-white',
-    softBgClass: 'bg-[#FFF8EB]',
-    borderClass: 'border-[#D98A16]',
-    textClass: 'text-[#D98A16]',
-    deepTextClass: 'text-[#9A5D0A]',
+    solidBgClass: 'bg-[#F59E0B] text-[#0F172A]',
+    softBgClass: 'bg-[#FFFBEB]',
+    borderClass: 'border-[#F59E0B]',
+    textClass: 'text-[#92400E]',
+    deepTextClass: 'text-[#92400E]',
   },
 } as const;
 

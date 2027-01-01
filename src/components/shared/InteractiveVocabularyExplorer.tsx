@@ -529,25 +529,25 @@ export function InteractiveVocabularyExplorer({
                 onClick={() =>
                   handleSelectIdx((selectedIdx - 1 + words.length) % words.length)
                 }
-                className="studio-btn-secondary col-span-2 sm:col-span-1 h-9 w-full text-xs px-2 whitespace-nowrap overflow-hidden"
+                className="studio-btn-secondary col-span-2 sm:col-span-1 min-h-[44px] w-full text-xs sm:text-sm px-2.5 whitespace-nowrap overflow-hidden"
               >
-                <ChevronLeft className="h-3.5 w-3.5 shrink-0" />
+                <ChevronLeft className="h-4 w-4 shrink-0" />
                 <span className="truncate">Prev</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleSelectIdx((selectedIdx + 1) % words.length)}
-                className="studio-btn-secondary col-span-2 sm:col-span-1 h-9 w-full text-xs px-2 whitespace-nowrap overflow-hidden"
+                className="studio-btn-secondary col-span-2 sm:col-span-1 min-h-[44px] w-full text-xs sm:text-sm px-2.5 whitespace-nowrap overflow-hidden"
               >
                 <span className="truncate">Next</span>
-                <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                <ChevronRight className="h-4 w-4 shrink-0" />
               </button>
               <button
                 type="button"
                 onClick={handleShuffle}
-                className="studio-btn-secondary col-span-2 sm:col-span-1 h-9 w-full text-xs px-2 whitespace-nowrap overflow-hidden"
+                className="studio-btn-secondary col-span-2 sm:col-span-1 min-h-[44px] w-full text-xs sm:text-sm px-2.5 whitespace-nowrap overflow-hidden"
               >
-                <Shuffle className="h-3.5 w-3.5 shrink-0" />
+                <Shuffle className="h-4 w-4 shrink-0" />
                 <span className="truncate">Shuffle</span>
               </button>
               <button
@@ -556,29 +556,29 @@ export function InteractiveVocabularyExplorer({
                   magicSoundFx.playTap();
                   setFlipped((f) => !f);
                 }}
-                className="studio-btn-accent col-span-3 sm:col-span-1 h-9 w-full text-xs px-2 whitespace-nowrap overflow-hidden"
+                className="col-span-3 sm:col-span-1 min-h-[48px] w-full inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 border-strand-systems-deep bg-strand-systems px-3 text-xs sm:text-sm font-extrabold text-white shadow-xs transition-all duration-150 hover:bg-strand-systems-deep active:border-b-0 active:translate-y-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:border-blue-400 dark:bg-strand-systems dark:text-white whitespace-nowrap overflow-hidden"
               >
-                <RotateCw className="h-3.5 w-3.5 shrink-0" />
+                <RotateCw className="h-4 w-4 shrink-0" />
                 <span className="truncate">{flipped ? 'Show Term' : 'Flip Card'}</span>
               </button>
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.96 }}
                 onClick={() => toggleTermMastered(activeWord.term)}
-                className={`col-span-3 sm:col-span-1 h-9 w-full inline-flex items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-bold transition-all whitespace-nowrap overflow-hidden ${
+                className={`col-span-3 sm:col-span-1 min-h-[48px] w-full inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 px-3 text-xs sm:text-sm font-extrabold shadow-xs transition-all duration-150 active:border-b-0 active:translate-y-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 whitespace-nowrap overflow-hidden ${
                   isCurrentMastered
-                    ? 'border-strand-programming-deep bg-strand-programming text-white shadow-xs'
-                    : 'border-strand-data bg-strand-data/12 text-ink-primary hover:bg-strand-data/20'
+                    ? 'border-strand-programming-deep bg-strand-programming text-white hover:bg-strand-programming-deep dark:border-emerald-400 dark:bg-strand-programming dark:text-white'
+                    : 'border-strand-data-deep bg-strand-data text-slate-950 hover:bg-amber-400 dark:border-amber-300 dark:bg-amber-400 dark:text-slate-950'
                 }`}
               >
                 {isCurrentMastered ? (
                   <>
-                    <Check className="h-3.5 w-3.5 shrink-0" />
+                    <Check className="h-4 w-4 shrink-0" />
                     <span className="truncate">Mastered!</span>
                   </>
                 ) : (
                   <>
-                    <Star className="h-3.5 w-3.5 shrink-0 text-strand-data-deep" />
+                    <Star className="h-4 w-4 shrink-0 text-slate-950" />
                     <span className="truncate">I Know This!</span>
                   </>
                 )}

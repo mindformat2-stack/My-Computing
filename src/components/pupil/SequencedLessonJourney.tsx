@@ -29,6 +29,7 @@ import type { Lesson, Student, Unit } from '../../types/afl';
 import { getPupilFirstName } from '../../utils/aflHelpers';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import { buildUnitPreBaselineQuestions } from '../../utils/pedagogyUpgradesEngine';
+import { getSafetyTipForMascot, toRigCharacterId } from '../../utils/physicalSafety';
 import {
   buildLessonCompletionEncouragement,
   evaluateQuizMasteryGate,
@@ -118,6 +119,7 @@ interface SequencedLessonJourneyProps {
   lessonAudioRate: number;
   onToggleAudio: () => void;
   onToggleAudioRate: () => void;
+  onStartWellnessBreak?: (tipId?: string) => void;
   onOpenWeekSwitcher?: () => void;
   onOpenGames?: () => void;
   onOpenWords?: () => void;
@@ -158,6 +160,7 @@ export function SequencedLessonJourney({
   lessonAudioRate,
   onToggleAudio,
   onToggleAudioRate,
+  onStartWellnessBreak,
   onOpenWeekSwitcher,
   onOpenGames,
   onOpenWords,
@@ -245,6 +248,7 @@ export function SequencedLessonJourney({
   const [baselineAnswers, setBaselineAnswers] = useState<Record<string, number>>({});
   const [baselineOpen, setBaselineOpen] = useState(false);
   const [mascotCheerIdx, setMascotCheerIdx] = useState(0);
+  const [buildTipDismissed, setBuildTipDismissed] = useState(false);
 
   const handleSubmitBaseline = () => {
     if (baselineQuestions.length === 0) return;
@@ -1135,18 +1139,31 @@ export function SequencedLessonJourney({
                       />
                     </button>
                     <div className="mascot-speech-bubble rounded-2xl border border-white/25 bg-slate-900/55 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-white">
-                      <p className="leading-snug">
-                        {mascotCheerIdx === 0 ? (
+                      {(() => {
+                        const stage1SafetyTip = getSafetyTipForMascot(unitMascotId, Math.max(0, mascotCheerIdx - 1));
+                        const showingSafetyTip = mascotCheerIdx > 0 && mascotCheerIdx % 2 === 1;
+                        return (
                           <>
-                            Hi <span className="text-amber-300 font-extrabold">{firstName}</span>! Ready for Lesson {lesson.lessonNumber}?
+                            <p className="leading-snug">
+                              {mascotCheerIdx === 0 ? (
+                                <>
+                                  Hi <span className="text-amber-300 font-extrabold">{firstName}</span>! Ready for Lesson {lesson.lessonNumber}?
+                                </>
+                              ) : showingSafetyTip ? (
+                                <>
+                                  <span className="text-amber-300 font-extrabold">{stage1SafetyTip.categoryLabel}:</span>{' '}
+                                  {stage1SafetyTip.tipText}
+                                </>
+                              ) : (
+                                MASCOT_CHEER_LINES[mascotCheerIdx % MASCOT_CHEER_LINES.length]
+                              )}
+                            </p>
+                            <p className="mt-1 font-mono text-xs font-bold text-blue-100/90">
+                              Coach: {unitMascotName} · Tap for tip
+                            </p>
                           </>
-                        ) : (
-                          MASCOT_CHEER_LINES[mascotCheerIdx]
-                        )}
-                      </p>
-                      <p className="mt-1 font-mono text-xs font-bold text-blue-100/90">
-                        Coach: {unitMascotName}
-                      </p>
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>
@@ -1492,109 +1509,248 @@ export function SequencedLessonJourney({
             )}
 
             {/* Audio-First Interactive 3D Flip Key Word Flashcards (Step 2 Explore) */}
-            {bilingualMicroCards.length > 0 && (
-              <section
-                aria-label="Audio-First Key Word Flashcards"
-                className="no-print surface-elevated rounded-2xl p-4 sm:p-5 space-y-3.5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-strand-programming-tint dark:bg-emerald-950/60 text-strand-programming-deep dark:text-emerald-300 border border-strand-programming/25">
-                      <BookOpen className="h-4 w-4" />
-                    </span>
-                    <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep dark:text-emerald-300">
-                      {showArabicGlossary ? 'Audio-First Key Words · كلمات الدرس الأساسية' : 'Audio-First Key Words'}
-                    </p>
-                  </div>
-                  <span className="text-xs font-semibold text-ink-secondary">
-                    Tap any card to flip in 3D, or tap Read to Me
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {bilingualMicroCards.map((card, cardIdx) => {
-                    const isFlipped = Boolean(flippedVocabTerms[card.term]);
-                    return (
-                      <div key={card.term} className="vocab-flip-scene relative">
-                        <div className="absolute top-3 right-3 z-20">
-                          <SpeechButton
-                            text={`${card.term}. ${card.definition}`}
-                            label="Read to Me"
-                            size="sm"
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          data-custom-sfx="true"
-                          aria-pressed={isFlipped}
-                          aria-label={`${card.term} vocabulary card — ${isFlipped ? 'showing meaning, tap to flip back' : 'tap to flip and reveal meaning'}`}
-                          onClick={() => {
-                            magicSoundFx.playFlip();
-                            setFlippedVocabTerms((prev) => ({
-                              ...prev,
-                              [card.term]: !prev[card.term],
-                            }));
-                          }}
-                          className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems rounded-2xl"
-                        >
-                          <div className={`vocab-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
-                            {/* Front Face */}
-                            <div className="vocab-flip-face vocab-flip-front rounded-2xl border-2 border-b-4 border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-950 bg-white dark:bg-slate-900 p-4 pr-14 shadow-xs hover:border-strand-systems/60">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-strand-systems-tint dark:bg-blue-950/70 font-mono text-xs font-extrabold text-strand-systems-deep dark:text-blue-200 border border-strand-systems/25">
-                                  {cardIdx + 1}
-                                </span>
-                                <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-ink-secondary">
-                                  Key Term
-                                </span>
-                                {showArabicGlossary && card.arabic && (
-                                  <span
-                                    dir="rtl"
-                                    lang="ar"
-                                    className="font-arabic rounded-md bg-strand-programming-tint dark:bg-emerald-950/70 px-2 py-0.5 text-xs font-bold text-strand-programming-deep dark:text-emerald-200"
-                                  >
-                                    {card.arabic}
-                                  </span>
-                                )}
-                              </div>
-                              <p className="mt-2 font-display text-lg sm:text-xl font-extrabold tracking-tight text-ink-primary">
-                                {card.term}
-                              </p>
-                              <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-dashed border-strand-systems/30 bg-strand-systems-tint/45 dark:bg-slate-800/80 px-3 py-1.5">
-                                <span className="text-xs font-semibold text-ink-secondary truncate">
-                                  Tap card to reveal definition
-                                </span>
-                                <span className="shrink-0 font-mono text-xs font-extrabold text-strand-systems-deep dark:text-blue-300">
-                                  Flip ↻
-                                </span>
-                              </div>
-                            </div>
+            {bilingualMicroCards.length > 0 && (() => {
+              const unitCue = `${unit.strand ?? ''} ${unit.title ?? ''} ${lesson.title ?? ''}`.toLowerCase();
+              const isMedia = /audio|podcast|sound|voice|media|video|film|photo|animat|music|publish|3d|vector/.test(unitCue);
+              const isCoding = /program|cod|scratch|algorithm|loop|repeat|select|variab|logo|micro:bit|crumble|debug/.test(unitCue);
+              const isData = /data|database|sheet|branch|logger|graph|chart|sensor|table/.test(unitCue);
+              const isSafety = /safety|online|cyber|privacy|password|report/.test(unitCue);
 
-                            {/* Back Face */}
-                            <div className="vocab-flip-face vocab-flip-back rounded-2xl border-2 border-b-4 border-strand-programming border-b-emerald-800 bg-strand-programming-tint/90 dark:bg-emerald-950/85 p-4 pr-14 shadow-sm">
-                              <div className="flex items-center gap-2">
-                                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-strand-programming text-white font-mono text-xs font-extrabold">
-                                  ✓
-                                </span>
-                                <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep dark:text-emerald-200">
-                                  {card.term} · Meaning
-                                </span>
+              const themeStyle = isMedia
+                ? {
+                    band: 'from-rose-600 via-red-500 to-amber-500',
+                    softBg: 'from-rose-50 via-white to-amber-50/70 dark:from-rose-950/60 dark:via-slate-900 dark:to-amber-950/40',
+                    border: 'border-rose-300 border-b-rose-400 dark:border-rose-700 dark:border-b-rose-950',
+                    badge: 'bg-rose-600 text-white',
+                    accentText: 'text-rose-800 dark:text-rose-200',
+                    hintBox: 'border-rose-300/70 bg-rose-100/70 dark:bg-rose-950/70',
+                    stroke: '#e11d48',
+                    backBorder: 'border-rose-600 border-b-rose-900',
+                    backBg: 'from-rose-100 to-amber-50 dark:from-rose-950 dark:to-slate-900',
+                    kind: 'media' as const,
+                  }
+                : isCoding
+                  ? {
+                      band: 'from-emerald-600 via-teal-600 to-cyan-600',
+                      softBg: 'from-emerald-50 via-white to-cyan-50/70 dark:from-emerald-950/60 dark:via-slate-900 dark:to-cyan-950/40',
+                      border: 'border-emerald-300 border-b-emerald-500 dark:border-emerald-700 dark:border-b-emerald-950',
+                      badge: 'bg-emerald-600 text-white',
+                      accentText: 'text-emerald-900 dark:text-emerald-200',
+                      hintBox: 'border-emerald-300/70 bg-emerald-100/70 dark:bg-emerald-950/70',
+                      stroke: '#059669',
+                      backBorder: 'border-emerald-600 border-b-emerald-900',
+                      backBg: 'from-emerald-100 to-teal-50 dark:from-emerald-950 dark:to-slate-900',
+                      kind: 'coding' as const,
+                    }
+                  : isData
+                    ? {
+                        band: 'from-amber-500 via-orange-500 to-yellow-500',
+                        softBg: 'from-amber-50 via-white to-yellow-50/70 dark:from-amber-950/60 dark:via-slate-900 dark:to-orange-950/40',
+                        border: 'border-amber-300 border-b-amber-500 dark:border-amber-700 dark:border-b-amber-950',
+                        badge: 'bg-amber-500 text-slate-950',
+                        accentText: 'text-amber-900 dark:text-amber-200',
+                        hintBox: 'border-amber-400/70 bg-amber-100/70 dark:bg-amber-950/70',
+                        stroke: '#d97706',
+                        backBorder: 'border-amber-600 border-b-amber-900',
+                        backBg: 'from-amber-100 to-yellow-50 dark:from-amber-950 dark:to-slate-900',
+                        kind: 'data' as const,
+                      }
+                    : isSafety
+                      ? {
+                          band: 'from-blue-600 via-blue-600 to-blue-500',
+                          softBg: 'from-blue-50 via-white to-blue-50/70 dark:from-blue-950/60 dark:via-slate-900 dark:to-blue-950/40',
+                          border: 'border-blue-300 border-b-indigo-500 dark:border-blue-700 dark:border-b-indigo-950',
+                          badge: 'bg-blue-600 text-white',
+                          accentText: 'text-blue-900 dark:text-blue-200',
+                          hintBox: 'border-blue-300/70 bg-blue-100/70 dark:bg-blue-950/70',
+                          stroke: '#4f46e5',
+                          backBorder: 'border-blue-600 border-b-indigo-900',
+                          backBg: 'from-blue-100 to-blue-50 dark:from-blue-950 dark:to-slate-900',
+                          kind: 'safety' as const,
+                        }
+                      : {
+                          band: 'from-blue-600 via-blue-600 to-blue-600',
+                          softBg: 'from-blue-50 via-white to-blue-50/70 dark:from-blue-950/60 dark:via-slate-900 dark:to-blue-950/40',
+                          border: 'border-blue-300 border-b-blue-500 dark:border-blue-700 dark:border-b-blue-950',
+                          badge: 'bg-blue-600 text-white',
+                          accentText: 'text-blue-900 dark:text-blue-200',
+                          hintBox: 'border-blue-300/70 bg-blue-100/70 dark:bg-blue-950/70',
+                          stroke: '#2563eb',
+                          backBorder: 'border-blue-600 border-b-blue-900',
+                          backBg: 'from-blue-100 to-blue-50 dark:from-blue-950 dark:to-slate-900',
+                          kind: 'systems' as const,
+                        };
+
+              const renderTermMotif = (termText: string, kind: 'media' | 'coding' | 'data' | 'safety' | 'systems', stroke: string) => {
+                const t = termText.toLowerCase();
+                if (t.includes('wave') || t.includes('audio') || t.includes('sound') || t.includes('podcast') || t.includes('mic') || kind === 'media') {
+                  return (
+                    <svg viewBox="0 0 110 54" className="h-14 w-28 opacity-30 dark:opacity-40" aria-hidden="true">
+                      {[10, 22, 34, 46, 58, 70, 82, 94].map((x, i) => {
+                        const h = [12, 26, 40, 20, 44, 30, 18, 12][i];
+                        return <rect key={x} x={x} y={27 - h / 2} width="6" height={h} rx="3" fill={stroke} />;
+                      })}
+                    </svg>
+                  );
+                }
+                if (kind === 'coding' || t.includes('loop') || t.includes('code') || t.includes('algorithm')) {
+                  return (
+                    <svg viewBox="0 0 110 54" className="h-14 w-28 opacity-25 dark:opacity-35" aria-hidden="true" fill="none" stroke={stroke} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="34,12 16,27 34,42" />
+                      <polyline points="76,12 94,27 76,42" />
+                      <line x1="60" y1="10" x2="50" y2="44" />
+                    </svg>
+                  );
+                }
+                if (kind === 'data' || t.includes('chart') || t.includes('graph') || t.includes('data')) {
+                  return (
+                    <svg viewBox="0 0 110 54" className="h-14 w-28 opacity-25 dark:opacity-35" aria-hidden="true">
+                      <rect x="14" y="28" width="14" height="20" rx="3" fill={stroke} />
+                      <rect x="36" y="16" width="14" height="32" rx="3" fill={stroke} />
+                      <rect x="58" y="8" width="14" height="40" rx="3" fill={stroke} />
+                      <rect x="80" y="22" width="14" height="26" rx="3" fill={stroke} />
+                    </svg>
+                  );
+                }
+                if (kind === 'safety' || t.includes('safe') || t.includes('password') || t.includes('lock')) {
+                  return (
+                    <svg viewBox="0 0 110 54" className="h-14 w-28 opacity-25 dark:opacity-35" aria-hidden="true" fill="none" stroke={stroke} strokeWidth="3.5" strokeLinejoin="round">
+                      <path d="M55 6 L80 15 V29 C80 41 68 48 55 51 C42 48 30 41 30 29 V15 Z" fill={stroke} fillOpacity="0.2" />
+                      <polyline points="45,28 52,35 66,21" />
+                    </svg>
+                  );
+                }
+                return (
+                  <svg viewBox="0 0 110 54" className="h-14 w-28 opacity-25 dark:opacity-35" aria-hidden="true" fill="none" stroke={stroke} strokeWidth="3">
+                    <line x1="20" y1="27" x2="55" y2="12" />
+                    <line x1="55" y1="12" x2="90" y2="27" />
+                    <line x1="55" y1="12" x2="55" y2="42" />
+                    <circle cx="20" cy="27" r="6" fill={stroke} />
+                    <circle cx="55" cy="12" r="7" fill={stroke} />
+                    <circle cx="90" cy="27" r="6" fill={stroke} />
+                    <circle cx="55" cy="42" r="6" fill={stroke} />
+                  </svg>
+                );
+              };
+
+              return (
+                <section
+                  aria-label="Audio-First Key Word Flashcards"
+                  className="no-print surface-elevated rounded-2xl p-4 sm:p-5 space-y-4 border-2 border-slate-200/80 dark:border-slate-700"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${themeStyle.band} text-white shadow-xs`}>
+                        <BookOpen className="h-4.5 w-4.5" />
+                      </span>
+                      <div>
+                        <p className={`font-mono text-xs font-extrabold uppercase tracking-wider ${themeStyle.accentText}`}>
+                          {showArabicGlossary ? 'Audio-First Key Words · كلمات الدرس الأساسية' : 'Audio-First Key Words'}
+                        </p>
+                        <p className="text-xs font-medium text-ink-secondary">
+                          {unit.title} — tap any card to flip in 3D, or tap Read to Me
+                        </p>
+                      </div>
+                    </div>
+                    <span className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 font-mono text-xs font-extrabold text-ink-primary">
+                      {bilingualMicroCards.length} Key Terms
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {bilingualMicroCards.map((card, cardIdx) => {
+                      const isFlipped = Boolean(flippedVocabTerms[card.term]);
+                      return (
+                        <div key={card.term} className="vocab-flip-scene relative">
+                          <div className="absolute top-4 right-3 z-20">
+                            <SpeechButton
+                              text={`${card.term}. ${card.definition}`}
+                              label="Read to Me"
+                              size="sm"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            data-custom-sfx="true"
+                            aria-pressed={isFlipped}
+                            aria-label={`${card.term} vocabulary card — ${isFlipped ? 'showing meaning, tap to flip back' : 'tap to flip and reveal meaning'}`}
+                            onClick={() => {
+                              magicSoundFx.playFlip();
+                              setFlippedVocabTerms((prev) => ({
+                                ...prev,
+                                [card.term]: !prev[card.term],
+                              }));
+                            }}
+                            className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems rounded-2xl"
+                          >
+                            <div className={`vocab-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
+                              {/* Front Face — Lesson-Themed Visual Card */}
+                              <div className={`vocab-flip-face vocab-flip-front relative overflow-hidden rounded-2xl border-2 border-b-4 ${themeStyle.border} bg-gradient-to-br ${themeStyle.softBg} shadow-sm transition-transform`}>
+                                <div className={`h-2 w-full bg-gradient-to-r ${themeStyle.band}`} />
+                                <div className="pointer-events-none absolute right-2 bottom-10">
+                                  {renderTermMotif(card.term, themeStyle.kind, themeStyle.stroke)}
+                                </div>
+                                <div className="relative p-4 pr-14">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-extrabold shadow-xs ${themeStyle.badge}`}>
+                                      {cardIdx + 1}
+                                    </span>
+                                    <span className={`font-mono text-xs font-extrabold uppercase tracking-wider ${themeStyle.accentText}`}>
+                                      Key Term · {unit.strand ?? 'Computing'}
+                                    </span>
+                                    {showArabicGlossary && card.arabic && (
+                                      <span
+                                        dir="rtl"
+                                        lang="ar"
+                                        className="font-arabic rounded-md bg-white/90 dark:bg-emerald-950/80 border border-emerald-300 dark:border-emerald-700 px-2 py-0.5 text-xs font-bold text-emerald-900 dark:text-emerald-200"
+                                      >
+                                        {card.arabic}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="mt-2.5 font-display text-xl sm:text-2xl font-extrabold tracking-tight text-ink-primary">
+                                    {card.term}
+                                  </p>
+                                  <div className={`mt-3 min-h-[44px] flex items-center justify-between gap-2 rounded-xl border border-dashed ${themeStyle.hintBox} px-3.5 py-2`}>
+                                    <span className="text-xs font-bold text-ink-primary/85 truncate">
+                                      Tap card to reveal definition
+                                    </span>
+                                    <span className={`shrink-0 font-mono text-xs font-extrabold ${themeStyle.accentText}`}>
+                                      Flip ↻
+                                    </span>
+                                  </div>
+                                </div>
                               </div>
-                              <p className="mt-2 text-sm sm:text-[15px] leading-relaxed font-semibold text-ink-primary dark:text-emerald-50 line-clamp-3">
-                                {card.definition}
-                              </p>
-                              <div className="mt-2 flex items-center justify-between text-xs font-mono font-extrabold text-strand-programming-deep dark:text-emerald-300">
-                                <span>Got it!</span>
-                                <span>Flip back ↺</span>
+
+                              {/* Back Face */}
+                              <div className={`vocab-flip-face vocab-flip-back relative overflow-hidden rounded-2xl border-2 border-b-4 ${themeStyle.backBorder} bg-gradient-to-br ${themeStyle.backBg} shadow-sm`}>
+                                <div className={`h-2 w-full bg-gradient-to-r ${themeStyle.band}`} />
+                                <div className="p-4 pr-14">
+                                  <div className="flex items-center gap-2">
+                                    <span className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-extrabold ${themeStyle.badge}`}>
+                                      ✓
+                                    </span>
+                                    <span className={`font-mono text-xs font-extrabold uppercase tracking-wider ${themeStyle.accentText}`}>
+                                      {card.term} · Meaning
+                                    </span>
+                                  </div>
+                                  <p className="mt-2 text-sm sm:text-[15px] leading-relaxed font-semibold text-ink-primary line-clamp-3">
+                                    {card.definition}
+                                  </p>
+                                  <div className={`mt-3 flex items-center justify-between text-xs font-mono font-extrabold ${themeStyle.accentText}`}>
+                                    <span>Got it!</span>
+                                    <span>Flip back ↺</span>
+                                  </div>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })()}
 
             {isUpperKs2FadeEligible && workedExampleFaded ? (
               <section
@@ -1793,6 +1949,59 @@ export function SequencedLessonJourney({
                 Tip: Upload a screenshot or record a 10-second voice explanation in the Work Evidence section above to add proof to your portfolio.
               </p>
             </section>
+
+            {/* Subtle Dismissible Stage 3 Physical Safety Mascot Tip (Liquid Glass) */}
+            {!buildTipDismissed && (() => {
+              const buildTip = getSafetyTipForMascot(unitMascotId, 1);
+              return (
+                <aside
+                  aria-label="Healthy screen habit tip"
+                  className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200/80 dark:border-blue-500/35 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl px-4 py-3 shadow-sm"
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="h-12 w-12 shrink-0 rounded-full bg-blue-50 dark:bg-slate-800 ring-2 ring-amber-400/70 flex items-center justify-center overflow-hidden">
+                      <AnimatedPlatformCharacter
+                        character={toRigCharacterId(buildTip.mascotId)}
+                        action="wave"
+                        size={44}
+                        reducedMotion={effectiveReducedMotion}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-blue-800 dark:text-amber-300">
+                        {buildTip.mascotName} · {buildTip.categoryLabel}
+                      </p>
+                      <p className="text-xs sm:text-sm font-medium text-ink-primary leading-snug">
+                        {buildTip.tipText}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <SpeechButton
+                      text={`${buildTip.mascotName} says: ${buildTip.tipText}`}
+                      label="Read tip aloud"
+                      size="sm"
+                    />
+                    {onStartWellnessBreak && (
+                      <button
+                        type="button"
+                        onClick={() => onStartWellnessBreak(buildTip.id)}
+                        className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-600 px-3 text-xs font-extrabold text-white hover:bg-emerald-700"
+                      >
+                        <span>20s Break</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setBuildTipDismissed(true)}
+                      className="min-h-[44px] inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-100"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </aside>
+              );
+            })()}
 
             <StepNavigationFooter
               activePhase={3}

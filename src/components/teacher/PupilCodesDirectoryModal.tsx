@@ -226,6 +226,12 @@ export function PupilCodesDirectoryModal({
       .join('');
 
     const bodyHtml = `
+      <div class="crown-bar">
+        <span style="background:#2554D4;"></span>
+        <span style="background:#E04E32;"></span>
+        <span style="background:#0F8B6D;"></span>
+        <span style="background:#F59E0B;"></span>
+      </div>
       <div class="sheet-header">
         <div>
           <h1>Pupil Login Cards — ${escapePrintHtml(filterSummaryLabel)}</h1>
@@ -237,16 +243,24 @@ export function PupilCodesDirectoryModal({
     `;
 
     const extraStyles = `
+      .crown-bar {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        height: 5px;
+        border-radius: 4px 4px 0 0;
+        overflow: hidden;
+        margin-bottom: 6px;
+      }
       .sheet-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        border-bottom: 2px solid #2554D4;
+        border-bottom: 2px solid #1E3A8A;
         padding-bottom: 8px;
         margin-bottom: 14px;
       }
-      .sheet-header h1 { margin: 0; font-size: 16px; font-weight: 900; color: #111827; }
-      .sheet-header p { margin: 2px 0 0; font-size: 11px; color: #475467; }
+      .sheet-header h1 { margin: 0; font-size: 16px; font-weight: 900; color: #0F172A; }
+      .sheet-header p { margin: 2px 0 0; font-size: 11px; color: #475569; }
       .cards-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -269,10 +283,10 @@ export function PupilCodesDirectoryModal({
       }
       .crest { height: 26px; width: auto; object-fit: contain; }
       .school-meta { flex: 1; min-width: 0; }
-      .brand { font-size: 11px; font-weight: 900; color: #2554D4; line-height: 1.1; }
-      .school { font-size: 9px; color: #64748b; }
+      .brand { font-size: 11px; font-weight: 900; color: #1E3A8A; line-height: 1.1; }
+      .school { font-size: 9px; color: #475569; }
       .class-badge {
-        background: #2554D4;
+        background: #1E3A8A;
         color: #ffffff;
         font-size: 10px;
         font-weight: 800;

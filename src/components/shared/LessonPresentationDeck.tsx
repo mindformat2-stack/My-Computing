@@ -383,6 +383,8 @@ export function LessonPresentationDeck({
   const shouldScrollTopRef = useRef(false);
 
   const navigateToSlide = (updater: number | ((prev: number) => number)) => {
+    stopAiStudioAudio();
+    setViewMode('slides');
     shouldScrollTopRef.current = true;
     setSlideIdx(updater);
   };

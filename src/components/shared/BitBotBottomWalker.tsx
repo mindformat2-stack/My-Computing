@@ -236,7 +236,7 @@ export interface PlatformRoamingCharacter {
 }
 
 /**
- * Full roster of non-bird KS2 Computing platform characters who share BitBot's
+ * Full roster of house-style KS2 Computing platform characters who share BitBot's
  * exact cinematic full-body 4-phase stage (peek, walk, grapple, jetpack) with
  * movement customised to each character type.
  */
@@ -418,7 +418,8 @@ export const COMPANION_WELCOME_DURATION_SECONDS = 23.0;
 /** Crisp readable bubble lifetime — disappears cleanly after enough time to read. */
 export const COMPANION_MESSAGE_DISPLAY_MS = 4200;
 
-const BITBOT_SEQUENCES: readonly BitBotSequenceId[] = ['walk', 'grapple', 'jetpack', 'peek'];
+// Active roaming movements: Spider-Man grapple swing removed per user request — keep walk, jetpack & peek
+const BITBOT_SEQUENCES: readonly BitBotSequenceId[] = ['walk', 'jetpack', 'peek'];
 const WELCOMED_SESSION_PREFIX = 'mycomputing_bitbot_welcomed:';
 
 export function bitBotSeqSrc(seq: BitBotSequenceId, index: number): string {
@@ -811,7 +812,7 @@ type ActiveRoutine =
 
 /**
  * Multi-character cinematic companion engine for KS2 students:
- * 1. Randomly selects from ALL non-bird platform characters (BitBot, ByteFox, DataPanda,
+ * 1. Randomly selects from ALL house-style platform characters (BitBot, ByteFox, DataPanda,
  *    Pixelina, SparkyChip, NovaCoder, Digital Artist, Robot Inventor, Space Explorer,
  *    Young Coder, Cyber Rover, Sky Dash) on each appearance without back-to-back repeats.
  * 2. Moves slowly and gracefully across all 4 full-body movements (peek, walk, grapple
@@ -1347,16 +1348,16 @@ export function BitBotBottomWalker({
           st.opacity = 0.97;
         } else if (t < 15.4) {
           const p = (t - 9.4) / 6.0;
-          rigSeq = 'grapple';
+          rigSeq = 'walk';
           rigElapsed = t - 9.4;
           rigProgress = p;
-          syncMotionMode('grapple');
+          syncMotionMode('walk');
           st.dir = 1;
           const pose = isGroundedChassis
-            ? computeGroundedRoverKinematics('grapple', p, r.leftX, r.rightX, 1, rigElapsed)
+            ? computeGroundedRoverKinematics('walk', p, r.leftX, r.rightX, 1, rigElapsed)
             : computeCharacterMovementPose(
                 charType,
-                'grapple',
+                'walk',
                 p,
                 r.leftX,
                 r.rightX,
@@ -1368,9 +1369,9 @@ export function BitBotBottomWalker({
           st.liftY = pose.liftY;
           st.bobY = pose.bobY;
           st.tiltDeg = pose.tiltDeg;
-          st.scale = 1.02;
-          const idx = Math.floor(((p * 1.2) % 1) * BITBOT_FRAME_COUNT) % BITBOT_FRAME_COUNT;
-          setFrameSrc(bitBotSeqSrc('grapple', idx));
+          st.scale = 1.0;
+          const idx = Math.floor(((p * 1.9) % 1) * BITBOT_FRAME_COUNT) % BITBOT_FRAME_COUNT;
+          setFrameSrc(bitBotSeqSrc('walk', idx));
           st.opacity = 0.97;
         } else if (t < 21.0) {
           const p = (t - 15.4) / 5.6;
@@ -1696,14 +1697,7 @@ export function BitBotBottomWalker({
             aria-hidden="true"
           />
 
-          {/* Grapple swing cable only for aerial swingers (never for grounded rovers or hoverboards) */}
-          {activeMotion === 'grapple' &&
-            (activeCharacter.usesSpriteFrames ||
-              activeCharacter.id === 'bytefox' ||
-              activeCharacter.id === 'novacoder' ||
-              activeCharacter.id === 'space-explorer') && (
-              <div className="companion-grapple-wire" aria-hidden="true" />
-            )}
+          {/* Grapple / Spider-Man swing cable removed intentionally per design direction */}
 
           {/* Jetpack plume only for jetpack-equipped characters (rover uses wheelie sparks, hoverboard uses ion cone) */}
           {activeMotion === 'jetpack' &&

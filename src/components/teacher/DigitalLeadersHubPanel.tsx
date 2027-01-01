@@ -99,7 +99,7 @@ export function DigitalLeadersHubPanel({
     <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 border border-blue-200">
             <Award className="h-4 w-4" />
           </span>
           <div>
@@ -126,7 +126,7 @@ export function DigitalLeadersHubPanel({
         {/* Left: Appoint & Manage Digital Leaders */}
         <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
           <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
-            <UserPlus className="h-4 w-4 text-indigo-600" />
+            <UserPlus className="h-4 w-4 text-blue-600" />
             Appoint Computing Ambassador
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -175,7 +175,7 @@ export function DigitalLeadersHubPanel({
                 >
                   <div>
                     <p className="font-extrabold text-slate-900">{l.studentName}</p>
-                    <p className="text-xs text-indigo-700 font-semibold">
+                    <p className="text-xs text-blue-700 font-semibold">
                       {l.className} · {l.roleTitle}
                     </p>
                   </div>
@@ -271,7 +271,7 @@ export function DigitalLeadersHubPanel({
                           {m.missionTitle}
                         </p>
                         <p className="text-xs text-slate-600">{m.missionDescription}</p>
-                        <span className="text-xs font-bold text-indigo-700">
+                        <span className="text-xs font-bold text-blue-700">
                           +{m.pointsReward ?? 15} House Pts
                         </span>
                       </div>
@@ -309,14 +309,14 @@ export function PupilDigitalLeaderBanner({ student }: { student: Student }) {
   const openMissions = records.filter((r) => r.kind === 'mission' && r.status !== 'completed');
 
   return (
-    <section className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 space-y-2.5">
+    <section className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
             <Shield className="h-4 w-4" />
           </span>
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-blue-700">
               Official Computing Ambassador
             </p>
             <h3 className="font-display text-sm font-extrabold text-slate-900">
@@ -324,7 +324,7 @@ export function PupilDigitalLeaderBanner({ student }: { student: Student }) {
             </h3>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-lg bg-white border border-indigo-200 px-2.5 py-1 text-xs font-extrabold text-indigo-800">
+        <span className="inline-flex items-center gap-1 rounded-lg bg-white border border-blue-200 px-2.5 py-1 text-xs font-extrabold text-blue-800">
           <Sparkles className="h-3 w-3" />
           {openMissions.length} Active Mission{openMissions.length === 1 ? '' : 's'}
         </span>
@@ -335,7 +335,7 @@ export function PupilDigitalLeaderBanner({ student }: { student: Student }) {
           {openMissions.slice(0, 4).map((m) => (
             <div
               key={m.id}
-              className="rounded-xl border border-indigo-200/80 bg-white px-3 py-2 text-xs"
+              className="rounded-xl border border-blue-200/80 bg-white px-3 py-2 text-xs"
             >
               <p className="font-extrabold text-slate-900">{m.missionTitle}</p>
               <p className="text-xs text-slate-600 mt-0.5">{m.missionDescription}</p>

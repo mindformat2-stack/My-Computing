@@ -2140,7 +2140,7 @@ export function VisualAid3DSimulator({
   return (
     <div className={isFullscreen ? 'flex flex-col flex-1 min-h-0 gap-2.5' : 'space-y-2.5'}>
       <div
-        className={`relative w-full overflow-hidden rounded-2xl border border-cyan-500/35 bg-gradient-to-b from-slate-950 via-indigo-950 to-slate-950 shadow-lg ${
+        className={`relative w-full overflow-hidden rounded-2xl border border-cyan-500/35 bg-gradient-to-b from-slate-950 via-blue-950 to-slate-950 shadow-lg ${
           isFullscreen
             ? 'flex-1 min-h-0'
             : compact

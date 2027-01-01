@@ -27,13 +27,13 @@ const STATUS_META: Record<
   },
   planned: {
     label: 'Planned',
-    cellCls: 'border-sky-200 bg-sky-50/70 text-sky-900 hover:bg-sky-100/70',
-    dotCls: 'bg-sky-500',
+    cellCls: 'border-blue-200 bg-blue-50/70 text-blue-900 hover:bg-blue-100/70',
+    dotCls: 'bg-blue-500',
   },
   taught: {
     label: 'Taught',
-    cellCls: 'border-indigo-200 bg-indigo-50/80 text-indigo-900 hover:bg-indigo-100/80',
-    dotCls: 'bg-indigo-600',
+    cellCls: 'border-blue-200 bg-blue-50/80 text-blue-900 hover:bg-blue-100/80',
+    dotCls: 'bg-blue-600',
   },
   evidenced: {
     label: 'Evidenced',
@@ -128,7 +128,7 @@ export function UkcisConnectedWorldPanel({
     <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 border border-blue-200">
             <Globe2 className="h-4 w-4" />
           </span>
           <div>
@@ -160,7 +160,7 @@ export function UkcisConnectedWorldPanel({
         </div>
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
           <p className="text-xs font-bold text-slate-500">Overall Coverage</p>
-          <p className="font-display text-xl font-extrabold text-indigo-700 tabular-nums">
+          <p className="font-display text-xl font-extrabold text-blue-700 tabular-nums">
             {summary.coveragePct}%
           </p>
         </div>
@@ -216,7 +216,7 @@ export function UkcisConnectedWorldPanel({
                         type="button"
                         onClick={() => selectCell(yr, strand.id)}
                         className={`w-full rounded-lg border px-2 py-2 text-xs font-bold transition ${meta.cellCls} ${
-                          isSelected ? 'ring-2 ring-indigo-500 ring-offset-1' : ''
+                          isSelected ? 'ring-2 ring-blue-500 ring-offset-1' : ''
                         }`}
                       >
                         <span className="inline-flex items-center gap-1.5">
@@ -239,10 +239,10 @@ export function UkcisConnectedWorldPanel({
       </div>
 
       {/* Selected Cell Editor */}
-      <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
+      <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-blue-700">
               Editing {selectedYear} · {activeStrandDef.title}
             </p>
             <p className="text-xs font-semibold text-slate-800 mt-0.5">

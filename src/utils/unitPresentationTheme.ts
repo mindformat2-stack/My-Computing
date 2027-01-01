@@ -1,15 +1,16 @@
+import { HOUSE_BRAND, HOUSE_STRANDS } from '../config/houseStyleTheme';
 import type { Lesson, Unit } from '../types/afl';
 
 /**
- * Unit-Based Presentation Themes Mapped Directly to MyComputing House Style Icon Colours
+ * Unit-Based Presentation Themes Anchored to the Canonical MyComputing House Style
  * Newton International School West Bay · Think · Code · Create
  *
- * Clean, light-themed House Style (high-contrast paper/white backgrounds, crisp typography,
- * and central Gold / Royal Blue structural accents) mapped 1-to-1 to the 4 KS2 Computing strands:
- * - Computer Systems & Networks (Node/Network icon): Soft Royal Blue (#5B93F5)
- * - Creating Media (Play/Video icon):               Coral Red (#F46B53)
- * - Programming (Code <•> icon):                    Mint Teal (#45C4A0)
- * - Data & Information (Bar Chart icon):            Golden Amber (#F5A623)
+ * Clean, high-contrast House Style anchored in Royal Blue (#1E3A8A), Deep Navy (#0F172A),
+ * and Warm Gold (#F59E0B), paired with 4 distinct KS2 Computing strand accents:
+ * - Computer Systems & Networks: Cobalt Signal (#2554D4 / #1E3A8A) + Warm Gold (#F59E0B)
+ * - Creating Media:              Vermilion Spark (#E04E32) + Royal Blue (#1E3A8A)
+ * - Programming:                 Emerald Logic (#0F8B6D) + Royal Blue (#1E3A8A)
+ * - Data & Information:          Warm Gold (#F59E0B / #92400E) + Royal Blue (#1E3A8A)
  *
  * Every lesson inside a Unit shares that exact primary colour family while applying a
  * subtle, tasteful per-lesson visual variation (gradient angle, header tint intensity,
@@ -77,77 +78,77 @@ export const UNIT_STRAND_PALETTES: Record<PresentationStrandKey, UnitStrandPalet
     key: 'systems',
     strandName: 'Computer Systems & Networks',
     shortName: 'Systems & Networks',
-    themeName: 'Networks Blue',
+    themeName: 'Cobalt Signal',
     iconGlyph: 'network',
-    iconHex: '#5B93F5',
-    inkDeepHex: '#1D4ED8',
-    solidFillHex: '#2554D4',
+    iconHex: HOUSE_STRANDS.systems.hex, // #2554D4
+    inkDeepHex: HOUSE_BRAND.royalBlue, // #1E3A8A
+    solidFillHex: HOUSE_BRAND.royalBlue, // #1E3A8A
     solidTextHex: '#FFFFFF',
-    tints: ['#F4F8FF', '#ECF3FF', '#E2EEFF'],
-    borders: ['#C5DCFE', '#A6C8FD', '#85B1FA'],
+    tints: ['#F4F8FF', '#EEF3FF', '#E2ECFF'],
+    borders: ['#C5D9FE', '#A2C2FC', '#7FA9FA'],
     washRgba: [
-      'rgba(91, 147, 245, 0.08)',
-      'rgba(91, 147, 245, 0.12)',
-      'rgba(91, 147, 245, 0.15)',
+      'rgba(37, 84, 212, 0.08)',
+      'rgba(37, 84, 212, 0.12)',
+      'rgba(37, 84, 212, 0.15)',
     ],
-    houseStructuralHex: '#F5A623',
+    houseStructuralHex: HOUSE_BRAND.warmGold,
   },
   media: {
     key: 'media',
     strandName: 'Creating Media',
     shortName: 'Creating Media',
-    themeName: 'Media Coral',
+    themeName: 'Vermilion Spark',
     iconGlyph: 'play',
-    iconHex: '#F46B53',
-    inkDeepHex: '#B8321C',
-    solidFillHex: '#C83E26',
+    iconHex: HOUSE_STRANDS.media.hex, // #E04E32
+    inkDeepHex: HOUSE_STRANDS.media.deepHex, // #B2361F
+    solidFillHex: HOUSE_STRANDS.media.deepHex, // #B2361F
     solidTextHex: '#FFFFFF',
-    tints: ['#FFF7F5', '#FFF0EC', '#FFE6E0'],
-    borders: ['#FDCBC2', '#FBB2A4', '#F79583'],
+    tints: ['#FFF7F5', '#FFF1EE', '#FFE6E0'],
+    borders: ['#FBCBC0', '#F8B0A0', '#F4917C'],
     washRgba: [
-      'rgba(244, 107, 83, 0.08)',
-      'rgba(244, 107, 83, 0.11)',
-      'rgba(244, 107, 83, 0.14)',
+      'rgba(224, 78, 50, 0.08)',
+      'rgba(224, 78, 50, 0.11)',
+      'rgba(224, 78, 50, 0.14)',
     ],
-    houseStructuralHex: '#2554D4',
+    houseStructuralHex: HOUSE_BRAND.royalBlue,
   },
   programming: {
     key: 'programming',
     strandName: 'Programming',
     shortName: 'Programming',
-    themeName: 'Code Teal',
+    themeName: 'Emerald Logic',
     iconGlyph: 'code',
-    iconHex: '#45C4A0',
-    inkDeepHex: '#0A6F55',
-    solidFillHex: '#0D7A5E',
+    iconHex: HOUSE_STRANDS.programming.hex, // #0F8B6D
+    inkDeepHex: HOUSE_STRANDS.programming.deepHex, // #0B6650
+    solidFillHex: HOUSE_STRANDS.programming.deepHex, // #0B6650
     solidTextHex: '#FFFFFF',
-    tints: ['#F2FCF9', '#E6F8F2', '#D8F3EA'],
-    borders: ['#B5E9D9', '#8FDCC5', '#68CFAF'],
+    tints: ['#F2FCF9', '#ECFBF6', '#D9F4EA'],
+    borders: ['#B3E5D5', '#87D5BC', '#5EC4A3'],
     washRgba: [
-      'rgba(69, 196, 160, 0.09)',
-      'rgba(69, 196, 160, 0.13)',
-      'rgba(69, 196, 160, 0.16)',
+      'rgba(15, 139, 109, 0.09)',
+      'rgba(15, 139, 109, 0.13)',
+      'rgba(15, 139, 109, 0.16)',
     ],
-    houseStructuralHex: '#2554D4',
+    houseStructuralHex: HOUSE_BRAND.royalBlue,
   },
   data: {
     key: 'data',
     strandName: 'Data & Information',
     shortName: 'Data & Information',
-    themeName: 'Data Amber',
+    themeName: 'Gold Data',
     iconGlyph: 'barchart',
-    iconHex: '#F5A623',
-    inkDeepHex: '#8F5400',
-    solidFillHex: '#F5A623',
-    solidTextHex: '#111827',
-    tints: ['#FFFBF2', '#FFF5E0', '#FFEDC8'],
-    borders: ['#FCE0A6', '#FAD07E', '#F7BC4E'],
+    iconHex: HOUSE_BRAND.warmGold, // #F59E0B
+    inkDeepHex: HOUSE_BRAND.warmGoldDeep, // #92400E
+    solidFillHex: HOUSE_BRAND.warmGold, // #F59E0B
+    solidTextHex: HOUSE_BRAND.deepNavy, // #0F172A
+    tints: ['#FFFDF5', '#FFFBEB', '#FEF3C7'],
+    borders: ['#FDE68A', '#FCD34D', '#FBBF24'],
     washRgba: [
-      'rgba(245, 166, 35, 0.09)',
-      'rgba(245, 166, 35, 0.13)',
-      'rgba(245, 166, 35, 0.17)',
+      'rgba(245, 158, 11, 0.09)',
+      'rgba(245, 158, 11, 0.13)',
+      'rgba(245, 158, 11, 0.17)',
     ],
-    houseStructuralHex: '#2554D4',
+    houseStructuralHex: HOUSE_BRAND.royalBlue,
   },
 };
 
@@ -327,15 +328,15 @@ export function getLessonPresentationTheme(
   const headerTintHex = strand.tints[step.headerTintIdx];
   const borderHex = strand.borders[step.borderIdx];
   const washHexRgba = strand.washRgba[step.washIdx];
-  // Pair unit colour with central NIS House Gold (#F5A623) or Royal Blue (#2554D4)
+  // Pair unit colour with canonical Warm Gold (#F59E0B) or Royal Blue (#1E3A8A)
   const structuralTrimHex =
     strandKey === 'data'
-      ? '#2554D4'
+      ? HOUSE_BRAND.royalBlue
       : strandKey === 'systems'
-        ? '#F5A623'
+        ? HOUSE_BRAND.warmGold
         : step.useGoldHouseAccent
-          ? '#F5A623'
-          : '#2554D4';
+          ? HOUSE_BRAND.warmGold
+          : HOUSE_BRAND.royalBlue;
 
   const variation: LessonVisualVariation = {
     variantIndex: idx,

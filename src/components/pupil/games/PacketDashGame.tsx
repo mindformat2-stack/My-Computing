@@ -65,8 +65,8 @@ const PORT_META: Record<
     label: 'Web Server',
     short: 'WEB',
     color: '#38BDF8',
-    bg: 'bg-sky-600/30',
-    border: 'border-sky-400',
+    bg: 'bg-blue-600/30',
+    border: 'border-blue-400',
     glow: 'shadow-[0_0_20px_rgba(56,189,248,0.55)]',
   },
   media: {
@@ -519,7 +519,7 @@ export function PacketDashGame({
       <CelebrationBurst triggerKey={confettiKey} />
 
       {/* Compact Cyber Network HUD */}
-      <section className="rounded-2xl border border-sky-400/35 bg-slate-950/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2">
+      <section className="rounded-2xl border border-blue-400/35 bg-slate-950/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -529,7 +529,7 @@ export function PacketDashGame({
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Hub</span>
           </button>
-          <span className="pointer-events-none select-none rounded-lg border border-sky-400/35 bg-sky-500/15 px-2.5 py-1 font-mono text-xs font-extrabold text-sky-300 shrink-0">
+          <span className="pointer-events-none select-none rounded-lg border border-blue-400/35 bg-blue-500/15 px-2.5 py-1 font-mono text-xs font-extrabold text-blue-300 shrink-0">
             Wave {wave}/{MAX_WAVES}
           </span>
         </div>
@@ -573,7 +573,7 @@ export function PacketDashGame({
               label: 'Total',
               value: mainTotalScore,
               tone: 'blue',
-              icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
+              icon: <Star className="h-3.5 w-3.5 text-blue-300 fill-blue-300" />,
               hideBelowSm: true,
             },
           ]}
@@ -610,7 +610,7 @@ export function PacketDashGame({
       {/* Live Fibre-Optic Switchboard Arena */}
       <section
         className={`relative flex-1 flex flex-col overflow-hidden rounded-2xl border-2 bg-slate-950 p-3 sm:p-4 text-white shadow-2xl gap-3 transition-colors ${
-          hitFlash ? 'border-rose-500' : 'border-sky-400/50'
+          hitFlash ? 'border-rose-500' : 'border-blue-400/50'
         }`}
       >
         <CinematicVfxCanvas
@@ -621,9 +621,9 @@ export function PacketDashGame({
         />
 
         {/* Status Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-500/30 bg-slate-900/85 px-3.5 py-2 text-xs font-bold">
-          <span className="text-sky-100 flex items-center gap-2">
-            <Network className="h-4 w-4 text-sky-300 shrink-0" />
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-500/30 bg-slate-900/85 px-3.5 py-2 text-xs font-bold">
+          <span className="text-blue-100 flex items-center gap-2">
+            <Network className="h-4 w-4 text-blue-300 shrink-0" />
             {statusNote}
           </span>
           <span className="pointer-events-none select-none font-mono text-xs text-slate-300 tabular-nums">
@@ -634,7 +634,7 @@ export function PacketDashGame({
         {/* Full-Height Interactive Switchboard Canvas */}
         <div
           ref={stageRef}
-          className="relative flex-1 min-h-[400px] h-[clamp(400px,calc(100dvh-265px),620px)] w-full overflow-hidden rounded-2xl border border-sky-400/35 bg-[radial-gradient(circle_at_30%_20%,rgba(37,84,212,0.28),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(15,139,109,0.25),transparent_55%),#020617] select-none"
+          className="relative flex-1 min-h-[400px] h-[clamp(400px,calc(100dvh-265px),620px)] w-full overflow-hidden rounded-2xl border border-blue-400/35 bg-[radial-gradient(circle_at_30%_20%,rgba(37,84,212,0.28),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(15,139,109,0.25),transparent_55%),#020617] select-none"
         >
           <FloatingScorePopups popups={popups} />
 

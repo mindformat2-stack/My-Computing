@@ -14,15 +14,21 @@
   --font-editorial: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --font-arabic: "Noto Sans Arabic", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
-  /* 17 Canonical NIS West Bay House-Style Semantic Tokens */
+  /* Canonical NIS West Bay House-Style Semantic Tokens (anchored in Royal Blue, Deep Navy & Warm Gold) */
+  --color-house-royal: #1e3a8a;
+  --color-house-navy: #0f172a;
+  --color-house-gold: #f59e0b;
+  --color-house-gold-deep: #92400e;
+  --color-house-gold-tint: #fffbeb;
+
   --color-canvas: #f7f6f2;
   --color-surface: #ffffff;
-  --color-ink-primary: #111827;
-  --color-ink-secondary: #475467;
-  --color-brass: #b8893a;
+  --color-ink-primary: #0f172a;
+  --color-ink-secondary: #475569;
+  --color-brass: #f59e0b;
 
   --color-strand-systems: #2554d4;
-  --color-strand-systems-deep: #1a3da0;
+  --color-strand-systems-deep: #1e3a8a;
   --color-strand-systems-tint: #eef3ff;
 
   --color-strand-media: #e04e32;
@@ -33,9 +39,9 @@
   --color-strand-programming-deep: #0b6650;
   --color-strand-programming-tint: #ecfbf6;
 
-  --color-strand-data: #d98a16;
-  --color-strand-data-deep: #9a5d0a;
-  --color-strand-data-tint: #fff8eb;
+  --color-strand-data: #f59e0b;
+  --color-strand-data-deep: #92400e;
+  --color-strand-data-tint: #fffbeb;
 
   /* Specialised Stage & Institutional Accents */
   --color-arcade-stage: #060b18;
@@ -45,15 +51,21 @@
 
 :root {
   color-scheme: light dark;
+  --house-royal: #1e3a8a;
+  --house-navy: #0f172a;
+  --house-gold: #f59e0b;
+  --house-gold-deep: #92400e;
+  --house-gold-tint: #fffbeb;
+
   --studio-canvas: #f7f6f2;
   --studio-surface: #ffffff;
   --studio-subtle: #efece5;
-  --studio-hairline: rgba(17, 24, 39, 0.12);
-  --studio-hairline-strong: rgba(17, 24, 39, 0.22);
-  --ink-primary: #111827;
-  --ink-secondary: #475467;
+  --studio-hairline: rgba(15, 23, 42, 0.12);
+  --studio-hairline-strong: rgba(15, 23, 42, 0.22);
+  --ink-primary: #0f172a;
+  --ink-secondary: #475569;
   --strand-systems: #2554d4;
-  --strand-systems-deep: #1a3da0;
+  --strand-systems-deep: #1e3a8a;
   --strand-systems-tint: #eef3ff;
   --strand-media: #e04e32;
   --strand-media-deep: #b2361f;
@@ -61,48 +73,56 @@
   --strand-programming: #0f8b6d;
   --strand-programming-deep: #0b6650;
   --strand-programming-tint: #ecfbf6;
-  --strand-data: #d98a16;
-  --strand-data-deep: #9a5d0a;
-  --strand-data-tint: #fff8eb;
-  --mc-brass: #b8893a;
+  --strand-data: #f59e0b;
+  --strand-data-deep: #92400e;
+  --strand-data-tint: #fffbeb;
+  --mc-brass: #f59e0b;
 
   /* Platform-Wide Uniform Button Heights */
   --studio-btn-h-sm: 36px;
-  --studio-btn-h-md: 40px;
-  --studio-btn-h-lg: 44px;
+  --studio-btn-h-md: 44px;
+  --studio-btn-h-lg: 48px;
 
   /* School House Style CSS Variables */
   --house-red: #e04e32;
   --house-blue: #2554d4;
   --house-green: #0f8b6d;
-  --house-yellow: #d98a16;
+  --house-yellow: #f59e0b;
 
   /* Year-Group Theme Defaults */
-  --year-radius: 1rem;
+  --year-radius: 1.25rem;
   --year-transition: 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* ============================================================================
-   YEAR-GROUP PERSONALITIES (YEARS 3–6)
+   YEAR-GROUP PERSONALITIES (YEARS 3–6) — UNIFIED LIQUID GLASS HOUSE STYLE
    ============================================================================ */
 [data-year-theme='year-3'] {
-  --year-radius: 1.5rem;
-  --year-transition: 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  --year-radius: 1.25rem;
+  --year-transition: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  --placeholder-accent: #e04e32;
+  --placeholder-accent-soft: rgba(224, 78, 50, 0.14);
 }
 
 [data-year-theme='year-4'] {
   --year-radius: 1.25rem;
-  --year-transition: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  --year-transition: 190ms cubic-bezier(0.22, 1, 0.36, 1);
+  --placeholder-accent: #f59e0b;
+  --placeholder-accent-soft: rgba(245, 158, 11, 0.14);
 }
 
 [data-year-theme='year-5'] {
-  --year-radius: 1rem;
-  --year-transition: 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  --year-radius: 1.25rem;
+  --year-transition: 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --placeholder-accent: #1e3a8a;
+  --placeholder-accent-soft: rgba(30, 58, 138, 0.14);
 }
 
 [data-year-theme='year-6'] {
-  --year-radius: 0.75rem;
-  --year-transition: 130ms cubic-bezier(0.16, 1, 0.3, 1);
+  --year-radius: 1.25rem;
+  --year-transition: 170ms cubic-bezier(0.16, 1, 0.3, 1);
+  --placeholder-accent: #0f8b6d;
+  --placeholder-accent-soft: rgba(15, 139, 109, 0.14);
 }
 
 @layer base {
@@ -1512,13 +1532,29 @@
 
 [data-high-contrast='true'] .studio-card,
 [data-high-contrast='true'] .studio-card-interactive,
-[data-high-contrast='true'] .studio-panel,
 [data-high-contrast='true'] .studio-header,
-[data-high-contrast='true'] .lesson-frame-cobalt,
-[data-high-contrast='true'] .lesson-frame-vermilion,
-[data-high-contrast='true'] .lesson-frame-emerald,
-[data-high-contrast='true'] .lesson-frame-marigold,
-[data-high-contrast='true'] .lesson-frame-ink,
+[data-high-contrast='true'] .liquid-glass-pro,
+[data-high-contrast='true'] .modern-bento-tile {
+  border-color: #111827 !important;
+  border-width: 1.5px !important;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: #000000 !important;
+}
+
+[data-high-contrast='true'] .studio-panel,
+[data-high-contrast='true'] .studio-card .studio-card,
+[data-high-contrast='true'] .studio-card .studio-panel,
+[data-high-contrast='true'] .modern-bento-tile .studio-card,
+[data-high-contrast='true'] .liquid-glass-pro .studio-card {
+  border-color: rgba(17, 24, 39, 0.35) !important;
+  border-width: 1px !important;
+  box-shadow: none !important;
+}
+
 [data-high-contrast='true'] .house-card-blue,
 [data-high-contrast='true'] .house-card-cobalt,
 [data-high-contrast='true'] .house-card-red,
@@ -1528,25 +1564,14 @@
 [data-high-contrast='true'] .house-card-yellow,
 [data-high-contrast='true'] .house-card-marigold,
 [data-high-contrast='true'] .house-card-amber,
-[data-high-contrast='true'] [class*='bg-slate-50'],
-[data-high-contrast='true'] [class*='bg-indigo-50'],
-[data-high-contrast='true'] [class*='bg-blue-50'],
-[data-high-contrast='true'] [class*='bg-emerald-50'],
-[data-high-contrast='true'] [class*='bg-amber-50'],
-[data-high-contrast='true'] [class*='bg-rose-50'] {
+[data-high-contrast='true'] .lesson-frame-cobalt,
+[data-high-contrast='true'] .lesson-frame-vermilion,
+[data-high-contrast='true'] .lesson-frame-emerald,
+[data-high-contrast='true'] .lesson-frame-marigold,
+[data-high-contrast='true'] .lesson-frame-ink {
   border-color: #111827 !important;
   background: #ffffff !important;
-  background-color: #ffffff !important;
-  background-image: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
   color: #000000 !important;
-}
-
-[data-high-contrast='true'] [class*='border-slate-'],
-[data-high-contrast='true'] [class*='border-indigo-'],
-[data-high-contrast='true'] [class*='border-blue-'] {
-  border-color: #111827 !important;
 }
 
 [data-high-contrast='true'] .text-slate-400,
@@ -2264,18 +2289,188 @@ select:not(.no-glass):focus {
 
 [data-design-theme='modern'] .liquid-glass-card,
 [data-design-theme='modern'] .liquid-glass-pro,
-[data-design-theme='modern'] .studio-card {
+[data-design-theme='modern'] .studio-card,
+[data-design-theme='modern'] .studio-card-interactive,
+[data-design-theme='modern'] .surface-elevated,
+[data-design-theme='modern'] .house-card-blue,
+[data-design-theme='modern'] .house-card-cobalt,
+[data-design-theme='modern'] .house-card-red,
+[data-design-theme='modern'] .house-card-vermilion,
+[data-design-theme='modern'] .house-card-green,
+[data-design-theme='modern'] .house-card-emerald,
+[data-design-theme='modern'] .house-card-yellow,
+[data-design-theme='modern'] .house-card-marigold,
+[data-design-theme='modern'] .house-card-amber,
+[data-design-theme='modern'] .lesson-frame-cobalt,
+[data-design-theme='modern'] .lesson-frame-vermilion,
+[data-design-theme='modern'] .lesson-frame-emerald,
+[data-design-theme='modern'] .lesson-frame-marigold,
+[data-design-theme='modern'] .lesson-frame-ink {
   border-width: 1px;
-  border-color: rgba(17, 24, 39, 0.09);
+  border-color: rgba(15, 23, 42, 0.08);
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border-radius: var(--year-radius, 1.25rem);
   box-shadow:
-    0 12px 30px -18px rgba(17, 24, 39, 0.14),
-    0 2px 6px rgba(17, 24, 39, 0.03),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    0 12px 32px -18px rgba(15, 23, 42, 0.16),
+    0 2px 6px rgba(15, 23, 42, 0.035),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
 }
 
+[data-color-mode='dark'] [data-design-theme='modern'] .liquid-glass-card,
+[data-color-mode='dark'] [data-design-theme='modern'] .liquid-glass-pro,
+[data-color-mode='dark'] [data-design-theme='modern'] .studio-card,
+[data-color-mode='dark'] [data-design-theme='modern'] .studio-card-interactive,
+[data-color-mode='dark'] [data-design-theme='modern'] .surface-elevated,
+[data-color-mode='dark'] [data-design-theme='modern'] .modern-bento-tile,
+[data-color-mode='dark'] [data-design-theme='modern'] .house-card-blue,
+[data-color-mode='dark'] [data-design-theme='modern'] .house-card-cobalt,
+[data-color-mode='dark'] [data-design-theme='modern'] .house-card-red,
+[data-color-mode='dark'] [data-design-theme='modern'] .house-card-vermilion,
+[data-color-mode='dark'] [data-design-theme='modern'] .house-card-green,
+[data-color-mode='dark'] [data-design-theme='modern'] .house-card-emerald,
+[data-color-mode='dark'] [data-design-theme='modern'] .house-card-yellow,
+[data-color-mode='dark'] [data-design-theme='modern'] .house-card-marigold,
+[data-color-mode='dark'] [data-design-theme='modern'] .house-card-amber,
+[data-color-mode='dark'] [data-design-theme='modern'] .lesson-frame-cobalt,
+[data-color-mode='dark'] [data-design-theme='modern'] .lesson-frame-vermilion,
+[data-color-mode='dark'] [data-design-theme='modern'] .lesson-frame-emerald,
+[data-color-mode='dark'] [data-design-theme='modern'] .lesson-frame-marigold,
+[data-color-mode='dark'] [data-design-theme='modern'] .lesson-frame-ink {
+  border-color: rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  box-shadow:
+    0 16px 36px -18px rgba(2, 6, 23, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Eliminate nested wireframe boxes ("too many lines") across ALL portals */
+[data-design-theme='modern'] .studio-card .studio-card,
+[data-design-theme='modern'] .studio-card .studio-panel,
+[data-design-theme='modern'] .modern-bento-tile .studio-card,
+[data-design-theme='modern'] .modern-bento-tile .studio-panel,
+[data-design-theme='modern'] .liquid-glass-card .studio-card,
+[data-design-theme='modern'] .liquid-glass-card .studio-panel,
+[data-design-theme='modern'] .liquid-glass-pro .studio-card,
+[data-design-theme='modern'] .liquid-glass-pro .studio-panel,
+[data-design-theme='modern'] [class*='house-card-'] .studio-card,
+[data-design-theme='modern'] [class*='lesson-frame-'] .studio-card,
+[data-design-theme='modern'] [class*='house-card-'] .studio-panel,
+[data-design-theme='modern'] [class*='lesson-frame-'] .studio-panel {
+  border-width: 1px;
+  border-color: rgba(15, 23, 42, 0.06);
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+[data-color-mode='dark'] [data-design-theme='modern'] .studio-card .studio-card,
+[data-color-mode='dark'] [data-design-theme='modern'] .studio-card .studio-panel,
+[data-color-mode='dark'] [data-design-theme='modern'] .modern-bento-tile .studio-card,
+[data-color-mode='dark'] [data-design-theme='modern'] .liquid-glass-card .studio-card,
+[data-color-mode='dark'] [data-design-theme='modern'] .liquid-glass-pro .studio-card {
+  border-color: rgba(148, 163, 184, 0.14);
+  background: rgba(15, 23, 42, 0.5);
+  box-shadow: none;
+}
+
+/* Current-Lesson Photographic Liquid Glass Card Backdrops (WCAG AA readable scrim) */
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .studio-card,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .liquid-glass-card,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .modern-bento-tile,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .surface-elevated,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-blue,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-cobalt,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-red,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-vermilion,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-green,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-emerald,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-yellow,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-marigold,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-amber,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .lesson-frame-cobalt,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .lesson-frame-vermilion,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .lesson-frame-emerald,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .lesson-frame-marigold,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .lesson-frame-ink {
+  background-image:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.89) 0%,
+      rgba(248, 250, 252, 0.84) 55%,
+      var(--active-lesson-tint-soft, rgba(255, 255, 255, 0.82)) 100%
+    ),
+    var(--active-lesson-bg-image);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .studio-card,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .liquid-glass-card,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .modern-bento-tile,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .surface-elevated,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-blue,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-cobalt,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-red,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-vermilion,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-green,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-emerald,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-yellow,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-marigold,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .house-card-amber,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .lesson-frame-cobalt,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .lesson-frame-vermilion,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .lesson-frame-emerald,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .lesson-frame-marigold,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .lesson-frame-ink {
+  background-image:
+    linear-gradient(
+      145deg,
+      rgba(15, 23, 42, 0.9) 0%,
+      rgba(15, 23, 42, 0.84) 55%,
+      rgba(17, 24, 39, 0.86) 100%
+    ),
+    var(--active-lesson-bg-image);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Keep nested inner cards clean solid-tinted glass (no noisy stacked photos) */
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .studio-card .studio-card,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .studio-card .studio-panel,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .studio-card .liquid-glass-card,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .studio-card .surface-elevated,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .liquid-glass-card .studio-card,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .liquid-glass-card .surface-elevated,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .modern-bento-tile .studio-card,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .liquid-glass-pro .studio-card,
+[data-has-lesson-bg='true'] [data-design-theme='modern'] .liquid-glass-pro .surface-elevated,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .studio-card .studio-card,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .studio-card .studio-panel,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .studio-card .liquid-glass-card,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .studio-card .surface-elevated,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .liquid-glass-card .studio-card,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .liquid-glass-card .surface-elevated,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .modern-bento-tile .studio-card,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .liquid-glass-pro .studio-card,
+[data-color-mode='dark'][data-has-lesson-bg='true'] [data-design-theme='modern'] .liquid-glass-pro .surface-elevated {
+  background-image: none;
+}
+
+/* Soften thick stacked outlines on rounded cards and tactile buttons */
 [data-design-theme='modern'] .border-2.rounded-2xl,
 [data-design-theme='modern'] .border-2.rounded-3xl {
   border-width: 1px;
+}
+
+[data-design-theme='modern'] .tactile-pill {
+  border-width: 1px 1px 3px 1px;
 }
 
 [data-design-theme='modern'] .prism-segmented-track {
@@ -2342,20 +2537,26 @@ select:not(.no-glass):focus {
   --ink-secondary: #cbd5e1;
   --tw-ring-offset-color: #090f1e;
 
-  /* Phase 2 Semantic @theme Token Dark Parity (Midnight Obsidian Glass) */
+  /* Semantic @theme Token Dark Parity (Midnight Obsidian Glass) */
+  --color-house-royal: #60a5fa;
+  --color-house-navy: #f8fafc;
+  --color-house-gold: #fbbf24;
+  --color-house-gold-deep: #fcd34d;
+  --color-house-gold-tint: rgba(245, 158, 11, 0.2);
+
   --color-canvas: #090f1e;
   --color-surface: #0f172a;
   --color-ink-primary: #f8fafc;
   --color-ink-secondary: #cbd5e1;
-  --color-brass: #e0b35e;
+  --color-brass: #fbbf24;
 
   --color-strand-systems: #60a5fa;
   --color-strand-systems-deep: #93c5fd;
   --color-strand-systems-tint: rgba(37, 84, 212, 0.22);
 
-  --color-strand-media: #fb7185;
-  --color-strand-media-deep: #fda4af;
-  --color-strand-media-tint: rgba(224, 78, 50, 0.2);
+  --color-strand-media: #f4846d;
+  --color-strand-media-deep: #fbb4a5;
+  --color-strand-media-tint: rgba(224, 78, 50, 0.22);
 
   --color-strand-programming: #34d399;
   --color-strand-programming-deep: #6ee7b7;
@@ -2363,7 +2564,7 @@ select:not(.no-glass):focus {
 
   --color-strand-data: #fbbf24;
   --color-strand-data-deep: #fcd34d;
-  --color-strand-data-tint: rgba(217, 138, 22, 0.2);
+  --color-strand-data-tint: rgba(245, 158, 11, 0.2);
 }
 
 [data-color-mode='dark'] body {
@@ -2372,22 +2573,22 @@ select:not(.no-glass):focus {
 
 /* Global dark-mode solid strand button/badge contrast safeguards (WCAG AA >= 4.5:1 with text-white) */
 [data-color-mode='dark'] .bg-strand-systems.text-white {
-  background-color: #2563eb;
+  background-color: #1e3a8a;
 }
 [data-color-mode='dark'] .bg-strand-programming.text-white {
-  background-color: #047857;
+  background-color: #0b6650;
 }
 [data-color-mode='dark'] .bg-strand-media.text-white {
-  background-color: #be123c;
+  background-color: #b2361f;
 }
 [data-color-mode='dark'] .bg-strand-systems-deep.text-white {
-  background-color: #1d4ed8;
+  background-color: #1e3a8a;
 }
 [data-color-mode='dark'] .bg-strand-programming-deep.text-white {
   background-color: #065f46;
 }
 [data-color-mode='dark'] .bg-strand-media-deep.text-white {
-  background-color: #9f1239;
+  background-color: #962b17;
 }
 [data-color-mode='dark'] .bg-strand-data-deep.text-white {
   background-color: #b45309;
@@ -2529,7 +2730,7 @@ select:not(.no-glass):focus {
 .dark .bg-\[\#F7F6F2\],
 [data-color-mode='dark'] .bg-\[\#f7f6f2\],
 .dark .bg-\[\#f7f6f2\] {
-  background-color: #090f1e !important;
+  background-color: rgba(9, 15, 30, 0.72) !important;
 }
 
 [data-color-mode='dark'] .bg-surface,
@@ -2851,14 +3052,23 @@ select:not(.no-glass):focus {
 .dark .bg-\[\#FFE600\],
 [data-color-mode='dark'] .bg-amber-400,
 .dark .bg-amber-400 {
-  color: #0a1138 !important;
+  background-color: #f59e0b !important;
+  color: #0f172a !important;
+}
+
+[data-color-mode='dark'] .bg-blue-600.text-white,
+.dark .bg-blue-600.text-white {
+  background-color: #2554d4 !important;
+  color: #ffffff !important;
 }
 
 [data-color-mode='dark'] .bg-strand-data *,
 .dark .bg-strand-data *,
 [data-color-mode='dark'] .bg-\[\#FFE600\] *,
-.dark .bg-\[\#FFE600\] * {
-  color: inherit;
+.dark .bg-\[\#FFE600\] *,
+[data-color-mode='dark'] .bg-amber-400 *,
+.dark .bg-amber-400 * {
+  color: #0f172a !important;
 }
 
 /* Dark-Calibrated SEND Reading Overlays (Preserves Tint Without Light Glare) */

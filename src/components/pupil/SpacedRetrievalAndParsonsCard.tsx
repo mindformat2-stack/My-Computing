@@ -411,7 +411,7 @@ export function SpacedRetrievalAndParsonsCard({
                           aria-label={isExcluded ? 'Restore block' : 'Exclude distractor block'}
                           className={`rounded-lg border px-2 py-1 text-xs font-sans font-bold transition-colors ${
                             isExcluded
-                              ? 'border-indigo-300 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 no-underline'
+                              ? 'border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100 no-underline'
                               : 'border-slate-300 bg-white text-slate-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700'
                           }`}
                         >

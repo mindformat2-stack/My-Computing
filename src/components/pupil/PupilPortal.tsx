@@ -101,6 +101,16 @@ import { ProfileAvatar } from '../shared/ProfileAvatar';
 import { HouseStyleIcon, SchoolBrandMark } from '../shared/SchoolBrandMark';
 import { SpeechButton } from '../shared/SpeechButton';
 import { TopicPlaceholderScene } from '../shared/TopicPlaceholderScene';
+import { WellnessBreakCard } from '../shared/WellnessBreakCard';
+import {
+  PHYSICAL_SAFETY_TIPS,
+  WELLNESS_BONUS_XP,
+  WELLNESS_SESSION_INTERVAL_MS,
+  WELLNESS_SNOOZE_MS,
+  getSafetyTipByIndex,
+  recordWellnessBreakComplete,
+  type PhysicalSafetyTip,
+} from '../../utils/physicalSafety';
 import { AiStudyCoach } from './AiStudyCoach';
 import { CinematicRewardModal } from './CinematicRewardModal';
 import type { ActiveGameId } from './GameHubView';
@@ -1073,6 +1083,7 @@ export function PupilPortal({
         setSelectedTerm(classActiveTerm);
       }
       if (classActiveSlot) {
+        setExplicitWeekId(null);
         setSelectedWeekId(classActiveSlot.week.id);
       }
     }
@@ -1095,6 +1106,8 @@ export function PupilPortal({
       }
     }
   }, [resolvedSlots, selectedWeekId, currentSlot, classActiveSlot]);
+
+  const [explicitWeekId, setExplicitWeekId] = useState<string | null>(null);
 
   const forcedLesson = useMemo(
     () => dataService.getForcedLessonForStudent(liveStudent),
@@ -1121,17 +1134,21 @@ export function PupilPortal({
     if (restrictToCurrentLesson) {
       return currentSlot;
     }
+    const targetId = explicitWeekId ?? selectedWeekId;
     return (
       resolvedSlots.find(
         (s) =>
-          s.week.id === selectedWeekId &&
+          s.week.id === targetId &&
           ((s.status === 'current' || s.status === 'unlocked') ||
             (classActiveSlot && s.week.id === classActiveSlot.week.id))
       ) ?? currentSlot
     );
-  }, [resolvedSlots, selectedWeekId, currentSlot, restrictToCurrentLesson, classActiveSlot]);
+  }, [resolvedSlots, explicitWeekId, selectedWeekId, currentSlot, restrictToCurrentLesson, classActiveSlot]);
 
   const activeLesson =
+    (!restrictToCurrentLesson && explicitWeekId && activeSlot?.lesson
+      ? activeSlot.lesson
+      : null) ??
     forcedLessonObj ??
     activeSlot?.lesson ??
     (classActiveTerm === selectedTerm ? classActiveLesson : null) ??
@@ -1211,6 +1228,87 @@ export function PupilPortal({
     setActiveTabState('pack');
     setRequestedJourneyStep({ step: 4, nonce: Date.now() });
   }, [activePushedFocusSignal?.mode, activePushedFocusSignal?.pushedAt]);
+
+  // Physical Safety & Healthy Screen Habits (20-min timer + teacher Class Stretch sync)
+  const [wellnessOpen, setWellnessOpen] = useState(false);
+  const [wellnessTipIdx, setWellnessTipIdx] = useState(0);
+  const [wellnessTeacherTriggered, setWellnessTeacherTriggered] = useState(false);
+  const wellnessTimerRef = useRef<number | null>(null);
+  const lastStretchSignalRef = useRef<string | null>(null);
+
+  const scheduleWellnessTimer = useCallback((delayMs: number) => {
+    if (wellnessTimerRef.current !== null) {
+      window.clearTimeout(wellnessTimerRef.current);
+      wellnessTimerRef.current = null;
+    }
+    wellnessTimerRef.current = window.setTimeout(() => {
+      wellnessTimerRef.current = null;
+      setWellnessTeacherTriggered(false);
+      setWellnessTipIdx((prev) => (prev + 1) % PHYSICAL_SAFETY_TIPS.length);
+      setWellnessOpen(true);
+    }, delayMs);
+  }, []);
+
+  useEffect(() => {
+    scheduleWellnessTimer(WELLNESS_SESSION_INTERVAL_MS);
+    return () => {
+      if (wellnessTimerRef.current !== null) {
+        window.clearTimeout(wellnessTimerRef.current);
+        wellnessTimerRef.current = null;
+      }
+    };
+  }, [scheduleWellnessTimer]);
+
+  useEffect(() => {
+    if (activePushedFocusSignal?.mode !== 'stretch-break') return;
+    const sigKey = `${activePushedFocusSignal.pushedAt}`;
+    if (lastStretchSignalRef.current === sigKey) return;
+    lastStretchSignalRef.current = sigKey;
+    setWellnessTeacherTriggered(true);
+    setWellnessTipIdx(0); // ByteFox 20-20-20 Eye Rule for whole-class stretch
+    setWellnessOpen(true);
+  }, [activePushedFocusSignal?.mode, activePushedFocusSignal?.pushedAt]);
+
+  const handleOpenWellnessBreak = useCallback((tipId?: string) => {
+    setWellnessTeacherTriggered(false);
+    if (tipId) {
+      const idx = PHYSICAL_SAFETY_TIPS.findIndex((t) => t.id === tipId);
+      if (idx >= 0) setWellnessTipIdx(idx);
+    }
+    setWellnessOpen(true);
+  }, []);
+
+  const handleCompleteWellnessBreak = useCallback(
+    (_tip: PhysicalSafetyTip) => {
+      recordWellnessBreakComplete(liveStudent.code);
+      dataService.recordGamifiedCorrectAnswer(liveStudent.code, {
+        bonusCoins: WELLNESS_BONUS_XP,
+        crackEgg: false,
+        label: 'Healthy Coder Bonus',
+      });
+      dispatchCompanionCheer({
+        kind: 'xp',
+        message: `Healthy Coder Bonus! +${WELLNESS_BONUS_XP} XP for taking a screen break!`,
+      });
+      setWellnessTeacherTriggered(false);
+      scheduleWellnessTimer(WELLNESS_SESSION_INTERVAL_MS);
+    },
+    [liveStudent.code, scheduleWellnessTimer]
+  );
+
+  const handleSnoozeWellnessBreak = useCallback(() => {
+    setWellnessOpen(false);
+    setWellnessTeacherTriggered(false);
+    scheduleWellnessTimer(WELLNESS_SNOOZE_MS);
+  }, [scheduleWellnessTimer]);
+
+  const handleDismissWellnessBreak = useCallback(() => {
+    setWellnessOpen(false);
+    setWellnessTeacherTriggered(false);
+    scheduleWellnessTimer(WELLNESS_SESSION_INTERVAL_MS);
+  }, [scheduleWellnessTimer]);
+
+  const activeWellnessTip = useMemo(() => getSafetyTipByIndex(wellnessTipIdx), [wellnessTipIdx]);
   const [requestedPackCategory, setRequestedPackCategory] = useState<{
     category: PackCategory;
     nonce: number;
@@ -1458,10 +1556,18 @@ export function PupilPortal({
     subTab: LessonSubTab;
     scrollTarget?: 'stage' | 'goals' | 'quiz';
     packCategory?: PackCategory;
+    weekId?: string;
   }) => {
+    const resolvedTargetLesson = opts.weekId
+      ? resolvedSlots.find((s) => s.week.id === opts.weekId)?.lesson ?? activeLesson
+      : activeLesson;
+    if (opts.weekId && !restrictToCurrentLesson) {
+      setExplicitWeekId(opts.weekId);
+      setSelectedWeekId(opts.weekId);
+    }
     navigatePupilRoute('pack', opts.subTab);
-    if (opts.subTab === 'presentation' && activeLesson) {
-      dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'slidesViewed');
+    if (opts.subTab === 'presentation' && resolvedTargetLesson) {
+      dataService.markLessonStepCompleted(liveStudent.code, resolvedTargetLesson.id, 'slidesViewed');
     }
     if (opts.packCategory) {
       setRequestedPackCategory((prev) => ({
@@ -1826,7 +1932,7 @@ export function PupilPortal({
         <a href="#pupil-main-content" className="skip-to-content">
           Skip to safety check
         </a>
-        <header className="studio-header !h-14 no-print">
+        <header className="studio-header min-h-14 no-print">
           <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-3 sm:px-5">
             <div className="flex items-center gap-2 shrink-0">
               <SchoolBrandMark
@@ -1945,10 +2051,8 @@ export function PupilPortal({
       }
       data-extra-time={accessibilityPrefs.extraTimeNoPressure ? 'true' : undefined}
       data-home-mode={isHomeMode ? 'true' : undefined}
-      className={`min-h-screen flex flex-col text-ink-primary overflow-x-hidden ${
-        isHomeMode
-          ? 'bg-gradient-to-b from-[#F5F1E8] via-[#FAF7F0] to-[#F1F6F3] dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/40'
-          : 'atelier-canvas'
+      className={`min-h-screen flex flex-col text-ink-primary overflow-x-hidden atelier-canvas ${
+        isHomeMode ? 'bg-amber-50/20 dark:bg-emerald-950/15' : ''
       }`}
     >
       {/* Interactive SEND Reading Ruler Overlay */}
@@ -1964,7 +2068,7 @@ export function PupilPortal({
         Skip to my lesson
       </a>
       {/* Clean Single Top Bar: Brand + Student Name | 3 Big Tabs | Help, Theme, Sound, Aa, Exit */}
-      <header className="studio-header !h-14 no-print">
+      <header className="studio-header min-h-14 no-print">
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-3 sm:px-5">
           <div className="flex items-center gap-2 shrink-0">
             <div className="shrink-0">
@@ -2561,6 +2665,28 @@ export function PupilPortal({
           <p className="mx-auto flex max-w-6xl items-center justify-center gap-2 font-display text-sm font-extrabold tracking-wide">
             Final 3 Minutes — Wrap-Up! Finish your Quick Check &amp; Traffic Light before signing out
           </p>
+        </div>
+      )}
+      {activePushedFocusSignal?.mode === 'stretch-break' && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="no-print border-b-2 border-emerald-800 bg-emerald-600 px-4 py-2.5 text-center text-white shadow-sm"
+        >
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-3">
+            <p className="font-display text-sm font-extrabold tracking-wide">
+              <span aria-hidden="true">🧘</span> 20-20-20 Class Stretch — Rest your eyes &amp; stretch for 20 seconds!
+            </p>
+            {!wellnessOpen && (
+              <button
+                type="button"
+                onClick={() => handleOpenWellnessBreak(PHYSICAL_SAFETY_TIPS[0].id)}
+                className="min-h-[44px] inline-flex items-center justify-center rounded-xl border border-white/60 bg-white px-3 text-xs font-extrabold text-emerald-900 hover:bg-emerald-50"
+              >
+                Open Break Card
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -3356,6 +3482,7 @@ export function PupilPortal({
                   lessonAudioRate={lessonAudio.rate}
                   onToggleAudio={lessonAudio.toggle}
                   onToggleAudioRate={lessonAudio.toggleRate}
+                  onStartWellnessBreak={handleOpenWellnessBreak}
                   onOpenWeekSwitcher={
                     !restrictToCurrentLesson && !forcedLesson?.lockedToLesson
                       ? () => setMissionDrawer((prev) => (prev === "weeks" ? null : "weeks"))
@@ -4220,8 +4347,7 @@ export function PupilPortal({
             }}
             onSelectUnit={setJourneyUnitId}
             onOpenWeekMaterial={(weekId, subTab) => {
-              setSelectedWeekId(weekId);
-              openLessonMaterial({ subTab, scrollTarget: 'stage' });
+              openLessonMaterial({ weekId, subTab, scrollTarget: 'stage' });
             }}
             onLevelUpObjective={handleLevelUpObjective}
           />
@@ -4255,7 +4381,10 @@ export function PupilPortal({
         {/* ======================== TAB D1: STUDENT ACHIEVEMENT GALLERY & STAR SHOWCASE ======================== */}
         {(activeTab === 'gallery' || activeTab === 'trophies') && (
           <div className="space-y-6">
-            <PupilSkillPassportCard student={liveStudent} />
+            <PupilSkillPassportCard
+              student={liveStudent}
+              onStartWellnessBreak={() => handleOpenWellnessBreak()}
+            />
 
             {/* Pro-Social Collaborative Class Computing Goal (Zero Individual Leaderboard) */}
             <section
@@ -4663,7 +4792,7 @@ export function PupilPortal({
       ) : (
         <nav
           aria-label="Pupil portal sections"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-2.5 py-2 pb-safe shadow-[0_-4px_20px_rgba(15,23,42,0.08)] no-print"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/60 dark:border-slate-700/70 bg-white/78 dark:bg-slate-900/80 backdrop-blur-xl px-2.5 py-2 pb-safe shadow-[0_-8px_28px_rgba(15,23,42,0.1)] no-print"
         >
           <div
             role="tablist"
@@ -4717,6 +4846,16 @@ export function PupilPortal({
           </div>
         </nav>
       )}
+
+      <WellnessBreakCard
+        open={wellnessOpen}
+        tip={activeWellnessTip}
+        teacherTriggered={wellnessTeacherTriggered}
+        reducedMotion={Boolean(accessibilityPrefs.reducedMotion)}
+        onComplete={handleCompleteWellnessBreak}
+        onSnooze={handleSnoozeWellnessBreak}
+        onDismiss={handleDismissWellnessBreak}
+      />
     </div>
   );
 }

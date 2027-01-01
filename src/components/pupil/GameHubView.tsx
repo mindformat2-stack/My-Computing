@@ -553,7 +553,7 @@ export function GameHubView({
                   label: 'Total',
                   value: `${mainTotalScore} · Lv ${rankLevel}`,
                   tone: 'blue',
-                  icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
+                  icon: <Star className="h-3.5 w-3.5 text-blue-300 fill-blue-300" />,
                 },
                 {
                   label: 'Best',

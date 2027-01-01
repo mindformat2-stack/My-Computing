@@ -37,8 +37,8 @@ test('Layout Workshop — Student Portal enforces 4 focused button-navigated scr
   assert.match(ragSrc, /SharedLabSafetyBanner/);
   assert.match(ragSrc, /I&apos;m Still Here/);
 
-  // PupilPortal: 56px top bar (!h-14), 1-tap Mute button, wrap-up SSE jump to Step 4
-  assert.match(pupilSrc, /studio-header !h-14/);
+  // PupilPortal: 56px min-height top bar (min-h-14), 1-tap Mute button, wrap-up SSE jump to Step 4
+  assert.match(pupilSrc, /studio-header min-h-14/);
   assert.match(pupilSrc, /aria-label=\{audioMuted \? 'Unmute all sound' : 'Mute all sound'\}/);
   assert.match(pupilSrc, /activePushedFocusSignal\?\.mode === 'wrap-up'/);
   assert.match(pupilSrc, /setRequestedJourneyStep\(\{ step: 4, nonce: Date\.now\(\) \}\)/);

@@ -103,8 +103,8 @@ test('buildStandaloneHtml injects exactly one House-Style header & footer with M
 test('src/index.css defines 3-tier uniform button height tokens, native dark mode, and print override', () => {
   const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
   assert.ok(css.includes('--studio-btn-h-sm: 36px;'));
-  assert.ok(css.includes('--studio-btn-h-md: 40px;'));
-  assert.ok(css.includes('--studio-btn-h-lg: 44px;'));
+  assert.ok(css.includes('--studio-btn-h-md: 44px;'));
+  assert.ok(css.includes('--studio-btn-h-lg: 48px;'));
   assert.ok(css.includes("[data-color-mode='dark']"));
   assert.ok(css.includes('color-scheme: light dark;'));
   assert.ok(css.includes('.arcade-fibre-flow'));

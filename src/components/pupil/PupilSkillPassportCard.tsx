@@ -8,6 +8,7 @@ import {
   type SkillPassportTier,
 } from '../../utils/finalEightFeaturesEngine';
 import { printHtmlDocument } from '../../utils/printHelper';
+import { ScreenSmartPassportCard } from '../shared/ScreenSmartPassportCard';
 
 const TIER_STYLE: Record<SkillPassportTier, { badge: string; bar: string }> = {
   Starter: { badge: 'bg-slate-100 text-slate-700 border-slate-200', bar: 'bg-slate-400' },
@@ -19,9 +20,10 @@ const TIER_STYLE: Record<SkillPassportTier, { badge: string; bar: string }> = {
 
 interface PupilSkillPassportCardProps {
   student: Student;
+  onStartWellnessBreak?: () => void;
 }
 
-export function PupilSkillPassportCard({ student }: PupilSkillPassportCardProps) {
+export function PupilSkillPassportCard({ student, onStartWellnessBreak }: PupilSkillPassportCardProps) {
   const db = useAfLDatabase();
   const passport = useMemo(() => computePupilSkillPassport(db, student), [db, student]);
   const overallStyle = TIER_STYLE[passport.overallTier];
@@ -37,6 +39,7 @@ export function PupilSkillPassportCard({ student }: PupilSkillPassportCardProps)
   };
 
   return (
+    <>
     <section className="studio-card p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3.5">
         <div className="space-y-1">
@@ -119,5 +122,14 @@ export function PupilSkillPassportCard({ student }: PupilSkillPassportCardProps)
         </span>
       </div>
     </section>
+
+    <div className="mt-5">
+      <ScreenSmartPassportCard
+        studentCode={student.code}
+        studentName={student.displayName}
+        onStartBreak={onStartWellnessBreak}
+      />
+    </div>
+    </>
   );
 }

@@ -859,305 +859,154 @@ export function renderArticulatedCompanionFrame(params: RigRenderParams): void {
   const strideSin = Math.sin(omega);
   const strideCos = Math.cos(omega);
 
-  if (characterId === 'cyber-rover') {
-    // Grounded tank-tread drive: ZERO limb floating — real rolling wheel hubs + radar sweep + claw flex
-    const speedFactor = seq === 'peek' ? 0 : seq === 'jetpack' ? 1.8 : 1.0;
-    const wheelAngle = (distancePx / Math.max(12, destW * 0.11)) * Math.sign(dir || 1);
-    const suspensionBob =
-      seq === 'peek'
-        ? Math.sin(omega * 0.8) * 1.1
-        : Math.sin(omega * 2.2) * (seq === 'jetpack' ? 2.4 : 1.4);
+  // Unified 24-FPS whole-body kinematics — NEVER slices legs/arms/heads apart!
+  // Keeps every character 100% cohesive while giving each body its authentic motion feel.
+  const isWalking = seq === 'walk';
+  const isCruise = seq === 'jetpack';
+  const isPeek = seq === 'peek';
 
-    // 1. Grounded tank treads (never lift away from baseline)
-    drawCroppedRegion(ctx, image, 0, rig.hipSplitY - 0.02, 1, 1 - (rig.hipSplitY - 0.02), destX, destY, destW, destH);
+  if (characterId === 'cyber-rover') {
+    // Grounded tank-tread drive: cohesive body with micro-suspension bob & real rolling wheels
+    const speedFactor = isPeek ? 0 : isCruise ? 1.85 : 1.0;
+    const wheelAngle = (distancePx / Math.max(12, destW * 0.11)) * Math.sign(dir || 1);
+    const suspensionBob = isPeek
+      ? Math.sin(omega * 0.85) * 1.1
+      : Math.sin(omega * 2.4) * (isCruise ? 2.2 : 1.25);
+    const pitchRad = isPeek
+      ? Math.sin(omega * 0.7) * 0.015
+      : isCruise
+        ? -0.025 + Math.sin(omega * 1.8) * 0.014
+        : Math.sin(omega * 1.2) * 0.012;
+
+    const pivotX = destX + destW * 0.5;
+    const pivotY = destY + destH * 0.96;
+
+    // Grounded soft contact shadow
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(pivotX, destY + destH * 0.985, destW * 0.44, destH * 0.04, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(pivotX, pivotY + suspensionBob);
+    ctx.rotate(pitchRad);
+    ctx.drawImage(image, -destW * 0.5, -destH * 0.96, destW, destH);
+    ctx.restore();
+
     drawRoverTreadMechanics(
       ctx,
       rig,
       destX,
-      destY,
+      destY + suspensionBob * 0.35,
       destW,
       destH,
       wheelAngle,
       speedFactor,
       frameIndex,
-      seq === 'jetpack'
+      isCruise
     );
-
-    // 2. Suspended blue/white chassis
-    drawCroppedRegion(
-      ctx,
-      image,
-      0,
-      rig.headSplitY - 0.02,
-      0.73,
-      rig.hipSplitY - rig.headSplitY + 0.04,
-      destX,
-      destY,
-      destW,
-      destH,
-      {
-        offsetY: suspensionBob,
-        rotateRad: Math.sin(omega) * (seq === 'jetpack' ? 0.045 : 0.018),
-        pivotXNorm: 0.45,
-        pivotYNorm: 0.9,
-      }
-    );
-
-    // 3. Articulated silver mechanical claw flexing & grabbing
-    if (rig.clawBox) {
-      const c = rig.clawBox;
-      const clawAngle =
-        seq === 'peek'
-          ? Math.sin(omega * 2.0) * 0.18
-          : seq === 'grapple'
-            ? -0.06
-            : Math.sin(omega * 1.4) * 0.09;
-      drawCroppedRegion(ctx, image, c.x, c.y, c.w, c.h, destX, destY, destW, destH, {
-        offsetY: suspensionBob,
-        offsetX: seq === 'grapple' ? 3 : 0,
-        pivotXNorm: (c.pivotX - c.x) / c.w,
-        pivotYNorm: (c.pivotY - c.y) / c.h,
-        rotateRad: clawAngle,
-      });
-    }
-
-    // 4. Head housing with gentle gyro tilt
-    drawCroppedRegion(
-      ctx,
-      image,
-      0.24,
-      0.14,
-      0.56,
-      rig.headSplitY - 0.1,
-      destX,
-      destY,
-      destW,
-      destH,
-      {
-        offsetY: suspensionBob * 1.25,
-        pivotXNorm: 0.5,
-        pivotYNorm: 0.92,
-        rotateRad: Math.sin(omega * 0.7 - 0.3) * 0.035,
-      }
-    );
-
-    // 5. Spinning green radar dish sweeping left-right at 24 FPS
-    if (rig.radarBox) {
-      const r = rig.radarBox;
-      drawCroppedRegion(ctx, image, r.x, r.y, r.w, r.h, destX, destY, destW, destH, {
-        offsetY: suspensionBob * 1.35,
-        pivotXNorm: (r.pivotX - r.x) / r.w,
-        pivotYNorm: (r.pivotY - r.y) / r.h,
-        rotateRad: Math.sin(omega * 1.15) * 0.24,
-        scaleX: 0.78 + 0.22 * Math.abs(Math.cos(omega * 1.15)),
-      });
-    }
-
-    drawSignatureVfx(ctx, meta, seq, destX, destY, destW, destH, quantisedSec, frameIndex);
+    drawSignatureVfx(ctx, meta, seq, destX, destY + suspensionBob, destW, destH, quantisedSec, frameIndex);
     ctx.restore();
     return;
   }
 
   if (characterId === 'sky-dash') {
-    // Athletic hoverboard surfer: carving knee-flex, body lean, ion cushion & energy wake
-    const carveAngle =
-      seq === 'peek'
-        ? Math.sin(omega * 0.8) * 0.04
-        : Math.sin(omega) * (seq === 'jetpack' ? 0.08 : 0.06);
-    const kneeFlex = Math.abs(strideSin) * (seq === 'peek' ? 1.5 : 3.2);
+    // Smooth hoverboard surfer: whole-body carving bank + buoyant float + ion wake
+    const carveAngle = isPeek
+      ? Math.sin(omega * 0.85) * 0.035
+      : isCruise
+        ? 0.08 + Math.sin(omega * 1.1) * 0.045
+        : Math.sin(omega * 0.95) * 0.055;
+    const hoverLift = Math.sin(omega * 1.35) * (isPeek ? 2.5 : isCruise ? 5.5 : 4.0);
+    const scaleX = 1 + Math.sin(omega * 1.35) * 0.015;
+    const scaleY = 1 - Math.sin(omega * 1.35) * 0.015;
 
-    // 1. Hoverboard deck staying beneath boots with smooth tilt
-    drawCroppedRegion(ctx, image, 0, 0.78, 1, 0.22, destX, destY, destW, destH, {
-      rotateRad: carveAngle * 0.65,
-      pivotXNorm: 0.5,
-      pivotYNorm: 0.5,
-    });
+    const pivotX = destX + destW * 0.5;
+    const pivotY = destY + destH * 0.94;
 
-    // 2. Flexing bent-knee legs
-    drawCroppedRegion(ctx, image, 0.14, 0.5, 0.72, 0.31, destX, destY, destW, destH, {
-      offsetY: kneeFlex * 0.5,
-      scaleY: 1 - kneeFlex * 0.008,
-      pivotXNorm: 0.52,
-      pivotYNorm: 0.95,
-    });
+    // Soft floating ground shadow shrinks slightly as hoverboard rises
+    const shadowScale = Math.max(0.76, 1 - (hoverLift + 6) * 0.014);
+    ctx.save();
+    ctx.fillStyle = 'rgba(14, 165, 233, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(pivotX, destY + destH * 0.985, destW * 0.38 * shadowScale, destH * 0.036 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 
-    // 3. Leaning upper torso, arms & jetpack
-    drawCroppedRegion(ctx, image, 0.05, 0.17, 0.9, 0.38, destX, destY, destW, destH, {
-      offsetY: kneeFlex,
-      offsetX: seq === 'jetpack' ? 2.5 : 0,
-      rotateRad: carveAngle * 1.2 + (seq === 'jetpack' ? 0.09 : 0.03),
-      pivotXNorm: 0.48,
-      pivotYNorm: 0.9,
-    });
+    ctx.save();
+    ctx.translate(pivotX, pivotY - hoverLift - 3);
+    ctx.rotate(carveAngle);
+    ctx.scale(scaleX, scaleY);
+    ctx.drawImage(image, -destW * 0.5, -destH * 0.94, destW, destH);
+    ctx.restore();
 
-    // 4. Aerodynamic helmet head stabilising horizon gaze
-    drawCroppedRegion(ctx, image, 0.42, 0, 0.42, 0.3, destX, destY, destW, destH, {
-      offsetY: kneeFlex * 1.1,
-      offsetX: seq === 'jetpack' ? 3 : 0,
-      rotateRad: -carveAngle * 0.35 + (seq === 'peek' ? Math.sin(omega * 0.7) * 0.05 : 0),
-      pivotXNorm: 0.45,
-      pivotYNorm: 0.9,
-    });
-
-    drawSignatureVfx(ctx, meta, seq, destX, destY, destW, destH, quantisedSec, frameIndex);
+    drawSignatureVfx(ctx, meta, seq, destX, destY - hoverLift - 3, destW, destH, quantisedSec, frameIndex);
     ctx.restore();
     return;
   }
 
-  // Standard articulated bipedal / tailed / expressive rig for remaining 9 companions
-  const isWalking = seq === 'walk';
-  const isLeaping = seq === 'grapple';
-  const isCruise = seq === 'jetpack';
-  const isPeek = seq === 'peek';
+  // Cohesive Pixar-style squash-and-stretch whole-body animation for all bipedal/expressive companions
+  const isHeavy = characterId === 'datapanda' || characterId === 'robot-inventor';
+  const isBouncy =
+    characterId === 'bytefox' || characterId === 'sparkychip' || characterId === 'pixelina';
 
-  const bodyBounce = isWalking
-    ? Math.abs(strideSin) * (characterId === 'datapanda' ? 2.6 : 4.2)
-    : isLeaping
-      ? -3
-      : isCruise
-        ? Math.sin(omega * 0.9) * 2.5
-        : Math.sin(omega * 0.75) * 1.8;
-
-  const torsoLean = isWalking
-    ? strideSin * (characterId === 'datapanda' ? 0.075 : 0.04)
+  // Smooth step bounce grounded firmly at the feet (bottom pivot)
+  const stepPhase = Math.abs(strideSin);
+  const hopHeight = isWalking
+    ? stepPhase * (isHeavy ? 4.2 : isBouncy ? 9.5 : 6.4)
     : isCruise
-      ? 0.07
-      : isLeaping
-        ? -0.05
-        : Math.sin(omega * 0.7) * 0.025;
+      ? 4.0 + Math.sin(omega * 1.2) * 3.8
+      : Math.sin(omega * 0.9) * 2.2;
 
-  const squash = rig.rigidTorso
-    ? 0
-    : isWalking
-      ? Math.pow(Math.max(0, -Math.abs(strideSin) + 0.25), 1.2) * 0.05
-      : 0;
+  // Classic weight-shift wobble (keeps both feet attached & planted on the silhouette!)
+  const leanRad = isWalking
+    ? strideCos * (isHeavy ? 0.068 : isBouncy ? 0.055 : 0.045)
+    : isCruise
+      ? 0.075 + Math.sin(omega * 1.1) * 0.03
+      : Math.sin(omega * 0.85) * 0.035;
 
-  // 1. Secondary fluffy tail / flowing hair behind body (overlapping action with lag!)
-  if (rig.tailBox) {
-    const t = rig.tailBox;
-    const wag = Math.sin(omega - 0.65) * (isWalking ? 0.22 : isPeek ? 0.16 : 0.28);
-    drawCroppedRegion(ctx, image, t.x, t.y, t.w, t.h, destX, destY, destW, destH, {
-      offsetY: -bodyBounce * 0.55,
-      pivotXNorm: (t.pivotX - t.x) / t.w,
-      pivotYNorm: (t.pivotY - t.y) / t.h,
-      rotateRad: wag,
-    });
-  }
+  // Volume-conserving squash-and-stretch on impact vs. push-off
+  const impactAmount = isWalking ? Math.pow(Math.max(0, 1 - stepPhase), 2.0) : 0;
+  const stretchAmount = isWalking ? Math.pow(stepPhase, 1.5) : 0;
+  const scaleX = isPeek
+    ? 1 + Math.sin(omega * 0.9) * 0.02
+    : isCruise
+      ? 0.985 + Math.sin(omega * 1.2) * 0.015
+      : 1 + impactAmount * (isHeavy ? 0.045 : 0.06) - stretchAmount * (isHeavy ? 0.02 : 0.032);
+  const scaleY = 1 / scaleX;
 
-  // 2. Left & right legs striding independently in opposite phase
-  const splitX = rig.centerSplitX;
-  const hipY = rig.hipSplitY;
-  const legStrideX = isWalking ? (characterId === 'sparkychip' ? 5.5 : 4.2) : isLeaping ? 3.5 : 0;
-  const legLiftY = isWalking ? (characterId === 'sparkychip' ? 5.0 : 4.5) : 0;
+  const pivotX = destX + destW * 0.5;
+  const pivotY = destY + destH * 0.985;
 
-  // Left leg (back-left in front view)
-  const leftSwing = isWalking ? strideSin : isLeaping ? -0.8 : isCruise ? -0.45 : 0;
-  const leftLift = isWalking ? Math.max(0, strideSin) * legLiftY : isLeaping ? 3.5 : 0;
-  drawCroppedRegion(ctx, image, 0, hipY - 0.03, splitX + 0.03, 1 - (hipY - 0.03), destX, destY, destW, destH, {
-    offsetX: leftSwing * legStrideX,
-    offsetY: -leftLift,
-    pivotXNorm: 0.72,
-    pivotYNorm: 0.08,
-    rotateRad: leftSwing * (characterId === 'datapanda' ? 0.08 : 0.14),
-  });
-
-  // Right leg (opposite phase — grounded when left lifts!)
-  const rightSwing = isWalking ? -strideSin : isLeaping ? 0.8 : isCruise ? 0.35 : 0;
-  const rightLift = isWalking ? Math.max(0, -strideSin) * legLiftY : isLeaping ? 2 : 0;
-  drawCroppedRegion(ctx, image, splitX - 0.03, hipY - 0.03, 1 - (splitX - 0.03), 1 - (hipY - 0.03), destX, destY, destW, destH, {
-    offsetX: rightSwing * legStrideX,
-    offsetY: -rightLift,
-    pivotXNorm: 0.28,
-    pivotYNorm: 0.08,
-    rotateRad: rightSwing * (characterId === 'datapanda' ? 0.08 : 0.14),
-  });
-
-  // 3. Torso (central body) with subtle breathing / volume-conserving squash-and-stretch
-  // Clip out articulated tailBox & rightArmX regions so moving parts never ghost-duplicate!
-  const torsoTop = rig.headSplitY - 0.025;
-  const torsoH = hipY - torsoTop + 0.05;
-  const torsoDx = destX;
-  const torsoDy = destY + torsoTop * destH - bodyBounce;
-  const torsoDw = destW;
-  const torsoDh = torsoH * destH;
-
+  // Ground contact shadow that breathes accurately with jump height
+  const shadowScale = Math.max(0.7, 1 - hopHeight * 0.022);
   ctx.save();
-  ctx.translate(torsoDx + torsoDw * 0.5, torsoDy + torsoDh * 0.85);
-  ctx.rotate(torsoLean);
-  if (!rig.rigidTorso) {
-    ctx.scale(1 + squash * 0.55, 1 - squash * 0.65);
-  }
-  ctx.translate(-torsoDx - torsoDw * 0.5, -torsoDy - torsoDh * 0.85);
-
-  if (rig.tailBox || rig.rightArmX !== undefined) {
-    ctx.beginPath();
-    ctx.rect(destX - 2, destY - 2, destW + 4, destH + 4);
-    if (rig.tailBox) {
-      const t = rig.tailBox;
-      ctx.rect(destX + t.x * destW, destY + t.y * destH, t.w * destW, t.h * destH);
-    }
-    if (rig.rightArmX !== undefined) {
-      ctx.rect(
-        destX + rig.rightArmX * destW,
-        destY + rig.headSplitY * destH,
-        (1 - rig.rightArmX) * destW,
-        (hipY - rig.headSplitY) * destH
-      );
-    }
-    ctx.clip('evenodd');
-  }
-  ctx.drawImage(
-    image,
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(
+    pivotX,
+    destY + destH * 0.985,
+    destW * 0.36 * shadowScale,
+    destH * 0.036 * shadowScale,
     0,
-    torsoTop * ih,
-    iw,
-    torsoH * ih,
-    torsoDx,
-    torsoDy,
-    torsoDw,
-    torsoDh
+    0,
+    Math.PI * 2
   );
+  ctx.fill();
   ctx.restore();
 
-  // 4. Optional expressive wave on outer arm slice for waving characters during peek/walk
-  if (rig.rightArmX !== undefined) {
-    const waveAngle = isPeek
-      ? Math.sin(omega * 1.6) * 0.22
-      : isWalking
-        ? strideCos * 0.14
-        : Math.sin(omega * 1.2) * 0.12;
-    drawCroppedRegion(
-      ctx,
-      image,
-      rig.rightArmX - 0.015,
-      rig.headSplitY - 0.02,
-      1 - (rig.rightArmX - 0.015),
-      hipY - rig.headSplitY + 0.02,
-      destX,
-      destY,
-      destW,
-      destH,
-      {
-        offsetY: -bodyBounce,
-        pivotXNorm: 0.08,
-        pivotYNorm: 0.55,
-        rotateRad: waveAngle,
-      }
-    );
-  }
+  // Draw the entire character coherently from the foot baseline pivot — ZERO broken limbs!
+  ctx.save();
+  ctx.translate(pivotX, pivotY - hopHeight);
+  ctx.rotate(leanRad);
+  ctx.scale(scaleX, scaleY);
+  ctx.drawImage(image, -destW * 0.5, -destH * 0.985, destW, destH);
+  ctx.restore();
 
-  // 5. Head / ears / helmet with secondary phase lag & friendly nod
-  const headTilt =
-    Math.sin(omega * 0.9 - 0.35) * (isPeek ? 0.075 : isWalking ? 0.045 : 0.055);
-  drawCroppedRegion(ctx, image, 0.06, 0, 0.88, rig.headSplitY + 0.03, destX, destY, destW, destH, {
-    offsetY: -bodyBounce * 1.18,
-    pivotXNorm: 0.5,
-    pivotYNorm: 0.92,
-    rotateRad: headTilt + torsoLean * 0.35,
-  });
-
-  // 6. Live character-specific HiDPI VFX (bars, sparks, steam, rainbow dots, code glyphs)
-  drawSignatureVfx(ctx, meta, seq, destX, destY, destW, destH, quantisedSec, frameIndex);
+  // Live character-specific HiDPI VFX (dust puffs, sparkles, steam, rainbow dots, code glyphs)
+  drawSignatureVfx(ctx, meta, seq, destX, destY - hopHeight, destW, destH, quantisedSec, frameIndex);
 
   ctx.restore();
 }

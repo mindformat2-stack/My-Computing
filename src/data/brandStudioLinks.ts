@@ -1,7 +1,8 @@
+import { HOUSE_BRAND, HOUSE_STRANDS } from '../config/houseStyleTheme';
 import type { Unit, YearGroup } from '../types/afl';
 
 /**
- * Master Brand Studio — Exact Verbatim House Style Tokens & Deep Links
+ * Master Brand Studio — Canonical House Style Tokens & Deep Links
  * Brand: MyComputing — Think · Code · Create
  * School: Newton International School West Bay
  * Educator: Mr. Mohammed Omar · Computing Teacher
@@ -11,34 +12,37 @@ export const MASTER_BRAND_STUDIO_URL =
   'https://mycomputing.ai.studio';
 
 export const HOUSE_STYLE_TOKENS = {
-  canvasPaper: '#F7F6F2',
-  elevatedSurface: '#FFFFFF',
-  primaryInk: '#111827',
-  secondaryInk: '#475467',
+  royalBlue: HOUSE_BRAND.royalBlue,
+  deepNavy: HOUSE_BRAND.deepNavy,
+  warmGold: HOUSE_BRAND.warmGold,
+  canvasPaper: HOUSE_BRAND.canvasPaper,
+  elevatedSurface: HOUSE_BRAND.elevatedSurface,
+  primaryInk: HOUSE_BRAND.inkPrimary,
+  secondaryInk: HOUSE_BRAND.inkSecondary,
   strands: {
     networks: {
       key: 'networks',
-      label: 'Computing Systems & Networks',
-      signalName: 'Cobalt Signal',
-      hex: '#2554D4',
+      label: HOUSE_STRANDS.systems.label,
+      signalName: HOUSE_STRANDS.systems.signalName,
+      hex: HOUSE_STRANDS.systems.hex,
     },
     media: {
       key: 'media',
-      label: 'Creating Media',
-      signalName: 'Vermilion Spark',
-      hex: '#E04E32',
+      label: HOUSE_STRANDS.media.label,
+      signalName: HOUSE_STRANDS.media.signalName,
+      hex: HOUSE_STRANDS.media.hex,
     },
     programming: {
       key: 'programming',
-      label: 'Programming',
-      signalName: 'Emerald Logic',
-      hex: '#0F8B6D',
+      label: HOUSE_STRANDS.programming.label,
+      signalName: HOUSE_STRANDS.programming.signalName,
+      hex: HOUSE_STRANDS.programming.hex,
     },
     data: {
       key: 'data',
-      label: 'Data & Information',
-      signalName: 'Marigold Data',
-      hex: '#D98A16',
+      label: HOUSE_STRANDS.data.label,
+      signalName: HOUSE_STRANDS.data.signalName,
+      hex: HOUSE_STRANDS.data.hex,
     },
   },
   fonts: {
@@ -46,6 +50,7 @@ export const HOUSE_STYLE_TOKENS = {
     body: 'Plus Jakarta Sans',
     mono: 'IBM Plex Mono',
     educator: 'Cormorant Garamond Italic',
+    arabic: 'Noto Sans Arabic',
   },
 } as const;
 

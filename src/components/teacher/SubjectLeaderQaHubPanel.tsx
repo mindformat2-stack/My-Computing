@@ -37,7 +37,7 @@ const QA_TYPE_META: Record<
   },
   'work-scrutiny': {
     label: 'Work Scrutiny',
-    badgeClass: 'bg-purple-100 text-purple-900 border-purple-200',
+    badgeClass: 'bg-amber-100 text-amber-900 border-amber-200',
     icon: FileSearch,
   },
   'pupil-voice': {

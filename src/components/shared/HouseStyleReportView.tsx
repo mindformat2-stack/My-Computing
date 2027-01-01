@@ -38,7 +38,7 @@ function renderInline(text: string) {
       return (
         <code
           key={idx}
-          className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[12px] font-medium text-blue-900 dark:bg-slate-800 dark:text-sky-200"
+          className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[12px] font-medium text-strand-systems-deep dark:bg-slate-800 dark:text-blue-200"
         >
           {seg.text}
         </code>
@@ -219,7 +219,7 @@ export function HouseStyleReportView({
                       >
                         <span
                           aria-hidden="true"
-                          className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-700 dark:bg-sky-400"
+                          className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-strand-systems-deep dark:bg-blue-400"
                         />
                         <span className="min-w-0 flex-1">
                           {item.label ? (

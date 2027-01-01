@@ -174,39 +174,39 @@ export function buildPupilYearbookHtml(db: AfLDatabase, student: Student): strin
   return `<div class="yb-doc">
   <style>
     @page { size: A4 portrait; margin: 12mm; }
-    .yb-doc { font-family: 'Plus Jakarta Sans', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif; color: #111827; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .yb-hero { border: 2px solid #1E3A8A; border-radius: 12px; padding: 14px 18px; background: #F8FAFC; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 14px; }
-    .yb-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #2554D4; margin: 0 0 3px 0; }
-    .yb-hero h1 { font-size: 20px; margin: 0 0 4px 0; color: #0F172A; }
+    .yb-doc { font-family: 'Plus Jakarta Sans', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif; color: #0F172A; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .yb-hero { border: 2px solid #1E3A8A; border-top: 5px solid #F59E0B; border-radius: 12px; padding: 14px 18px; background: #F8FAFC; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+    .yb-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #1E3A8A; margin: 0 0 3px 0; }
+    .yb-hero h1 { font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', 'Noto Sans Arabic', sans-serif; font-size: 20px; margin: 0 0 4px 0; color: #0F172A; }
     .yb-subtitle { font-size: 12px; color: #475569; margin: 0; }
     .yb-meta-right { text-align: right; font-size: 11px; color: #334155; }
     .stat-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
     .stat-box { border: 1px solid #CBD5E1; border-radius: 10px; padding: 8px; background: #FFFFFF; text-align: center; }
-    .stat-label { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #64748B; }
-    .stat-val { font-size: 16px; font-weight: 800; color: #1E3A8A; margin: 2px 0; }
+    .stat-label { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #475569; }
+    .stat-val { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 15px; font-weight: 800; color: #1E3A8A; margin: 2px 0; }
     .stat-sub { font-size: 10px; color: #475569; }
-    .yb-doc h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #0B6650; border-bottom: 1.5px solid #E2E8F0; padding-bottom: 4px; margin: 14px 0 8px 0; }
+    .yb-doc h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #1E3A8A; border-bottom: 2px solid #F59E0B; padding-bottom: 4px; margin: 14px 0 8px 0; }
     .yb-doc table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 12px; }
     .yb-doc thead { display: table-header-group; }
     .yb-doc tr { break-inside: avoid; page-break-inside: avoid; }
-    .yb-doc th, .yb-doc td { border: 1px solid #E2E8F0; padding: 6px 8px; text-align: left; }
-    .yb-doc th { background: #F1F5F9; font-weight: 800; color: #334155; }
+    .yb-doc th, .yb-doc td { border: 1px solid #CBD5E1; padding: 6px 8px; text-align: left; }
+    .yb-doc th { background: #1E3A8A; font-weight: 800; color: #FFFFFF; }
     .gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .proj-card { border: 1px solid #CBD5E1; border-radius: 10px; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
     .proj-img { width: 100%; height: 105px; object-fit: cover; display: block; background: #F8FAFC; }
     .proj-placeholder { height: 64px; display: flex; align-items: center; justify-content: center; background: #EEF3FF; color: #1E3A8A; font-weight: 800; font-size: 12px; }
     .proj-body { padding: 8px 10px; }
     .proj-title { font-size: 11px; font-weight: 800; color: #0F172A; }
-    .proj-meta { font-size: 10px; color: #64748B; }
+    .proj-meta { font-size: 10px; color: #475569; }
     .proj-note { font-size: 10.5px; color: #334155; margin: 4px 0 0 0; font-style: italic; }
-    .fb-card { border-left: 4px solid #0B6650; background: #F8FAFC; border-radius: 0 8px 8px 0; padding: 8px 10px; margin-bottom: 8px; font-size: 11px; break-inside: avoid; page-break-inside: avoid; }
-    .fb-www { color: #065F46; margin-bottom: 2px; }
-    .fb-ebi { color: #9A3412; margin-bottom: 2px; }
-    .fb-meta { font-size: 9.5px; color: #64748B; }
+    .fb-card { border-left: 4px solid #1E3A8A; background: #F8FAFC; border-radius: 0 8px 8px 0; padding: 8px 10px; margin-bottom: 8px; font-size: 11px; break-inside: avoid; page-break-inside: avoid; }
+    .fb-www { color: #0B6650; margin-bottom: 2px; }
+    .fb-ebi { color: #92400E; margin-bottom: 2px; }
+    .fb-meta { font-size: 9.5px; color: #475569; }
     .badges-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
     .badge-pill { display: inline-block; border: 1px solid #CBD5E1; background: #F8FAFC; border-radius: 999px; padding: 4px 10px; font-size: 10.5px; font-weight: 700; color: #1E3A8A; }
     .badge-gold { border-color: #F59E0B; background: #FFFBEB; color: #92400E; }
-    .muted { font-size: 11px; color: #64748B; font-style: italic; }
+    .muted { font-size: 11px; color: #475569; font-style: italic; }
   </style>
 
   <div class="yb-hero">
@@ -228,12 +228,12 @@ export function buildPupilYearbookHtml(db: AfLDatabase, student: Student): strin
     ${termCellsHtml}
     <div class="stat-box">
       <div class="stat-label">Year Mean</div>
-      <div class="stat-val">${yearAvg !== null ? `${yearAvg}/25` : '—'}</div>
+      <div class="stat-val"><bdi dir="ltr">${yearAvg !== null ? `${yearAvg}/25` : '—'}</bdi></div>
       <div class="stat-sub">Practical Mark</div>
     </div>
     <div class="stat-box">
       <div class="stat-label">Quiz Mastery</div>
-      <div class="stat-val">${quizAvg !== null ? `${quizAvg}%` : '—'}</div>
+      <div class="stat-val"><bdi dir="ltr">${quizAvg !== null ? `${quizAvg}%` : '—'}</bdi></div>
       <div class="stat-sub">${scores.length} check-ins</div>
     </div>
   </div>

@@ -26,17 +26,17 @@ export const AMBIENT_THEMES: Record<AmbientThemeKey, AmbientThemeDefinition> = {
     key: 'default',
     label: 'Default Studio Theme',
     baseGradientLight:
-      'linear-gradient(135deg, #EEF6FF 0%, #FFF9F0 36%, #FFF1EB 68%, #E6F0FF 100%)',
+      'linear-gradient(135deg, #E4F0FF 0%, #FFF4E6 34%, #FFEAE3 68%, #DCF0FF 100%)',
     baseGradientDark:
-      'linear-gradient(135deg, #071022 0%, #0C1A38 40%, #101A33 72%, #09152B 100%)',
-    waveA: 'rgba(29, 78, 216, 0.16)',
-    waveB: 'rgba(253, 186, 116, 0.18)',
-    waveC: 'rgba(125, 211, 252, 0.22)',
+      'linear-gradient(135deg, #07122B 0%, #0D1E42 40%, #151D3D 72%, #081833 100%)',
+    waveA: 'rgba(37, 84, 212, 0.28)',
+    waveB: 'rgba(249, 115, 22, 0.24)',
+    waveC: 'rgba(14, 165, 233, 0.30)',
     sparklePrimary: '#F59E0B',
     sparkleSecondary: '#FFFFFF',
-    tileTint: 'rgba(255, 255, 255, 0.34)',
-    tileBorder: 'rgba(29, 78, 216, 0.14)',
-    watermarkColor: 'rgba(29, 78, 216, 0.08)',
+    tileTint: 'rgba(255, 255, 255, 0.38)',
+    tileBorder: 'rgba(37, 84, 212, 0.2)',
+    watermarkColor: 'rgba(37, 84, 212, 0.11)',
     watermarkKind: 'none',
     characterPool: ['bitbot', 'novacoder', 'pixelina', 'sparkychip', 'datapanda', 'skydash'],
   },
@@ -44,17 +44,17 @@ export const AMBIENT_THEMES: Record<AmbientThemeKey, AmbientThemeDefinition> = {
     key: 'coding',
     label: 'Coding & Algorithms',
     baseGradientLight:
-      'linear-gradient(135deg, #E8F5FF 0%, #E7FBF5 42%, #FFF8E8 76%, #E5F4FF 100%)',
+      'linear-gradient(135deg, #DEF4FF 0%, #D9F9EE 42%, #FFF3D6 76%, #DBEFFF 100%)',
     baseGradientDark:
-      'linear-gradient(135deg, #061321 0%, #072026 45%, #161F2A 78%, #071525 100%)',
-    waveA: 'rgba(15, 139, 109, 0.18)',
-    waveB: 'rgba(56, 189, 248, 0.2)',
-    waveC: 'rgba(245, 158, 11, 0.16)',
+      'linear-gradient(135deg, #061829 0%, #072A2E 45%, #172330 78%, #071B2E 100%)',
+    waveA: 'rgba(15, 139, 109, 0.28)',
+    waveB: 'rgba(14, 165, 233, 0.28)',
+    waveC: 'rgba(245, 158, 11, 0.24)',
     sparklePrimary: '#0F8B6D',
     sparkleSecondary: '#F59E0B',
-    tileTint: 'rgba(236, 253, 245, 0.38)',
-    tileBorder: 'rgba(15, 139, 109, 0.18)',
-    watermarkColor: 'rgba(15, 139, 109, 0.1)',
+    tileTint: 'rgba(236, 253, 245, 0.44)',
+    tileBorder: 'rgba(15, 139, 109, 0.24)',
+    watermarkColor: 'rgba(15, 139, 109, 0.12)',
     watermarkKind: 'coding',
     characterPool: ['bitbot', 'bytefox', 'datapanda', 'glitchbug', 'turret', 'mazerover'],
   },
@@ -62,17 +62,17 @@ export const AMBIENT_THEMES: Record<AmbientThemeKey, AmbientThemeDefinition> = {
     key: 'systems',
     label: 'Computer Systems, Networks & Hardware',
     baseGradientLight:
-      'linear-gradient(135deg, #EAF1F8 0%, #E4F8FC 40%, #F0EEF9 74%, #E6EFFA 100%)',
+      'linear-gradient(135deg, #DFEBFF 0%, #D8F5FC 40%, #EAE5FF 74%, #D9ECFF 100%)',
     baseGradientDark:
-      'linear-gradient(135deg, #07101E 0%, #0B1F30 42%, #13182E 76%, #071321 100%)',
-    waveA: 'rgba(37, 84, 212, 0.16)',
-    waveB: 'rgba(6, 182, 212, 0.18)',
-    waveC: 'rgba(167, 139, 250, 0.16)',
+      'linear-gradient(135deg, #081428 0%, #0B253A 42%, #191B3A 76%, #07182B 100%)',
+    waveA: 'rgba(37, 84, 212, 0.28)',
+    waveB: 'rgba(6, 182, 212, 0.28)',
+    waveC: 'rgba(124, 58, 237, 0.22)',
     sparklePrimary: '#38BDF8',
     sparkleSecondary: '#FFFFFF',
-    tileTint: 'rgba(241, 245, 249, 0.42)',
-    tileBorder: 'rgba(56, 189, 248, 0.22)',
-    watermarkColor: 'rgba(37, 84, 212, 0.09)',
+    tileTint: 'rgba(241, 245, 249, 0.46)',
+    tileBorder: 'rgba(56, 189, 248, 0.26)',
+    watermarkColor: 'rgba(37, 84, 212, 0.12)',
     watermarkKind: 'systems',
     characterPool: ['sparkychip', 'gearbot', 'novacoder', 'bytefox', 'mazerover'],
   },
@@ -80,17 +80,17 @@ export const AMBIENT_THEMES: Record<AmbientThemeKey, AmbientThemeDefinition> = {
     key: 'media',
     label: 'Creating Media',
     baseGradientLight:
-      'linear-gradient(135deg, #FFF1EC 0%, #FFF9DC 38%, #F4EEFF 74%, #FFECE6 100%)',
+      'linear-gradient(135deg, #FFE5DD 0%, #FFF2C4 38%, #EDE3FF 74%, #FFE1D9 100%)',
     baseGradientDark:
-      'linear-gradient(135deg, #1A0F18 0%, #1F1912 42%, #181129 76%, #1B1019 100%)',
-    waveA: 'rgba(244, 107, 83, 0.18)',
-    waveB: 'rgba(250, 204, 21, 0.18)',
-    waveC: 'rgba(167, 139, 250, 0.18)',
-    sparklePrimary: '#F46B53',
+      'linear-gradient(135deg, #21101C 0%, #261C12 42%, #1E1336 76%, #24121E 100%)',
+    waveA: 'rgba(224, 78, 50, 0.28)',
+    waveB: 'rgba(245, 158, 11, 0.26)',
+    waveC: 'rgba(139, 92, 246, 0.24)',
+    sparklePrimary: '#E04E32',
     sparkleSecondary: '#FACC15',
-    tileTint: 'rgba(255, 247, 237, 0.42)',
-    tileBorder: 'rgba(244, 107, 83, 0.18)',
-    watermarkColor: 'rgba(244, 107, 83, 0.1)',
+    tileTint: 'rgba(255, 247, 237, 0.46)',
+    tileBorder: 'rgba(224, 78, 50, 0.24)',
+    watermarkColor: 'rgba(224, 78, 50, 0.12)',
     watermarkKind: 'media',
     characterPool: ['pixelina', 'sketchfox', 'skydash', 'bitbot'],
   },
@@ -98,17 +98,17 @@ export const AMBIENT_THEMES: Record<AmbientThemeKey, AmbientThemeDefinition> = {
     key: 'data',
     label: 'Data & Information',
     baseGradientLight:
-      'linear-gradient(135deg, #E8FBF4 0%, #EAF4FF 42%, #FDF5E6 76%, #E7F9F2 100%)',
+      'linear-gradient(135deg, #DAF9EE 0%, #DCEEFF 42%, #FFF0D1 76%, #D7F7EC 100%)',
     baseGradientDark:
-      'linear-gradient(135deg, #061A16 0%, #091829 42%, #1E1911 76%, #071915 100%)',
-    waveA: 'rgba(16, 185, 129, 0.18)',
-    waveB: 'rgba(59, 130, 246, 0.16)',
-    waveC: 'rgba(245, 166, 35, 0.18)',
+      'linear-gradient(135deg, #06211C 0%, #091F36 42%, #261D10 76%, #07201A 100%)',
+    waveA: 'rgba(16, 185, 129, 0.28)',
+    waveB: 'rgba(37, 99, 235, 0.25)',
+    waveC: 'rgba(217, 138, 22, 0.26)',
     sparklePrimary: '#10B981',
     sparkleSecondary: '#F5A623',
-    tileTint: 'rgba(236, 253, 245, 0.4)',
-    tileBorder: 'rgba(16, 185, 129, 0.2)',
-    watermarkColor: 'rgba(16, 185, 129, 0.1)',
+    tileTint: 'rgba(236, 253, 245, 0.44)',
+    tileBorder: 'rgba(16, 185, 129, 0.25)',
+    watermarkColor: 'rgba(16, 185, 129, 0.12)',
     watermarkKind: 'data',
     characterPool: ['datapanda', 'bytefox', 'sparkychip', 'pixelina'],
   },
@@ -116,23 +116,73 @@ export const AMBIENT_THEMES: Record<AmbientThemeKey, AmbientThemeDefinition> = {
     key: 'safety',
     label: 'E-Safety, Revision & Mini-Games',
     baseGradientLight:
-      'linear-gradient(135deg, #E6FAFC 0%, #FFF8E1 42%, #E8F0FF 76%, #E4F8FA 100%)',
+      'linear-gradient(135deg, #D9F7FC 0%, #FFF2C9 42%, #DDE8FF 76%, #D7F5FA 100%)',
     baseGradientDark:
-      'linear-gradient(135deg, #061820 0%, #1C1A0E 42%, #0B1633 76%, #061821 100%)',
-    waveA: 'rgba(20, 184, 166, 0.18)',
-    waveB: 'rgba(245, 158, 11, 0.18)',
-    waveC: 'rgba(29, 78, 216, 0.16)',
+      'linear-gradient(135deg, #07202B 0%, #241F0D 42%, #0C1A3D 76%, #07202B 100%)',
+    waveA: 'rgba(13, 148, 136, 0.28)',
+    waveB: 'rgba(245, 158, 11, 0.26)',
+    waveC: 'rgba(37, 84, 212, 0.25)',
     sparklePrimary: '#F59E0B',
     sparkleSecondary: '#14B8A6',
-    tileTint: 'rgba(240, 253, 250, 0.4)',
-    tileBorder: 'rgba(20, 184, 166, 0.2)',
-    watermarkColor: 'rgba(29, 78, 216, 0.09)',
+    tileTint: 'rgba(240, 253, 250, 0.45)',
+    tileBorder: 'rgba(20, 184, 166, 0.26)',
+    watermarkColor: 'rgba(37, 84, 212, 0.12)',
     watermarkKind: 'safety',
     characterPool: ['studycoach', 'bitbot', 'datapanda', 'skydash', 'sparkychip'],
   },
 };
 
-export type ActiveUnitInput = Pick<Unit, 'id' | 'title' | 'strand'> | string | null | undefined;
+export type ActiveUnitInput =
+  | (Pick<Unit, 'id' | 'title' | 'strand'> & Partial<Pick<Unit, 'yearGroup'>>)
+  | string
+  | null
+  | undefined;
+
+const YEAR_KEY_PREFIX: Record<string, string> = {
+  'Year 3': 'y3',
+  'Year 4': 'y4',
+  'Year 5': 'y5',
+  'Year 6': 'y6',
+};
+
+const THEME_FALLBACK_UNIT_VISUAL: Record<AmbientThemeKey, string | null> = {
+  default: null,
+  coding: '/assets/unit-visuals/y4-u3.jpg',
+  systems: '/assets/unit-visuals/y6-u1.jpg',
+  media: '/assets/unit-visuals/y4-u2.jpg',
+  data: '/assets/unit-visuals/y5-u4.jpg',
+  safety: '/assets/unit-visuals/y3-u5.jpg',
+};
+
+/**
+ * Resolves the real-world unit photograph path (`/assets/unit-visuals/yX-uY.jpg`)
+ * used as a subtle frosted card backdrop for the current lesson.
+ */
+export function resolveUnitCardBackgroundImage(
+  activeUnit?: ActiveUnitInput,
+  themeKey: AmbientThemeKey = 'default'
+): string | null {
+  if (activeUnit && typeof activeUnit !== 'string') {
+    const idMatch = (activeUnit.id ?? '').toLowerCase().match(/y([3-6])-u([1-6])/);
+    if (idMatch) {
+      return `/assets/unit-visuals/y${idMatch[1]}-u${idMatch[2]}.jpg`;
+    }
+    const yr = activeUnit.yearGroup ? YEAR_KEY_PREFIX[activeUnit.yearGroup] : undefined;
+    const titleMatch = (activeUnit.title ?? '').toLowerCase().match(/unit\s*([1-6])/);
+    if (yr && titleMatch) {
+      return `/assets/unit-visuals/${yr}-u${titleMatch[1]}.jpg`;
+    }
+    if (yr) {
+      return `/assets/unit-visuals/${yr}-u1.jpg`;
+    }
+  } else if (typeof activeUnit === 'string') {
+    const idMatch = activeUnit.toLowerCase().match(/y([3-6])-u([1-6])/);
+    if (idMatch) {
+      return `/assets/unit-visuals/y${idMatch[1]}-u${idMatch[2]}.jpg`;
+    }
+  }
+  return THEME_FALLBACK_UNIT_VISUAL[themeKey] ?? null;
+}
 
 export function resolveAmbientThemeKey(
   activeUnit?: ActiveUnitInput,

@@ -198,14 +198,14 @@ export function PupilUnitJourneyView({
                     if (!isUnlocked) return;
                     onOpenWeekMaterial(slot.week.id, 'learn');
                   }}
-                  className={`flex flex-col items-start rounded-xl border-2 p-2.5 text-left transition-all min-w-0 overflow-hidden ${
+                  className={`flex min-h-[82px] flex-col items-start justify-between rounded-xl border-2 p-3 text-left transition-all min-w-0 overflow-hidden ${
                     !isUnlocked
                       ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
                       : isSelectedWeek
-                        ? 'border-strand-systems bg-blue-50 text-ink-primary ring-2 ring-strand-systems/20 shadow-xs'
+                        ? 'border-blue-700 bg-blue-50 text-slate-950 ring-2 ring-blue-500/25 shadow-xs'
                         : done
-                          ? 'border-strand-programming/50 bg-emerald-50/60 text-ink-primary hover:border-strand-programming'
-                          : 'border-strand-data/55 bg-amber-50/50 text-ink-primary hover:border-strand-systems'
+                          ? 'border-emerald-500/60 bg-emerald-50/75 text-ink-primary hover:border-emerald-600'
+                          : 'border-amber-400/75 bg-amber-50/65 text-ink-primary hover:border-blue-600'
                   }`}
                 >
                   <div className="flex w-full items-center justify-between gap-1">

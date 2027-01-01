@@ -12,10 +12,10 @@ const ACCENT_STYLE: Record<
   { border: string; stripe: string; badgeBg: string; dot: string }
 > = {
   blue: {
-    border: 'border-sky-400/40',
+    border: 'border-blue-400/40',
     stripe: 'bg-strand-systems',
-    badgeBg: 'text-sky-300',
-    dot: 'bg-sky-400',
+    badgeBg: 'text-blue-300',
+    dot: 'bg-blue-400',
   },
   green: {
     border: 'border-emerald-400/40',
@@ -166,7 +166,7 @@ export function GameChildWindow({
                   label: 'Total',
                   value: `${mainTotalScore} · Lv${rankLevel}`,
                   tone: 'blue',
-                  icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
+                  icon: <Star className="h-3.5 w-3.5 text-blue-300 fill-blue-300" />,
                   hideBelowSm: true,
                 },
               ]}

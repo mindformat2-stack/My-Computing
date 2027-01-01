@@ -279,7 +279,7 @@ export function StaffCpdAndEdTechGovernancePanel({
                         onClick={() => setRatings((prev) => ({ ...prev, [area.id]: n }))}
                         className={`flex-1 rounded-lg py-1 text-xs font-extrabold tabular-nums transition ${
                           ratings[area.id] === n
-                            ? 'bg-indigo-600 text-white'
+                            ? 'bg-blue-600 text-white'
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                       >
@@ -446,7 +446,7 @@ export function StaffCpdAndEdTechGovernancePanel({
                   <div>
                     <p className="font-extrabold text-slate-900">
                       {e.courseTitle}{' '}
-                      <span className="font-semibold text-indigo-700 tabular-nums">
+                      <span className="font-semibold text-blue-700 tabular-nums">
                         ({e.hours}h)
                       </span>
                     </p>

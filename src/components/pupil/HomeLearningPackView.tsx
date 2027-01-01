@@ -40,6 +40,7 @@ import {
   ScratchLessonSpotlight,
 } from '../shared/ScratchVisualStudio';
 import { SpeechButton } from '../shared/SpeechButton';
+import { TaskProofUploader } from '../shared/TaskProofUploader';
 import { TopicPlaceholderScene } from '../shared/TopicPlaceholderScene';
 import { Year3OnlineSafetyCharter } from '../shared/Year3OnlineSafetyCharter';
 import { VisualCodePreview } from './VisualCodePreview';
@@ -681,7 +682,7 @@ export function HomeLearningPackView({
                   href={pack.tryAtHome.toolUrl.trim()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="tactile-btn-primary text-xs sm:text-sm px-4 whitespace-nowrap"
+                  className="tactile-btn-primary min-h-[44px] text-xs sm:text-sm px-4 whitespace-nowrap"
                 >
                   Open {pack.tryAtHome.toolName}
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -690,6 +691,14 @@ export function HomeLearningPackView({
                   <ScratchCopyLinkButton url={pack.tryAtHome.toolUrl.trim()} label="Copy Link" />
                 )}
               </div>
+            )}
+
+            {student && (
+              <TaskProofUploader
+                storageKey={`mycomputing_practical_proof_${student.code}_${lesson.id}_${selectedTier}`}
+                title={`Submit Your ${selectedTier === 'stretch' ? 'Stretch' : selectedTier === 'support' ? 'Support' : 'Core'} Creation`}
+                subtitle={`Finished designing in ${pack.tryAtHome.toolName}? Paste your share link or upload a photo/export file here as proof of your work.`}
+              />
             )}
 
             {!sequencedMode && (

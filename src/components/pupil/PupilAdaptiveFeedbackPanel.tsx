@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Lesson, Student } from '../../types/afl';
 import { BEHAVIOUR_LEVEL_META } from '../../utils/smartAutomationEngine';
+import { type TaskProofAttachment, TaskProofUploader } from '../shared/TaskProofUploader';
 
 interface PupilAdaptiveFeedbackPanelProps {
   student: Student;
@@ -26,6 +27,7 @@ export function PupilAdaptiveFeedbackPanel({
   const db = useAfLDatabase();
   const [rewardToast, setRewardToast] = useState<string | null>(null);
   const [dirtDrafts, setDirtDrafts] = useState<Record<string, string>>({});
+  const [packProofs, setPackProofs] = useState<Record<string, TaskProofAttachment | null>>({});
 
   const flashToast = (msg: string) => {
     setRewardToast(msg);
@@ -138,34 +140,64 @@ export function PupilAdaptiveFeedbackPanel({
             ))}
           </ol>
 
+          <TaskProofUploader
+            compact
+            storageKey={`mycomputing_rag_pack_proof_${student.code}_${activePack.id}`}
+            title="Show Proof of Your Mission"
+            subtitle="Add a project link or upload a photo/file before marking this challenge complete."
+            requiredHint={
+              !activePack.completedByPupil
+                ? 'Attach a link or file above to unlock the "Mark Activity Done" button.'
+                : undefined
+            }
+            onProofChange={(proof) =>
+              setPackProofs((prev) => ({
+                ...prev,
+                [activePack.id]: proof,
+              }))
+            }
+          />
+
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {onJumpToAction && (
               <button
                 type="button"
                 onClick={() => onJumpToAction(activePack.recommendedAction)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition ${packTheme.btnCls}`}
+                className={`min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs sm:text-sm font-extrabold transition ${packTheme.btnCls}`}
               >
-                <Compass className="h-3.5 w-3.5" />
+                <Compass className="h-4 w-4" />
                 {actionLabel}
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-4 w-4" />
               </button>
             )}
 
-            {!activePack.completedByPupil && (
-              <button
-                type="button"
-                onClick={() => {
-                  const ok = dataService.completeAdaptiveRagPack(activePack.id, student.code);
-                  if (ok) {
-                    flashToast('Awesome effort! +15 Points & +15 XP added for finishing your RAG Activity Pack!');
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-strand-programming/40 bg-white px-4 py-2 text-xs font-extrabold text-strand-programming-deep hover:bg-strand-programming-tint"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Mark Activity Done (+15 Points)
-              </button>
-            )}
+            {!activePack.completedByPupil && (() => {
+              const hasProof = Boolean(packProofs[activePack.id]);
+              return (
+                <button
+                  type="button"
+                  disabled={!hasProof}
+                  onClick={() => {
+                    if (!hasProof) {
+                      flashToast('Please add a link or upload a file first as proof of your work.');
+                      return;
+                    }
+                    const ok = dataService.completeAdaptiveRagPack(activePack.id, student.code);
+                    if (ok) {
+                      flashToast('Awesome effort! +15 Points & +15 XP added for finishing your RAG Activity Pack!');
+                    }
+                  }}
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border-2 px-4 py-2 text-xs sm:text-sm font-extrabold transition-all ${
+                    hasProof
+                      ? 'border-emerald-700 bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs'
+                      : 'border-slate-300 bg-slate-100 text-slate-500 cursor-not-allowed dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                  }`}
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  {hasProof ? 'Mark Activity Done (+15 Points)' : 'Add Proof to Finish'}
+                </button>
+              );
+            })()}
           </div>
         </section>
       )}

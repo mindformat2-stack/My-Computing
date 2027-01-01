@@ -49,7 +49,7 @@ export const HD_CHARACTER_RINGS: Record<RigCharacterId, string> = {
   bytefox: 'ring-orange-400/55 shadow-[0_8px_22px_rgba(234,88,12,0.28)]',
   datapanda: 'ring-emerald-400/55 shadow-[0_8px_22px_rgba(16,185,129,0.28)]',
   pixelina: 'ring-amber-300/60 shadow-[0_8px_22px_rgba(245,158,11,0.28)]',
-  sparkychip: 'ring-sky-400/55 shadow-[0_8px_22px_rgba(14,165,233,0.28)]',
+  sparkychip: 'ring-blue-400/55 shadow-[0_8px_22px_rgba(14,165,233,0.28)]',
   cyberrover: 'ring-cyan-400/55 shadow-[0_8px_22px_rgba(6,182,212,0.28)]',
 };
 

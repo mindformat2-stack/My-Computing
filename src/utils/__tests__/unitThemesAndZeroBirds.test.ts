@@ -37,16 +37,16 @@ function makeGamification(overrides: Partial<PupilGamificationState> = {}): Pupi
 
 describe('Unit-based House Style presentation themes with subtle lesson variations', () => {
   it('maps each computing strand directly to its exact House Style icon colour and glyph', () => {
-    assert.equal(UNIT_STRAND_PALETTES.systems.iconHex, '#5B93F5');
+    assert.equal(UNIT_STRAND_PALETTES.systems.iconHex, '#2554D4');
     assert.equal(UNIT_STRAND_PALETTES.systems.iconGlyph, 'network');
 
-    assert.equal(UNIT_STRAND_PALETTES.media.iconHex, '#F46B53');
+    assert.equal(UNIT_STRAND_PALETTES.media.iconHex, '#E04E32');
     assert.equal(UNIT_STRAND_PALETTES.media.iconGlyph, 'play');
 
-    assert.equal(UNIT_STRAND_PALETTES.programming.iconHex, '#45C4A0');
+    assert.equal(UNIT_STRAND_PALETTES.programming.iconHex, '#0F8B6D');
     assert.equal(UNIT_STRAND_PALETTES.programming.iconGlyph, 'code');
 
-    assert.equal(UNIT_STRAND_PALETTES.data.iconHex, '#F5A623');
+    assert.equal(UNIT_STRAND_PALETTES.data.iconHex, '#F59E0B');
     assert.equal(UNIT_STRAND_PALETTES.data.iconGlyph, 'barchart');
   });
 
@@ -77,8 +77,8 @@ describe('Unit-based House Style presentation themes with subtle lesson variatio
 
     for (const theme of themes) {
       assert.equal(theme.strand.key, 'programming');
-      assert.equal(theme.strand.iconHex, '#45C4A0');
-      assert.ok(theme.topRuleBackgroundCss.includes('#45C4A0'));
+      assert.equal(theme.strand.iconHex, '#0F8B6D');
+      assert.ok(theme.topRuleBackgroundCss.includes('#0F8B6D'));
       assert.ok(theme.stageBackgroundCss.includes('#FFFFFF'));
     }
 

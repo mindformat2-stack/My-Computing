@@ -13,7 +13,7 @@ const TYPE_LABELS: Record<RecycleBinItemType, { label: string; cls: string }> = 
   lesson: { label: 'Lesson', cls: 'bg-blue-50 text-strand-systems-deep border-blue-200' },
   resource: { label: 'Resource', cls: 'bg-emerald-50 text-emerald-900 border-emerald-200' },
   homework: { label: 'Homework', cls: 'bg-amber-50 text-amber-900 border-amber-200' },
-  showcase: { label: 'Showcase', cls: 'bg-purple-50 text-purple-900 border-purple-200' },
+  showcase: { label: 'Showcase', cls: 'bg-amber-50 text-amber-900 border-amber-200' },
   student: { label: 'Student', cls: 'bg-slate-100 text-slate-800 border-slate-200' },
 };
 

@@ -596,7 +596,7 @@ export function InteractiveVisualAidsDeck({
       className={
         isFullscreen
           ? 'fixed inset-0 z-50 flex flex-col gap-2.5 bg-slate-950 text-slate-100 p-3 sm:p-4 overflow-hidden'
-          : 'rounded-2xl border border-slate-200 dark:border-slate-700 bg-surface p-4 sm:p-5 space-y-4 shadow-xs'
+          : 'liquid-glass-card rounded-2xl border border-slate-200/70 dark:border-slate-700/60 p-4 sm:p-5 space-y-4 shadow-sm'
       }
     >
       {/* Top Header (Unit switcher strictly Teacher-Only — Pupils only use the teacher-pushed unit) */}
@@ -891,7 +891,7 @@ export function InteractiveVisualAidsDeck({
       {brokenLinkMission && (
         <div
           role="status"
-          className={`flex flex-wrap items-center justify-between gap-2.5 rounded-xl border-2 px-3.5 py-2.5 text-xs font-bold ${
+          className={`flex flex-wrap items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-bold ${
             brokenLinkMission.solved
               ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/45 text-emerald-950 dark:text-emerald-100'
               : 'border-rose-400 bg-rose-50 dark:bg-rose-950/45 text-rose-950 dark:text-rose-100'
@@ -1073,7 +1073,7 @@ export function InteractiveVisualAidsDeck({
                           ? placedItem.accentColor
                           : undefined,
                 }}
-                className={`rounded-xl border-2 bg-surface px-3 py-2.5 text-left transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems min-h-[64px] ${
+                className={`rounded-xl border bg-white/75 dark:bg-slate-900/65 px-3 py-2.5 text-left transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems min-h-[64px] ${
                   isSelected || isSimSpotlight
                     ? 'shadow-sm ring-2 ring-strand-systems/25'
                     : 'border-slate-200 dark:border-slate-700 hover:border-strand-systems'
@@ -1269,8 +1269,8 @@ export function InteractiveVisualAidsDeck({
       {selectedSlot && selectedPlacedItem && (
         <div
           ref={detailPanelRef}
-          style={{ borderColor: selectedPlacedItem.accentColor }}
-          className="scroll-mt-20 rounded-2xl border-2 bg-canvas p-4 space-y-3"
+          style={{ borderLeftColor: selectedPlacedItem.accentColor }}
+          className="scroll-mt-20 rounded-2xl border border-slate-200/70 dark:border-slate-700/60 border-l-4 bg-white/70 dark:bg-slate-900/65 p-4 space-y-3"
         >
           {/* Object Name, Real-World Role, Swap Diagnosis & Cable Controls */}
           <div className="space-y-3 min-w-0">

@@ -26,7 +26,7 @@ const PHASE_META = {
   'final-5': { label: 'Final 5 Min', cls: 'bg-strand-media-tint text-strand-media-deep border-red-300 animate-pulse' },
   break: { label: 'Break', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
   duty: { label: 'Duty', cls: 'bg-amber-100 text-amber-950 border-amber-300' },
-  club: { label: 'Club', cls: 'bg-purple-100 text-purple-900 border-purple-300' },
+  club: { label: 'Club', cls: 'bg-amber-100 text-amber-900 border-amber-300' },
   'outside-hours': { label: 'Standby', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
 } as const;
 

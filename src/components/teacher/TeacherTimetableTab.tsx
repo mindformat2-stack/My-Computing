@@ -731,17 +731,17 @@ export function TeacherTimetableTab({
       {subTab === 'weekly' && (
         <section className="studio-card p-5 space-y-4">
           {/* Weekly After-School Club Quick Config Strip */}
-          <div className="rounded-2xl border border-purple-200 dark:border-purple-800 bg-purple-50/50 dark:bg-purple-950/30 p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/30 p-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
-              <label className="inline-flex items-center gap-2 text-xs font-extrabold text-purple-950 dark:text-purple-200 cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs font-extrabold text-amber-950 dark:text-amber-200 cursor-pointer">
                 <input
                   type="checkbox"
                   disabled={dutiesLockedForUser}
                   checked={Boolean(myTimetable.afterSchoolClub?.enabled)}
                   onChange={(e) => handleUpdateAfterSchoolClub({ enabled: e.target.checked })}
-                  className="rounded border-purple-400"
+                  className="rounded border-amber-400"
                 />
-                <Sparkles className="h-4 w-4 text-purple-600" />
+                <Sparkles className="h-4 w-4 text-amber-600" />
                 Weekly After-School Club (Once Weekly · 13:40–14:20)
               </label>
               {activeScheduleInfo.mode === 'ramadan' && schedule.pauseAfterSchoolInRamadan !== false && (
@@ -893,16 +893,16 @@ export function TeacherTimetableTab({
                 </span>
               </div>
               {myTimetable.afterSchoolClub?.enabled && myTimetable.afterSchoolClub.day === mobileDay && (
-                <div className="rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50/70 dark:bg-purple-950/30 p-3 flex items-center justify-between gap-2 text-xs">
+                <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 p-3 flex items-center justify-between gap-2 text-xs">
                   <div>
-                    <div className="font-extrabold text-purple-950 dark:text-purple-200">
+                    <div className="font-extrabold text-amber-950 dark:text-amber-200">
                       {myTimetable.afterSchoolClub.clubName || 'After-School Club'}
                     </div>
-                    <div className="font-mono text-purple-800 dark:text-purple-300">
+                    <div className="font-mono text-amber-800 dark:text-amber-300">
                       {myTimetable.afterSchoolClub.startTime ?? '13:40'}–{myTimetable.afterSchoolClub.endTime ?? '14:20'}
                     </div>
                   </div>
-                  <span className="font-bold text-purple-900 dark:text-purple-200">
+                  <span className="font-bold text-amber-900 dark:text-amber-200">
                     {getAfterSchoolClubRoomLabel(myTimetable.afterSchoolClub.room)}
                   </span>
                 </div>
@@ -1179,10 +1179,10 @@ export function TeacherTimetableTab({
               </tr>
 
               {/* Weekly After-School Club Row (13:40–14:20) */}
-              <tr className="bg-purple-50/50 dark:bg-purple-950/25">
-                <td className="border border-slate-200 dark:border-slate-700 px-3 py-2.5 font-extrabold text-purple-950 dark:text-purple-200">
+              <tr className="bg-amber-50/50 dark:bg-amber-950/25">
+                <td className="border border-slate-200 dark:border-slate-700 px-3 py-2.5 font-extrabold text-amber-950 dark:text-amber-200">
                   <div>After-School Club</div>
-                  <div className="font-mono text-xs font-semibold text-purple-800 dark:text-purple-300">
+                  <div className="font-mono text-xs font-semibold text-amber-800 dark:text-amber-300">
                     {myTimetable.afterSchoolClub?.startTime ?? schedule.afterSchoolClubWindow?.startTime ?? '13:40'}–
                     {myTimetable.afterSchoolClub?.endTime ?? schedule.afterSchoolClubWindow?.endTime ?? '14:20'} (Once weekly)
                   </div>
@@ -1197,9 +1197,9 @@ export function TeacherTimetableTab({
                       className="border border-slate-200 dark:border-slate-700 p-2 text-center align-middle"
                     >
                       {isClubDay ? (
-                        <div className="rounded-lg border border-purple-300 dark:border-purple-700 bg-purple-100/80 dark:bg-purple-900/50 px-2 py-1.5 text-xs font-extrabold text-purple-950 dark:text-purple-100">
+                        <div className="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-100/80 dark:bg-amber-900/50 px-2 py-1.5 text-xs font-extrabold text-amber-950 dark:text-amber-100">
                           <div>{myTimetable.afterSchoolClub?.clubName || 'After-School Club'}</div>
-                          <div className="text-xs font-semibold text-purple-800 dark:text-purple-200">
+                          <div className="text-xs font-semibold text-amber-800 dark:text-amber-200">
                             {getAfterSchoolClubRoomLabel(myTimetable.afterSchoolClub?.room)}
                           </div>
                         </div>

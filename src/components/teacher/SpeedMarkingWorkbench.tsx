@@ -847,7 +847,7 @@ export function SpeedMarkingWorkbench({
                                     : `Pinned ${activeRow.student.firstName || activeRow.student.displayName}'s work to Class Star Showcase ★`
                                 );
                               }}
-                              className="inline-flex items-center gap-1 rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 py-1.5 text-xs font-extrabold text-indigo-900 hover:bg-indigo-100"
+                              className="inline-flex items-center gap-1 rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1.5 text-xs font-extrabold text-blue-900 hover:bg-blue-100"
                             >
                               <Sparkles className="h-3.5 w-3.5" />
                               Star Showcase

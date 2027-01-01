@@ -163,7 +163,7 @@ export function Ks2BebrasAndUnpluggedHub({ student }: Ks2BebrasAndUnpluggedHubPr
                   }}
                   className={`rounded-lg px-2.5 py-1.5 text-xs font-extrabold transition ${
                     pillarFilter === pl.id
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-blue-600 text-white'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
@@ -186,7 +186,7 @@ export function Ks2BebrasAndUnpluggedHub({ student }: Ks2BebrasAndUnpluggedHubPr
                     }}
                     className={`w-full text-left rounded-xl border p-3 transition flex items-center justify-between gap-2 ${
                       active
-                        ? 'border-indigo-500 bg-indigo-50/70'
+                        ? 'border-blue-500 bg-blue-50/70'
                         : 'border-slate-200 bg-white hover:bg-slate-50'
                     }`}
                   >
@@ -208,7 +208,7 @@ export function Ks2BebrasAndUnpluggedHub({ student }: Ks2BebrasAndUnpluggedHubPr
           {/* Right active challenge stage */}
           <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-blue-700">
                 {activePuzzle.pillar} · {activePuzzle.tier}
               </span>
               {isSolved(activePuzzle.id) && (
@@ -233,7 +233,7 @@ export function Ks2BebrasAndUnpluggedHub({ student }: Ks2BebrasAndUnpluggedHubPr
                 const picked = pickedIndex === idx;
                 const isRight = idx === activePuzzle.correctIndex;
                 let cls =
-                  'border-slate-200 bg-white text-slate-900 hover:border-indigo-300 hover:bg-indigo-50/40';
+                  'border-slate-200 bg-white text-slate-900 hover:border-blue-300 hover:bg-blue-50/40';
                 if (pickedIndex !== null) {
                   if (picked && isRight) {
                     cls = 'border-emerald-500 bg-emerald-50 text-emerald-950';
@@ -293,7 +293,7 @@ export function Ks2BebrasAndUnpluggedHub({ student }: Ks2BebrasAndUnpluggedHubPr
               className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
-                <span className="uppercase tracking-wider text-indigo-700">{card.pillar}</span>
+                <span className="uppercase tracking-wider text-blue-700">{card.pillar}</span>
                 <span className="text-slate-500">
                   {card.yearGroup} · {card.duration}
                 </span>

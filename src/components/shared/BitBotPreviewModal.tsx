@@ -117,7 +117,7 @@ export function BitBotPreviewModal({ studentName }: BitBotPreviewModalProps = {}
     if (backdrop === 'dark') {
       return 'bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 border-slate-700';
     }
-    return 'bg-gradient-to-br from-sky-100 via-white to-amber-50 border-sky-200 dark:from-slate-900 dark:via-slate-950 dark:to-blue-950 dark:border-slate-700';
+    return 'bg-gradient-to-br from-blue-100 via-white to-amber-50 border-blue-200 dark:from-slate-900 dark:via-slate-950 dark:to-blue-950 dark:border-slate-700';
   }, [backdrop]);
 
   return (
@@ -133,7 +133,7 @@ export function BitBotPreviewModal({ studentName }: BitBotPreviewModalProps = {}
           alt="BitBot"
           loading="lazy"
           decoding="async"
-          className="h-9 w-9 rounded-full bg-sky-100 object-contain"
+          className="h-9 w-9 rounded-full bg-blue-100 object-contain"
         />
         <span>BitBot</span>
       </button>
@@ -205,7 +205,7 @@ export function BitBotPreviewModal({ studentName }: BitBotPreviewModalProps = {}
                   {(['walk', 'grapple', 'jetpack', 'peek'] as const).map((seq) => (
                     <div
                       key={seq}
-                      className="rounded-2xl border border-slate-200 bg-gradient-to-br from-sky-50 to-amber-50 p-2.5 text-center"
+                      className="rounded-2xl border border-slate-200 bg-gradient-to-br from-blue-50 to-amber-50 p-2.5 text-center"
                     >
                       <p className="mb-1.5 text-xs font-black text-slate-900">
                         {SEQ_META[seq].title}
@@ -291,7 +291,7 @@ export function BitBotPreviewModal({ studentName }: BitBotPreviewModalProps = {}
                             selected ? 'border-blue-700 bg-blue-50' : 'border-slate-200 bg-white'
                           }`}
                         >
-                          <div className="aspect-square w-full overflow-hidden rounded-lg bg-gradient-to-br from-sky-100 to-amber-50">
+                          <div className="aspect-square w-full overflow-hidden rounded-lg bg-gradient-to-br from-blue-100 to-amber-50">
                             <img
                               src={bitBotSeqSrc(activeSeq, i)}
                               alt={`Frame ${i + 1}`}
@@ -368,7 +368,7 @@ export function BitBotPreviewModal({ studentName }: BitBotPreviewModalProps = {}
                 </>
               )}
 
-              <div className="mt-3.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-sky-950">
+              <div className="mt-3.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-blue-950">
                 <strong>Live page settings:</strong> BitBot now strolls calmly <strong>behind</strong>{' '}
                 lesson content, gently disappears between visits, and only shows praise callouts at
                 random intervals of <strong>5–9 minutes</strong>. Review all 4 movements above and

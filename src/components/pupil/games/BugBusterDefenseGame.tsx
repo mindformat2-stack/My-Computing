@@ -934,7 +934,7 @@ export function BugBusterDefenseGame({
               label: 'Total',
               value: mainTotalScore,
               tone: 'blue',
-              icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
+              icon: <Star className="h-3.5 w-3.5 text-blue-300 fill-blue-300" />,
               hideBelowSm: true,
             },
           ]}
@@ -1010,10 +1010,10 @@ export function BugBusterDefenseGame({
                 className={`studio-btn-sm inline-flex items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
                   selectedKind === 'firewall'
                     ? 'border-strand-systems bg-strand-systems-deep text-white shadow-[0_0_16px_rgba(37,84,212,0.45)]'
-                    : 'border-slate-600 bg-slate-900 text-slate-100 hover:border-sky-400'
+                    : 'border-slate-600 bg-slate-900 text-slate-100 hover:border-blue-400'
                 }`}
               >
-                <Shield className="h-3.5 w-3.5 text-sky-300" />
+                <Shield className="h-3.5 w-3.5 text-blue-300" />
                 2. Shield Piercer (35⚡)
               </button>
             </div>
@@ -1300,7 +1300,7 @@ export function BugBusterDefenseGame({
               accent="emerald"
               icon={
                 showHowToPlay ? (
-                  <HelpCircle className="h-7 w-7 text-sky-300" />
+                  <HelpCircle className="h-7 w-7 text-blue-300" />
                 ) : (
                   <Bug className="h-7 w-7 text-emerald-300" />
                 )

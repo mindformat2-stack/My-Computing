@@ -784,7 +784,7 @@ export function TeacherTodayDashboard({
                 {myDutiesSummary.gateLabel}
               </span>
               {myDutiesSummary.clubText && (
-                <span className="rounded-full bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 px-2 py-0.5 font-bold text-purple-900 dark:text-purple-200">
+                <span className="rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-2 py-0.5 font-bold text-amber-900 dark:text-amber-200">
                   Club: {myDutiesSummary.clubText}
                 </span>
               )}

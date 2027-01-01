@@ -111,9 +111,9 @@ export function buildStandaloneHtml(options: {
       border-radius: 8px;
     }
     .print-toolbar button {
-      background: #2554d4;
+      background: #1e3a8a;
       color: #ffffff;
-      border: 1px solid #1e3a8a;
+      border: 1px solid #0f172a;
       border-radius: 8px;
       padding: 6px 14px;
       font-weight: 700;

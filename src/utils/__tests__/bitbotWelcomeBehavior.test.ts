@@ -179,8 +179,9 @@ test('Companion integration — App removes floating BitBot icon, gates multi-ch
   assert.match(appSrc, /loginSessionKey=\{route\.kind === 'pupil' && activePupil \? activePupil\.code : undefined\}/);
   assert.match(walkerSrc, /bitBotSeqSrc\('peek'/);
   assert.match(walkerSrc, /bitBotSeqSrc\('walk'/);
-  assert.match(walkerSrc, /bitBotSeqSrc\('grapple'/);
   assert.match(walkerSrc, /bitBotSeqSrc\('jetpack'/);
+  assert.doesNotMatch(walkerSrc, /companion-grapple-wire/);
+  assert.match(walkerSrc, /BITBOT_SEQUENCES[\s\S]*\['walk',\s*'jetpack',\s*'peek'\]/);
   assert.match(walkerSrc, /companion-cinematic-aura/);
   assert.match(walkerSrc, /companion-glass-bubble/);
   assert.match(walkerSrc, /aspect-square/);

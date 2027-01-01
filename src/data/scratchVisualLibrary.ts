@@ -49,7 +49,7 @@ export const SCRATCH_CATEGORIES: ScratchCategoryMeta[] = [
     label: 'Start & Scratch Window',
     shortLabel: 'Start & Window',
     dotColor: '#855CD6',
-    badgeClasses: 'border-violet-200 bg-violet-50 text-violet-900',
+    badgeClasses: 'border-amber-200 bg-amber-50 text-amber-900',
     description: 'How to open Scratch online and find the Stage, Sprites, Backdrops, and Coding Area.',
   },
   {
@@ -57,7 +57,7 @@ export const SCRATCH_CATEGORIES: ScratchCategoryMeta[] = [
     label: 'Motion (Blue)',
     shortLabel: 'Motion',
     dotColor: '#4C97FF',
-    badgeClasses: 'border-sky-200 bg-sky-50 text-sky-900',
+    badgeClasses: 'border-blue-200 bg-blue-50 text-blue-900',
     description: 'Moves, turns, glides, bounces, and positions sprites using x and y coordinates.',
   },
   {
@@ -65,7 +65,7 @@ export const SCRATCH_CATEGORIES: ScratchCategoryMeta[] = [
     label: 'Looks (Purple)',
     shortLabel: 'Looks',
     dotColor: '#9966FF',
-    badgeClasses: 'border-purple-200 bg-purple-50 text-purple-900',
+    badgeClasses: 'border-amber-200 bg-amber-50 text-amber-900',
     description: 'Changes what sprites say, think, wear (costumes), size, colour effects, and backdrops.',
   },
   {
@@ -73,7 +73,7 @@ export const SCRATCH_CATEGORIES: ScratchCategoryMeta[] = [
     label: 'Sound (Magenta)',
     shortLabel: 'Sound',
     dotColor: '#CF63CF',
-    badgeClasses: 'border-fuchsia-200 bg-fuchsia-50 text-fuchsia-900',
+    badgeClasses: 'border-rose-200 bg-rose-50 text-rose-900',
     description: 'Plays music and sound effects, changes pitch, adjusts volume, and stops audio.',
   },
   {

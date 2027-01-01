@@ -494,7 +494,7 @@ export const apiClient = {
   },
 
   broadcastClassroomSignal(params: {
-    mode: 'eyes-front' | 'quiet-coding' | 'save-logoff' | 'wrap-up' | 'clear';
+    mode: 'eyes-front' | 'quiet-coding' | 'save-logoff' | 'wrap-up' | 'stretch-break' | 'clear';
     className?: string;
     pushedAt?: string;
     expiresAt?: string;
