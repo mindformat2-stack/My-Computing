@@ -592,7 +592,7 @@ export function LoginScreen({
             setCodeInput(e.target.value);
             if (loginError) setLoginError(null);
           }}
-          className="mt-1.5 w-full rounded-xl border border-ink-primary/15 bg-canvas/80 px-3 sm:px-5 py-3.5 text-center font-mono text-lg sm:text-3xl font-bold uppercase tracking-[0.12em] sm:tracking-[0.22em] text-ink-primary placeholder:text-slate-500 focus:border-strand-systems focus:bg-white focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
+          className="mt-1.5 w-full rounded-xl border border-ink-primary/15 dark:border-slate-700 bg-canvas/80 dark:bg-slate-900 px-3 sm:px-5 py-3 text-center font-mono text-lg sm:text-3xl font-bold uppercase tracking-[0.12em] sm:tracking-[0.22em] text-ink-primary placeholder:text-slate-500 focus:border-strand-systems focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
         />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-ink-secondary">
           <span>Spaces and letter case are tidied automatically.</span>
@@ -625,7 +625,7 @@ export function LoginScreen({
                     setUnlockPinOpen((v) => !v);
                     setUnlockPinStatus(null);
                   }}
-                  className="rounded-lg border border-strand-systems/35 bg-white/85 px-2.5 py-1 text-xs font-extrabold text-strand-systems hover:bg-white"
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-strand-systems/35 bg-white/90 dark:bg-slate-900 px-3.5 text-xs font-extrabold text-strand-systems dark:text-blue-300 hover:bg-white dark:hover:bg-slate-800"
                 >
                   {unlockPinOpen ? 'Hide Unlock' : 'Teacher Unlock (PIN)'}
                 </button>
@@ -640,12 +640,12 @@ export function LoginScreen({
                     value={unlockPinInput}
                     onChange={(e) => setUnlockPinInput(e.target.value)}
                     placeholder="Teacher PIN"
-                    className="min-w-[120px] flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-base sm:text-xs font-mono text-ink-primary"
+                    className="min-h-[48px] min-w-[120px] flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-base sm:text-sm font-mono text-ink-primary"
                   />
                   <button
                     type="button"
                     onClick={(e) => void handleTeacherUnlockDevice(e)}
-                    className="rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
+                    className="inline-flex min-h-[48px] items-center justify-center rounded-xl border-b-4 border-b-blue-950 active:border-b-0 active:translate-y-[3px] transition-all duration-150 bg-strand-systems px-4 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
                   >
                     Unlock PC
                   </button>
@@ -665,7 +665,7 @@ export function LoginScreen({
         <button
           type="submit"
           disabled={verifyingPupil}
-          className="studio-btn-primary sm:col-span-8 w-full min-h-[48px] border-b-2 active:border-b active:translate-y-[1px] transition-all duration-150 py-3 text-base disabled:opacity-60"
+          className="studio-btn-primary sm:col-span-8 w-full min-h-[48px] border-b-4 border-b-blue-950 active:border-b-0 active:translate-y-[3px] transition-all duration-150 py-3 text-base disabled:opacity-60"
         >
           {verifyingPupil ? 'Opening…' : 'Open My Lesson'}
           <ArrowRight className="h-4 w-4" />
@@ -674,7 +674,7 @@ export function LoginScreen({
           type="button"
           onClick={() => setShowQrScanner(true)}
           aria-label="Scan my Computing QR login card with camera"
-          className="studio-btn-secondary sm:col-span-4 w-full min-h-[48px] border-b-2 active:border-b active:translate-y-[1px] transition-all duration-150 justify-center px-3 py-3 text-xs font-extrabold whitespace-nowrap"
+          className="studio-btn-secondary sm:col-span-4 w-full min-h-[48px] border-b-4 border-b-slate-300 dark:border-b-slate-950 active:border-b-0 active:translate-y-[3px] transition-all duration-150 justify-center px-3 py-3 text-xs font-extrabold whitespace-nowrap"
         >
           <QrCode className="h-4 w-4 text-strand-systems shrink-0" />
           <span>Scan QR Card</span>
@@ -695,12 +695,16 @@ export function LoginScreen({
 
   if (isModern) {
     return (
-      <div className="min-h-screen atelier-canvas flex flex-col text-ink-primary">
+      <div
+        dir={loginLang === 'ar' ? 'rtl' : 'ltr'}
+        lang={loginLang}
+        className={`min-h-screen atelier-canvas flex flex-col text-ink-primary ${loginLang === 'ar' ? 'font-arabic' : ''}`}
+      >
         <a href="#login-main-content" className="skip-to-content">
           Skip to sign in
         </a>
         <header className="studio-header min-h-14">
-          <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6">
+          <div className="mx-auto flex min-h-14 max-w-6xl items-center justify-between gap-2 sm:gap-4 px-3 py-1 sm:px-6">
             <div className="min-w-0 overflow-hidden">
               <SchoolBrandMark
                 compact
@@ -721,7 +725,7 @@ export function LoginScreen({
                 onClick={() => setLoginLang((prev) => (prev === 'en' ? 'ar' : 'en'))}
                 aria-label={loginLang === 'en' ? 'Switch language to Arabic' : 'Switch language to English'}
                 title={loginLang === 'en' ? 'Switch language to Arabic' : 'Switch language to English'}
-                className="studio-btn-sm inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-extrabold text-ink-primary hover:border-strand-systems whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-extrabold text-ink-primary hover:border-strand-systems whitespace-nowrap shrink-0"
               >
                 <Globe className="h-4 w-4 shrink-0" />
                 <span className="hidden sm:inline">{loginLang === 'en' ? 'EN' : 'العربية'}</span>
@@ -734,16 +738,16 @@ export function LoginScreen({
 
         <main
           id="login-main-content"
-          className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center px-4 sm:px-6 py-6 sm:py-12"
+          className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center px-4 sm:px-6 py-3 sm:py-5"
         >
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full space-y-5 sm:space-y-6"
+            className="w-full space-y-3.5 sm:space-y-4"
           >
             {/* Clean Modern Hero Identity */}
-            <div className="flex flex-col items-center text-center space-y-2.5">
+            <div className="flex flex-col items-center text-center space-y-1.5">
               <a
                 href="#/"
                 onClick={(e) => {
@@ -756,10 +760,10 @@ export function LoginScreen({
                 <LogicPrismLogo
                   variant="emblem"
                   size="lg"
-                  className="h-14 w-14 sm:h-16 sm:w-16"
+                  className="h-12 w-12 sm:h-14 sm:w-14"
                 />
               </a>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink-primary leading-tight">
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-ink-primary leading-tight">
                 {SCHOOL_INFO.platformName}
               </h1>
               <p className="text-sm font-medium text-ink-secondary">
@@ -767,8 +771,8 @@ export function LoginScreen({
               </p>
             </div>
 
-            {/* Single Focused Daylight Auth Card */}
-            <div className="studio-card overflow-hidden p-5 sm:p-7 space-y-5">
+            {/* Single Focused Liquid Glass Auth Card */}
+            <div className="liquid-glass-card studio-card overflow-hidden p-4 sm:p-6 space-y-4">
               <PrismSegmentedTabs
                 items={[
                   { id: 'student', label: 'Student', icon: KeyRound },
@@ -799,7 +803,7 @@ export function LoginScreen({
               {modernPortalTab === 'student' && (
                 <div>
                   <div className="text-center space-y-0.5">
-                    <h2 className="font-display text-lg font-extrabold text-ink-primary">
+                    <h2 className="font-display text-lg font-extrabold tracking-tight text-ink-primary">
                       Student Sign In
                     </h2>
                     <p className="text-xs text-ink-secondary">
@@ -818,7 +822,7 @@ export function LoginScreen({
                   className="space-y-4"
                 >
                   <div className="text-center space-y-0.5">
-                    <h2 className="font-display text-lg font-extrabold text-ink-primary">
+                    <h2 className="font-display text-lg font-extrabold tracking-tight text-ink-primary">
                       {loginLang === 'ar' ? 'عرض ولي الأمر' : 'Family View'}
                     </h2>
                     <p className="text-xs text-ink-secondary">
@@ -884,7 +888,7 @@ export function LoginScreen({
                   <button
                     type="submit"
                     disabled={verifyingFamily}
-                    className="inline-flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl border border-b-2 border-b-emerald-950 active:border-b active:translate-y-[1px] bg-emerald-800 px-4 py-3 text-sm font-extrabold text-white shadow-xs transition-all duration-150 hover:bg-emerald-900 dark:bg-emerald-400 dark:border-b-emerald-700 dark:text-slate-950 dark:hover:bg-emerald-300 disabled:opacity-60"
+                    className="inline-flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl border border-b-4 border-b-emerald-950 active:border-b-0 active:translate-y-[3px] bg-emerald-800 px-4 py-3 text-sm font-extrabold text-white shadow-xs transition-all duration-150 hover:bg-emerald-900 dark:bg-emerald-400 dark:text-slate-950 dark:border-b-emerald-700 dark:hover:bg-emerald-300 disabled:opacity-60"
                   >
                     {loginLang === 'ar'
                       ? verifyingFamily
@@ -893,12 +897,12 @@ export function LoginScreen({
                       : verifyingFamily
                         ? 'Opening…'
                         : 'Open Family View'}
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight className={`h-4 w-4 ${loginLang === 'ar' ? 'rotate-180' : ''}`} />
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowPrivacyNotice(true)}
-                    className="w-full text-center text-xs font-semibold text-ink-secondary hover:text-ink-primary underline underline-offset-2"
+                    className="inline-flex min-h-[48px] w-full items-center justify-center text-center text-xs font-semibold text-ink-secondary hover:text-ink-primary underline underline-offset-2"
                   >
                     {loginLang === 'ar'
                       ? 'سياسة خصوصية البيانات وحماية الطفل (قانون رقم 13 لسنة 2016)'
@@ -908,9 +912,9 @@ export function LoginScreen({
               )}
 
               {modernPortalTab === 'teacher' && (
-                <div className="space-y-4">
+                <div className="space-y-3.5">
                   <div className="text-center space-y-0.5">
-                    <h2 className="font-display text-lg font-extrabold text-ink-primary">
+                    <h2 className="font-display text-lg font-extrabold tracking-tight text-ink-primary">
                       Staff &amp; Teacher Sign In
                     </h2>
                     <p className="text-xs text-ink-secondary">
@@ -921,7 +925,7 @@ export function LoginScreen({
                   <div
                     role="tablist"
                     aria-label="Teacher sign-in method"
-                    className="grid grid-cols-2 gap-1.5 rounded-xl bg-canvas p-1 border border-slate-200/80"
+                    className="grid grid-cols-2 gap-1.5 rounded-xl bg-canvas dark:bg-slate-900/80 p-1 border border-slate-200/80 dark:border-slate-700"
                   >
                     <button
                       type="button"
@@ -932,10 +936,10 @@ export function LoginScreen({
                         setPinError(null);
                         setResetMessage(null);
                       }}
-                      className={`studio-btn-sm min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-extrabold transition-colors ${
+                      className={`min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-extrabold transition-colors ${
                         staffAuthTab === 'email'
                           ? 'bg-strand-systems text-white shadow-xs'
-                          : 'text-slate-700 hover:bg-white'
+                          : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800'
                       }`}
                     >
                       <Mail className="h-3.5 w-3.5 shrink-0" />
@@ -951,10 +955,10 @@ export function LoginScreen({
                         setResetMessage(null);
                         setNeedsEmailVerification(false);
                       }}
-                      className={`studio-btn-sm min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-extrabold transition-colors ${
+                      className={`min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-extrabold transition-colors ${
                         staffAuthTab === 'pin'
                           ? 'bg-strand-systems text-white shadow-xs'
-                          : 'text-slate-700 hover:bg-white'
+                          : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800'
                       }`}
                     >
                       <KeyRound className="h-3.5 w-3.5 shrink-0" />
@@ -963,7 +967,7 @@ export function LoginScreen({
                   </div>
 
                   {staffAuthTab === 'email' ? (
-                    <form onSubmit={(e) => void handleEmailPasswordSubmit(e)} className="space-y-3.5">
+                    <form onSubmit={(e) => void handleEmailPasswordSubmit(e)} className="space-y-3">
                       <div>
                         <label htmlFor="modern-staff-email-input" className="block text-xs font-bold text-ink-primary">
                           School Email Address
@@ -982,7 +986,7 @@ export function LoginScreen({
                             setEmailInput(e.target.value);
                             if (pinError) setPinError(null);
                           }}
-                          className="mt-1.5 w-full rounded-xl border border-ink-primary/20 bg-canvas px-3.5 py-2.5 text-base sm:text-sm font-medium text-ink-primary focus:border-strand-systems focus:bg-white focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
+                          className="mt-1.5 w-full rounded-xl border border-ink-primary/20 dark:border-slate-700 bg-canvas dark:bg-slate-900 px-3.5 py-2.5 text-base sm:text-sm font-medium text-ink-primary focus:border-strand-systems focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
                         />
                       </div>
 
@@ -994,7 +998,7 @@ export function LoginScreen({
                           <button
                             type="button"
                             onClick={() => void handlePasswordReset()}
-                            className="text-xs font-bold text-strand-systems hover:underline"
+                            className="text-xs font-bold text-strand-systems dark:text-blue-300 hover:underline"
                           >
                             Forgot password?
                           </button>
@@ -1012,7 +1016,7 @@ export function LoginScreen({
                               setPasswordInput(e.target.value);
                               if (pinError) setPinError(null);
                             }}
-                            className="w-full rounded-xl border border-ink-primary/20 bg-canvas pl-3.5 pr-11 py-2.5 text-base sm:text-sm font-medium text-ink-primary focus:border-strand-systems focus:bg-white focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
+                            className="w-full rounded-xl border border-ink-primary/20 dark:border-slate-700 bg-canvas dark:bg-slate-900 pl-3.5 pr-11 py-2.5 text-base sm:text-sm font-medium text-ink-primary focus:border-strand-systems focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
                           />
                           <button
                             type="button"
@@ -1026,7 +1030,7 @@ export function LoginScreen({
                       </div>
 
                       {resetMessage && (
-                        <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-900">
+                        <div className="rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-3.5 py-2.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
                           {resetMessage}
                         </div>
                       )}
@@ -1042,7 +1046,7 @@ export function LoginScreen({
                               type="button"
                               disabled={resendingVerification}
                               onClick={() => void handleResendVerification()}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-strand-media-deep/30 bg-white px-2.5 py-1 text-xs font-extrabold text-strand-media-deep hover:bg-strand-media-tint"
+                              className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-strand-media-deep/30 bg-white dark:bg-slate-900 px-3.5 text-xs font-extrabold text-strand-media-deep dark:text-red-300 hover:bg-strand-media-tint"
                             >
                               {resendingVerification ? 'Sending verification link…' : 'Resend Verification Email'}
                             </button>
@@ -1053,7 +1057,7 @@ export function LoginScreen({
                       <button
                         type="submit"
                         disabled={verifyingPin}
-                        className="studio-btn-primary studio-btn-lg w-full text-sm"
+                        className="studio-btn-primary min-h-[48px] border-b-4 border-b-blue-950 active:border-b-0 active:translate-y-[3px] transition-all duration-150 w-full text-sm"
                       >
                         <Lock className="h-4 w-4 shrink-0" />
                         <span>{verifyingPin ? 'Signing In…' : 'Sign In as Teacher'}</span>
@@ -1061,7 +1065,7 @@ export function LoginScreen({
                       </button>
                     </form>
                   ) : (
-                    <form onSubmit={(e) => void handleTeacherSubmit(e)} className="space-y-3.5">
+                    <form onSubmit={(e) => void handleTeacherSubmit(e)} className="space-y-3">
                       <div className="grid grid-cols-3 gap-1.5">
                         {(
                           [
@@ -1079,8 +1083,8 @@ export function LoginScreen({
                             }}
                             className={`flex min-h-[50px] flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition-colors ${
                               selectedRole === r.id
-                                ? 'border-strand-systems bg-blue-50 text-strand-systems-deep'
-                                : 'border-slate-200 bg-canvas text-slate-700 hover:bg-white'
+                                ? 'border-strand-systems bg-blue-50 dark:bg-blue-950/60 text-strand-systems-deep dark:text-blue-200'
+                                : 'border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800'
                             }`}
                           >
                             <div className="text-xs font-extrabold leading-tight">{r.label}</div>
@@ -1111,7 +1115,7 @@ export function LoginScreen({
                               setPinInput(e.target.value);
                               if (pinError) setPinError(null);
                             }}
-                            className="w-full rounded-xl border border-ink-primary/20 bg-canvas px-12 py-3 text-center font-mono text-2xl font-bold tracking-[0.35em] text-ink-primary focus:border-strand-systems focus:bg-white focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
+                            className="w-full rounded-xl border border-ink-primary/20 dark:border-slate-700 bg-canvas dark:bg-slate-900 px-12 py-3 text-center font-mono text-2xl font-bold tracking-[0.35em] text-ink-primary focus:border-strand-systems focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
                           />
                           <button
                             type="button"
@@ -1136,7 +1140,7 @@ export function LoginScreen({
                       <button
                         type="submit"
                         disabled={verifyingPin}
-                        className="studio-btn-primary studio-btn-lg w-full text-sm"
+                        className="studio-btn-primary min-h-[48px] border-b-4 border-b-blue-950 active:border-b-0 active:translate-y-[3px] transition-all duration-150 w-full text-sm"
                       >
                         <KeyRound className="h-4 w-4 shrink-0" />
                         <span>{verifyingPin ? 'Verifying…' : 'Unlock Teacher Panel'}</span>
@@ -1147,21 +1151,21 @@ export function LoginScreen({
                 </div>
               )}
 
-              <div className="flex items-center justify-center gap-2 border-t border-slate-200/60 pt-3.5 text-xs text-ink-secondary">
+              <div className="flex items-center justify-center gap-2 border-t border-slate-200/60 dark:border-slate-800 pt-3 text-xs text-ink-secondary">
                 <ShieldCheck className="h-3.5 w-3.5 text-strand-programming shrink-0" />
                 <span>Private &amp; encrypted · Safe for shared school lab PCs</span>
               </div>
             </div>
 
-            <div className="flex flex-col items-center gap-2 text-center">
+            <div className="flex flex-col items-center gap-1 text-center">
               <EducatorAttribution compact />
             </div>
           </motion.div>
         </main>
 
-        <footer className="border-t border-slate-200/50 bg-white/60 backdrop-blur-md py-3 px-4 text-center text-xs font-semibold text-ink-secondary">
+        <footer className="border-t border-slate-200/50 dark:border-slate-800 bg-white/60 dark:bg-slate-950/70 backdrop-blur-md py-2.5 px-4 text-center text-xs font-semibold text-ink-secondary">
           <div className="mx-auto flex max-w-5xl flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
-            <span className="font-bold text-strand-systems-deep">{SCHOOL_INFO.schoolName}</span>
+            <span className="font-bold text-strand-systems-deep dark:text-blue-300">{SCHOOL_INFO.schoolName}</span>
             <span className="hidden sm:inline text-ink-primary/25" aria-hidden="true">·</span>
             <span>© 2026–2027 Mohammed Omar. All Rights Reserved.</span>
           </div>
@@ -1172,13 +1176,17 @@ export function LoginScreen({
   }
 
   return (
-    <div className="min-h-screen atelier-canvas flex flex-col text-ink-primary">
+    <div
+      dir={loginLang === 'ar' ? 'rtl' : 'ltr'}
+      lang={loginLang}
+      className={`min-h-screen atelier-canvas flex flex-col text-ink-primary ${loginLang === 'ar' ? 'font-arabic' : ''}`}
+    >
       <a href="#login-main-content" className="skip-to-content">
         Skip to sign in
       </a>
       {/* Single-Line Swiss-Bauhaus Daylight Header */}
       <header className="studio-header min-h-14">
-        <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6">
+        <div className="mx-auto flex min-h-14 max-w-6xl items-center justify-between gap-2 sm:gap-4 px-3 py-1 sm:px-6">
           <div className="min-w-0 overflow-hidden">
             <SchoolBrandMark
               compact
@@ -1200,7 +1208,7 @@ export function LoginScreen({
               onClick={() => setLoginLang((prev) => (prev === 'en' ? 'ar' : 'en'))}
               aria-label={loginLang === 'en' ? 'Switch language to Arabic' : 'Switch language to English'}
               title={loginLang === 'en' ? 'Switch language to Arabic' : 'Switch language to English'}
-              className="studio-btn-sm inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-extrabold text-ink-primary hover:border-strand-systems whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-extrabold text-ink-primary hover:border-strand-systems whitespace-nowrap shrink-0"
             >
               <Globe className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">{loginLang === 'en' ? 'EN' : 'العربية'}</span>
@@ -1215,7 +1223,7 @@ export function LoginScreen({
                   setFamilyCodeInput('');
                   setShowFamilyModal(true);
                 }}
-                className="studio-btn-secondary studio-btn-sm min-h-[44px] !px-3 text-xs whitespace-nowrap shrink-0"
+                className="studio-btn-secondary min-h-[48px] !px-3 text-xs whitespace-nowrap shrink-0"
               >
                 <Home className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-strand-programming shrink-0" />
                 <span className="hidden sm:inline">Family View</span>
@@ -1230,7 +1238,7 @@ export function LoginScreen({
                 setShowPin(false);
                 setShowTeacherModal(true);
               }}
-              className="studio-btn-secondary studio-btn-sm min-h-[44px] !px-3 text-xs whitespace-nowrap shrink-0"
+              className="studio-btn-secondary min-h-[48px] !px-3 text-xs whitespace-nowrap shrink-0"
             >
               <Lock className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-ink-secondary shrink-0" />
               <span className="hidden sm:inline">Teacher Login</span>
@@ -1240,18 +1248,18 @@ export function LoginScreen({
         </div>
       </header>
 
-      {/* Main Daylight Atelier Workspace */}
-      <main id="login-main-content" className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 sm:px-6 pt-4 sm:pt-6 pb-8 space-y-8">
+      {/* Main Single-Viewport Workspace */}
+      <main id="login-main-content" className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 sm:px-6 pt-3 sm:pt-4 pb-4 space-y-4">
         {/* Top Row: Pupil Sign In Hero */}
-        <div className="grid w-full grid-cols-1 items-center gap-6 lg:gap-10 lg:grid-cols-12">
+        <div className="grid w-full grid-cols-1 items-center gap-5 lg:gap-8 lg:grid-cols-12">
           {/* Editorial Intro (Compact & Centred on Mobile, Left-Aligned on Desktop) */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="order-last lg:order-first flex flex-col items-center text-center lg:items-start lg:text-left lg:col-span-5 space-y-3"
+            className="order-last lg:order-first flex flex-col items-center text-center lg:items-start lg:text-start lg:col-span-5 space-y-2.5"
           >
-            <div className="flex flex-col items-center lg:items-start gap-2.5">
+            <div className="flex flex-col items-center lg:items-start gap-2">
               <a
                 href="#/"
                 onClick={(e) => {
@@ -1264,14 +1272,14 @@ export function LoginScreen({
                 <LogicPrismLogo
                   variant="emblem"
                   size="lg"
-                  className="h-16 w-16 sm:h-20 sm:w-20 drop-shadow-[0_8px_18px_rgba(17,24,39,0.12)]"
+                  className="h-14 w-14 sm:h-16 sm:w-16 drop-shadow-[0_8px_18px_rgba(17,24,39,0.12)]"
                 />
               </a>
-              <div className="space-y-1">
-                <div className="font-display text-3xl sm:text-4xl font-black tracking-tight text-ink-primary leading-none">
+              <div className="space-y-0.5">
+                <div className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-ink-primary leading-none">
                   {SCHOOL_INFO.platformName}
                 </div>
-                <p className="text-xs font-semibold text-strand-systems">
+                <p className="text-xs font-semibold text-strand-systems dark:text-blue-300">
                   Think · Code · Create
                 </p>
                 <p className="font-display text-sm font-bold text-ink-primary">
@@ -1280,16 +1288,16 @@ export function LoginScreen({
               </div>
             </div>
 
-            <div className="space-y-2 max-w-md">
+            <div className="space-y-1.5 max-w-md">
               <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-ink-primary leading-[1.14] [text-wrap:balance]">
                 Your weekly Computing studio, in class and at home.
               </h1>
-              <p className="text-xs sm:text-sm leading-relaxed text-ink-secondary">
+              <p className="text-sm sm:text-base leading-relaxed text-ink-secondary">
                 Sign in with your personal passcode to open this week’s lesson, explore key vocabulary, and track your individual progress.
               </p>
             </div>
 
-            <div className="pt-1 flex justify-center lg:justify-start">
+            <div className="pt-0.5 flex justify-center lg:justify-start">
               <EducatorAttribution compact />
             </div>
           </motion.div>
@@ -1301,14 +1309,14 @@ export function LoginScreen({
             transition={{ duration: 0.35, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
             className="order-first lg:order-last lg:col-span-7 flex flex-col justify-start"
           >
-            <div className="studio-card overflow-hidden shadow-[0_8px_30px_rgba(17,24,39,0.06)]">
+            <div className="liquid-glass-card studio-card overflow-hidden shadow-[0_8px_30px_rgba(17,24,39,0.06)]">
               <div className="grid grid-cols-4 h-1 w-full" aria-hidden="true">
                 <span className="bg-strand-systems" />
                 <span className="bg-strand-media" />
                 <span className="bg-strand-programming" />
                 <span className="bg-strand-data" />
               </div>
-              <div className="relative h-24 sm:h-36 w-full overflow-hidden border-b border-ink-primary/12 bg-canvas">
+              <div className="relative h-20 sm:h-28 w-full overflow-hidden border-b border-ink-primary/12 dark:border-slate-800 bg-canvas">
                 <img
                   src={HOUSE_STYLE_VISUALS.heroAtelier}
                   alt="MyComputing Daylight Atelier hardware and curriculum studio"
@@ -1316,8 +1324,8 @@ export function LoginScreen({
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-primary/60 via-ink-primary/15 to-transparent" />
                 {/* Official Newton International School West Bay Transparent Crest Overlay */}
-                <div className="absolute inset-x-3 sm:inset-x-5 bottom-2.5 flex items-center gap-2.5 sm:gap-3">
-                  <div className="flex h-12 w-12 sm:h-15 sm:w-15 shrink-0 items-center justify-center bg-transparent">
+                <div className="absolute inset-x-3 sm:inset-x-5 bottom-2 flex items-center gap-2.5 sm:gap-3">
+                  <div className="flex h-11 w-11 sm:h-13 sm:w-13 shrink-0 items-center justify-center bg-transparent">
                     <img
                       src={SCHOOL_INFO.schoolCrestUrl}
                       alt={`${SCHOOL_INFO.schoolName} official school logo`}
@@ -1325,7 +1333,7 @@ export function LoginScreen({
                       draggable={false}
                     />
                   </div>
-                  <div className="min-w-0 rounded-xl border border-white/70 bg-white/95 px-3 py-1.5 shadow-sm">
+                  <div className="min-w-0 rounded-xl border border-white/70 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 px-3 py-1.5 shadow-sm">
                     <div className="grid grid-cols-4 gap-1 w-20 mb-1" aria-hidden="true">
                       <span className="h-[2.5px] rounded-full bg-strand-systems" />
                       <span className="h-[2.5px] rounded-full bg-strand-media" />
@@ -1335,35 +1343,35 @@ export function LoginScreen({
                     <p className="font-display text-xs sm:text-sm font-extrabold text-ink-primary leading-tight break-words">
                       {SCHOOL_INFO.schoolName}
                     </p>
-                    <p className="font-mono text-xs font-bold text-strand-systems leading-tight mt-0.5">
+                    <p className="font-mono text-xs font-bold text-strand-systems dark:text-blue-300 leading-tight mt-0.5">
                       {SCHOOL_INFO.platformName} · {SCHOOL_INFO.tagline}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="p-5 sm:p-6">
+              <div className="p-4 sm:p-5">
               {lockMessage && (
-                <div className="mb-4 rounded-xl border border-strand-data/40 bg-strand-data/10 px-4 py-2.5 text-sm text-ink-primary">
+                <div className="mb-3 rounded-xl border border-strand-data/40 bg-strand-data/10 px-4 py-2.5 text-sm text-ink-primary">
                   {lockMessage}
                 </div>
               )}
 
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <h2 className="font-display text-xl sm:text-2xl font-extrabold text-ink-primary">
+                  <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-ink-primary">
                     Pupil Sign In
                   </h2>
                   <p className="mt-0.5 text-sm text-ink-secondary">
                     Enter the private passcode provided by your teacher.
                   </p>
                 </div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-ink-primary/12 bg-canvas text-strand-systems shrink-0">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-ink-primary/12 dark:border-slate-700 bg-canvas dark:bg-slate-900 text-strand-systems dark:text-blue-300 shrink-0">
                   <KeyRound className="h-5 w-5" />
                 </div>
               </div>
 
-              <form onSubmit={(e) => void handlePupilSubmit(e)} className="mt-5 space-y-4">
+              <form onSubmit={(e) => void handlePupilSubmit(e)} className="mt-4 space-y-3.5">
                 <div>
                   <label htmlFor="pupil-code-input" className="block text-sm font-semibold text-ink-primary">
                     Your Pupil Code
@@ -1384,9 +1392,9 @@ export function LoginScreen({
                       setCodeInput(e.target.value);
                       if (loginError) setLoginError(null);
                     }}
-                    className="mt-1.5 w-full rounded-xl border border-ink-primary/20 bg-canvas px-3 sm:px-5 py-3.5 text-center font-mono text-lg sm:text-3xl font-bold uppercase tracking-[0.12em] sm:tracking-[0.22em] text-ink-primary placeholder:text-slate-500 focus:border-strand-systems focus:bg-white focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
+                    className="mt-1.5 w-full rounded-xl border border-ink-primary/20 dark:border-slate-700 bg-canvas dark:bg-slate-900 px-3 sm:px-5 py-3 text-center font-mono text-lg sm:text-3xl font-bold uppercase tracking-[0.12em] sm:tracking-[0.22em] text-ink-primary placeholder:text-slate-500 focus:border-strand-systems focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
                   />
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-ink-secondary">
+                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-xs text-ink-secondary">
                     <span>Spaces and letter case are tidied automatically when you sign in.</span>
                     <span className="font-semibold text-ink-primary">
                       Forgot your code? Ask your Computing teacher in class.
@@ -1417,7 +1425,7 @@ export function LoginScreen({
                               setUnlockPinOpen((v) => !v);
                               setUnlockPinStatus(null);
                             }}
-                            className="rounded-lg border border-strand-systems/35 bg-white/85 px-2.5 py-1 text-xs font-extrabold text-strand-systems hover:bg-white"
+                            className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-strand-systems/35 bg-white/90 dark:bg-slate-900 px-3.5 text-xs font-extrabold text-strand-systems dark:text-blue-300 hover:bg-white dark:hover:bg-slate-800"
                           >
                             {unlockPinOpen ? 'Hide Unlock' : 'Teacher Unlock (PIN)'}
                           </button>
@@ -1432,12 +1440,12 @@ export function LoginScreen({
                               value={unlockPinInput}
                               onChange={(e) => setUnlockPinInput(e.target.value)}
                               placeholder="Teacher PIN"
-                              className="min-w-[120px] flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-base sm:text-xs font-mono text-ink-primary"
+                              className="min-h-[48px] min-w-[120px] flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-base sm:text-sm font-mono text-ink-primary"
                             />
                             <button
                               type="button"
                               onClick={(e) => void handleTeacherUnlockDevice(e)}
-                              className="rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
+                              className="inline-flex min-h-[48px] items-center justify-center rounded-xl border-b-4 border-b-blue-950 active:border-b-0 active:translate-y-[3px] transition-all duration-150 bg-strand-systems px-4 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
                             >
                               Unlock PC
                             </button>
@@ -1456,14 +1464,14 @@ export function LoginScreen({
                 <button
                   type="submit"
                   disabled={verifyingPupil}
-                  className="studio-btn-primary w-full py-3 text-base disabled:opacity-60"
+                  className="studio-btn-primary w-full min-h-[48px] border-b-4 border-b-blue-950 active:border-b-0 active:translate-y-[3px] transition-all duration-150 py-3 text-base disabled:opacity-60"
                 >
                   {verifyingPupil ? 'Opening…' : 'Open My Lesson'}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
 
-              <div className="mt-5 flex items-center gap-2 border-t border-ink-primary/12 pt-4 text-xs text-ink-secondary">
+              <div className="mt-4 flex items-center gap-2 border-t border-ink-primary/12 dark:border-slate-800 pt-3 text-xs text-ink-secondary">
                 <ShieldCheck className="h-4 w-4 text-strand-programming shrink-0" />
                 <span>Student records and codes are private to the Teacher Panel.</span>
               </div>
@@ -1472,90 +1480,93 @@ export function LoginScreen({
           </motion.div>
         </div>
 
-        {/* Symmetrical Lower Showcase Band (Uniform 4-Strand Grid + Balanced 3-Column Safeguards) */}
-        <section
-          aria-label="KS2 Computing Strands and Platform Safeguards"
-          className="border-t border-ink-primary/10 pt-6 space-y-5"
-        >
-          <div className="flex flex-col items-center text-center space-y-1.5">
-            <div className="grid grid-cols-4 gap-1.5 w-24" aria-hidden="true">
-              <span className="h-1 rounded-full bg-strand-systems" />
-              <span className="h-1 rounded-full bg-strand-media" />
-              <span className="h-1 rounded-full bg-strand-programming" />
-              <span className="h-1 rounded-full bg-strand-data" />
-            </div>
-            <p className="text-xs font-semibold text-ink-secondary">
-              Four Computing strands · Key Stage 2 (Years 3–6)
-            </p>
-          </div>
+        {/* Folded Lower Showcase Band: keeps 1280×720 strictly single-viewport while remaining 1-click expandable */}
+        <details className="liquid-glass-card rounded-2xl border border-slate-200/80 dark:border-slate-800 px-4 py-2.5">
+          <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 text-xs font-extrabold text-ink-secondary hover:text-ink-primary">
+            <span className="flex items-center gap-2.5">
+              <span className="grid grid-cols-4 gap-1 w-14 shrink-0" aria-hidden="true">
+                <span className="h-1.5 rounded-full bg-strand-systems" />
+                <span className="h-1.5 rounded-full bg-strand-media" />
+                <span className="h-1.5 rounded-full bg-strand-programming" />
+                <span className="h-1.5 rounded-full bg-strand-data" />
+              </span>
+              <span>Four Computing Strands &amp; Safeguarding Overview (Years 3–6)</span>
+            </span>
+            <span className="font-mono text-xs text-strand-systems dark:text-blue-300">Details</span>
+          </summary>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {HOUSE_COLOR_ORDER.map((key) => {
-              const spec = HOUSE_COLORS[key];
-              return (
+          <section
+            aria-label="KS2 Computing Strands and Platform Safeguards"
+            className="border-t border-ink-primary/10 dark:border-slate-800 mt-2.5 pt-4 pb-2 space-y-4"
+          >
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {HOUSE_COLOR_ORDER.map((key) => {
+                const spec = HOUSE_COLORS[key];
+                return (
+                  <div
+                    key={spec.key}
+                    className={`${spec.houseCardClass} flex flex-col items-center justify-center px-3 py-3 text-center`}
+                  >
+                    <span
+                      className={`mb-2 h-1.5 w-10 rounded-full ${spec.solidBgClass}`}
+                      aria-hidden="true"
+                    />
+                    <span className="font-display text-xs sm:text-sm font-extrabold text-ink-primary leading-snug">
+                      {spec.strandLabel}
+                    </span>
+                    <span className={`mt-1 text-xs font-semibold ${spec.deepTextClass}`}>
+                      {spec.signalName}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {[
+                {
+                  title: 'Weekly Lesson Packs',
+                  detail: 'Aligned directly to your class lesson plan.',
+                  textClass: 'text-strand-systems-deep dark:text-blue-300',
+                  borderClass: 'border-strand-systems/30',
+                  barClass: 'bg-strand-systems',
+                },
+                {
+                  title: 'Teacher-Only Messaging',
+                  detail: 'Safe 1-to-1 guidance with zero peer chat.',
+                  textClass: 'text-strand-programming-deep dark:text-emerald-300',
+                  borderClass: 'border-strand-programming/30',
+                  barClass: 'bg-strand-programming',
+                },
+                {
+                  title: '10-Min Auto-Lock',
+                  detail: 'Protects pupil sessions on shared lab PCs.',
+                  textClass: 'text-strand-data-deep dark:text-amber-300',
+                  borderClass: 'border-strand-data/35',
+                  barClass: 'bg-strand-data',
+                },
+              ].map((item) => (
                 <div
-                  key={spec.key}
-                  className={`${spec.houseCardClass} flex flex-col items-center justify-center px-3 py-3.5 text-center`}
+                  key={item.title}
+                  className={`liquid-glass-card flex flex-col items-center rounded-xl border ${item.borderClass} px-4 py-3 text-center`}
                 >
-                  <span
-                    className={`mb-2 h-1.5 w-10 rounded-full ${spec.solidBgClass}`}
-                    aria-hidden="true"
-                  />
-                  <span className="font-display text-xs sm:text-sm font-extrabold text-ink-primary leading-snug">
-                    {spec.strandLabel}
+                  <span className={`mb-1.5 h-1 w-8 rounded-full ${item.barClass}`} aria-hidden="true" />
+                  <span className={`font-display text-xs font-extrabold ${item.textClass}`}>
+                    {item.title}
                   </span>
-                  <span className={`mt-1 text-xs font-semibold ${spec.deepTextClass}`}>
-                    {spec.signalName}
+                  <span className="mt-0.5 text-xs text-ink-secondary leading-snug">
+                    {item.detail}
                   </span>
                 </div>
-              );
-            })}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {[
-              {
-                title: 'Weekly Lesson Packs',
-                detail: 'Aligned directly to your class lesson plan.',
-                textClass: 'text-strand-systems-deep',
-                borderClass: 'border-strand-systems/30',
-                barClass: 'bg-strand-systems',
-              },
-              {
-                title: 'Teacher-Only Messaging',
-                detail: 'Safe 1-to-1 guidance with zero peer chat.',
-                textClass: 'text-strand-programming-deep',
-                borderClass: 'border-strand-programming/30',
-                barClass: 'bg-strand-programming',
-              },
-              {
-                title: '10-Min Auto-Lock',
-                detail: 'Protects pupil sessions on shared lab PCs.',
-                textClass: 'text-strand-data-deep',
-                borderClass: 'border-strand-data/35',
-                barClass: 'bg-strand-data',
-              },
-            ].map((item) => (
-              <div
-                key={item.title}
-                className={`flex flex-col items-center rounded-xl border ${item.borderClass} bg-white/88 px-4 py-3 text-center backdrop-blur-xs`}
-              >
-                <span className={`mb-1.5 h-1 w-8 rounded-full ${item.barClass}`} aria-hidden="true" />
-                <span className={`font-display text-xs font-extrabold ${item.textClass}`}>
-                  {item.title}
-                </span>
-                <span className="mt-0.5 text-xs text-ink-secondary leading-snug">
-                  {item.detail}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
+              ))}
+            </div>
+          </section>
+        </details>
       </main>
 
-      <footer className="border-t border-ink-primary/10 bg-white/85 py-3.5 px-4 text-center text-xs font-semibold text-ink-secondary">
+      <footer className="border-t border-ink-primary/10 dark:border-slate-800 bg-white/85 dark:bg-slate-950/80 py-2.5 px-4 text-center text-xs font-semibold text-ink-secondary">
         <div className="mx-auto flex max-w-5xl flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
-          <span className="font-bold text-strand-systems-deep">{SCHOOL_INFO.schoolName}</span>
+          <span className="font-bold text-strand-systems-deep dark:text-blue-300">{SCHOOL_INFO.schoolName}</span>
           <span className="hidden sm:inline text-ink-primary/25" aria-hidden="true">·</span>
           <span>© 2026–2027 Mohammed Omar. All Rights Reserved.</span>
         </div>
@@ -1575,7 +1586,7 @@ export function LoginScreen({
         </div>
 
             {/* Primary Email+Password Tab vs Quick Lab PIN Tab */}
-            <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl bg-canvas p-1 border border-slate-200">
+            <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl bg-canvas dark:bg-slate-900/80 p-1 border border-slate-200 dark:border-slate-700">
               <button
                 type="button"
                 onClick={() => {
@@ -1583,10 +1594,10 @@ export function LoginScreen({
                   setPinError(null);
                   setResetMessage(null);
                 }}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors ${
+                className={`inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors ${
                   staffAuthTab === 'email'
                     ? 'bg-strand-systems text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-white'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800'
                 }`}
               >
                 <Mail className="h-3.5 w-3.5" />
@@ -1599,10 +1610,10 @@ export function LoginScreen({
                   setPinError(null);
                   setResetMessage(null);
                 }}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors ${
+                className={`inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors ${
                   staffAuthTab === 'pin'
                     ? 'bg-strand-systems text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-white'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800'
                 }`}
               >
                 <KeyRound className="h-3.5 w-3.5" />
@@ -1629,7 +1640,7 @@ export function LoginScreen({
                       setEmailInput(e.target.value);
                       if (pinError) setPinError(null);
                     }}
-                    className="mt-1.5 w-full rounded-xl border border-ink-primary/20 bg-canvas px-3.5 py-2.5 text-base sm:text-sm font-medium text-ink-primary focus:border-strand-systems focus:bg-white focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
+                    className="mt-1.5 w-full rounded-xl border border-ink-primary/20 dark:border-slate-700 bg-canvas dark:bg-slate-900 px-3.5 py-2.5 text-base sm:text-sm font-medium text-ink-primary focus:border-strand-systems focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
                   />
                 </div>
 
@@ -1641,7 +1652,7 @@ export function LoginScreen({
                     <button
                       type="button"
                       onClick={() => void handlePasswordReset()}
-                      className="text-xs font-bold text-strand-systems hover:underline"
+                      className="text-xs font-bold text-strand-systems dark:text-blue-300 hover:underline"
                     >
                       Forgot password?
                     </button>
@@ -1658,7 +1669,7 @@ export function LoginScreen({
                         setPasswordInput(e.target.value);
                         if (pinError) setPinError(null);
                       }}
-                      className="w-full rounded-xl border border-ink-primary/20 bg-canvas pl-3.5 pr-11 py-2.5 text-base sm:text-sm font-medium text-ink-primary focus:border-strand-systems focus:bg-white focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
+                      className="w-full rounded-xl border border-ink-primary/20 dark:border-slate-700 bg-canvas dark:bg-slate-900 pl-3.5 pr-11 py-2.5 text-base sm:text-sm font-medium text-ink-primary focus:border-strand-systems focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
                     />
                     <button
                       type="button"
@@ -1672,7 +1683,7 @@ export function LoginScreen({
                 </div>
 
                 {resetMessage && (
-                  <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-900">
+                  <div className="rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-3.5 py-2.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
                     {resetMessage}
                   </div>
                 )}
@@ -1688,7 +1699,7 @@ export function LoginScreen({
                         type="button"
                         disabled={resendingVerification}
                         onClick={() => void handleResendVerification()}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-strand-media-deep/30 bg-white px-2.5 py-1 text-xs font-extrabold text-strand-media-deep hover:bg-strand-media-tint"
+                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-strand-media-deep/30 bg-white dark:bg-slate-900 px-3.5 text-xs font-extrabold text-strand-media-deep dark:text-red-300 hover:bg-strand-media-tint"
                       >
                         {resendingVerification ? 'Sending verification link…' : 'Resend Verification Email'}
                       </button>
@@ -1703,11 +1714,15 @@ export function LoginScreen({
                       setShowTeacherModal(false);
                       setShowPassword(false);
                     }}
-                    className="studio-btn-secondary studio-btn-md"
+                    className="studio-btn-secondary min-h-[48px]"
                   >
                     Cancel
                   </button>
-                  <button type="submit" disabled={verifyingPin} className="studio-btn-primary studio-btn-md">
+                  <button
+                    type="submit"
+                    disabled={verifyingPin}
+                    className="studio-btn-primary min-h-[48px] border-b-4 border-b-blue-950 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
+                  >
                     {verifyingPin ? 'Signing In…' : 'Sign In as Teacher'}
                   </button>
                 </div>
@@ -1733,10 +1748,10 @@ export function LoginScreen({
                           setSelectedRole(r.id);
                           setPinError(null);
                         }}
-                        className={`rounded-xl border px-2 py-2 text-center transition-colors ${
+                        className={`min-h-[48px] rounded-xl border px-2 py-2 text-center transition-colors ${
                           selectedRole === r.id
-                            ? 'border-strand-systems bg-blue-50 text-strand-systems-deep'
-                            : 'border-slate-200 bg-canvas text-slate-700 hover:bg-white'
+                            ? 'border-strand-systems bg-blue-50 dark:bg-blue-950/60 text-strand-systems-deep dark:text-blue-200'
+                            : 'border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800'
                         }`}
                       >
                         <div className="text-xs font-extrabold">{r.label}</div>
@@ -1767,7 +1782,7 @@ export function LoginScreen({
                         setPinInput(e.target.value);
                         if (pinError) setPinError(null);
                       }}
-                      className="w-full rounded-xl border border-ink-primary/20 bg-canvas px-12 py-3 text-center font-mono text-2xl font-bold tracking-[0.35em] text-ink-primary focus:border-strand-systems focus:bg-white focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
+                      className="w-full rounded-xl border border-ink-primary/20 dark:border-slate-700 bg-canvas dark:bg-slate-900 px-12 py-3 text-center font-mono text-2xl font-bold tracking-[0.35em] text-ink-primary focus:border-strand-systems focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
                     />
                     <button
                       type="button"
@@ -1796,11 +1811,15 @@ export function LoginScreen({
                       setShowTeacherModal(false);
                       setShowPin(false);
                     }}
-                    className="studio-btn-secondary studio-btn-md"
+                    className="studio-btn-secondary min-h-[48px]"
                   >
                     Cancel
                   </button>
-                  <button type="submit" disabled={verifyingPin} className="studio-btn-primary studio-btn-md">
+                  <button
+                    type="submit"
+                    disabled={verifyingPin}
+                    className="studio-btn-primary min-h-[48px] border-b-4 border-b-blue-950 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
+                  >
                     {verifyingPin ? 'Verifying…' : 'Unlock Teacher Panel'}
                   </button>
                 </div>
@@ -1903,7 +1922,7 @@ export function LoginScreen({
             <button
               type="button"
               onClick={() => setShowPrivacyNotice(true)}
-              className="text-xs font-semibold text-ink-secondary hover:text-ink-primary underline underline-offset-2"
+              className="inline-flex min-h-[48px] items-center text-xs font-semibold text-ink-secondary hover:text-ink-primary underline underline-offset-2"
             >
               {loginLang === 'ar'
                 ? 'سياسة خصوصية البيانات (قانون رقم 13)'
@@ -1913,14 +1932,14 @@ export function LoginScreen({
               <button
                 type="button"
                 onClick={closeFamilyModal}
-                className="studio-btn-secondary"
+                className="studio-btn-secondary min-h-[48px]"
               >
                 {loginLang === 'ar' ? 'إلغاء' : 'Cancel'}
               </button>
               <button
                 type="submit"
                 disabled={verifyingFamily}
-                className="rounded-xl bg-emerald-800 px-4 py-2 text-sm font-extrabold text-white hover:bg-emerald-900 dark:bg-emerald-400 dark:text-slate-950 dark:hover:bg-emerald-300 disabled:opacity-60"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl border-b-4 border-b-emerald-950 active:border-b-0 active:translate-y-[3px] transition-all duration-150 bg-emerald-800 px-4 py-2 text-sm font-extrabold text-white hover:bg-emerald-900 dark:bg-emerald-400 dark:text-slate-950 dark:border-b-emerald-700 dark:hover:bg-emerald-300 disabled:opacity-60"
               >
                 {loginLang === 'ar'
                   ? verifyingFamily

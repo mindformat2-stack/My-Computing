@@ -46,6 +46,88 @@ import {
   getLessonPresentationTheme,
   type LessonPresentationTheme,
 } from '../../utils/unitPresentationTheme';
+
+function SlideComputingIllustrationFallback({
+  accentHex = '#1E3A8A',
+  label,
+}: {
+  accentHex?: string;
+  label: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 320 180"
+      className="h-full w-full"
+      role="img"
+      aria-label={label}
+    >
+      <defs>
+        <linearGradient id="slide-fb-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#0F172A" />
+          <stop offset="55%" stopColor="#1E3A8A" />
+          <stop offset="100%" stopColor={accentHex} />
+        </linearGradient>
+      </defs>
+      <rect width="320" height="180" fill="url(#slide-fb-bg)" />
+      <g opacity="0.2" stroke="#FFFFFF" strokeWidth="1">
+        <path d="M0 45H320M0 90H320M0 135H320M64 0V180M128 0V180M192 0V180M256 0V180" />
+      </g>
+      <path
+        d="M52 90 H112 L134 62 H186 L208 90 H268"
+        fill="none"
+        stroke="#F59E0B"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="52" cy="90" r="8" fill="#F59E0B" />
+      <circle cx="268" cy="90" r="8" fill="#F59E0B" />
+      <rect x="136" y="48" width="48" height="48" rx="12" fill="#0F172A" stroke="#FFFFFF" strokeWidth="2.5" />
+      <path d="M153 64 L145 72 L153 80 M167 64 L175 72 L167 80 M162 61 L158 83" fill="none" stroke="#F59E0B" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="96" y="118" width="128" height="24" rx="8" fill="#FFFFFF" fillOpacity="0.14" stroke="#F59E0B" strokeOpacity="0.6" strokeWidth="1.2" />
+      <text x="160" y="134" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="700" fontFamily="monospace">
+        COMPUTING LAB
+      </text>
+    </svg>
+  );
+}
+
+function SlideSafeImage({
+  src,
+  alt,
+  className,
+  accentHex,
+}: {
+  src: string;
+  alt: string;
+  className: string;
+  accentHex?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (failed || !src) {
+    return (
+      <div className={className}>
+        <SlideComputingIllustrationFallback accentHex={accentHex} label={alt} />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+      className={className}
+    />
+  );
+}
 import { VisualCodePreview } from '../pupil/VisualCodePreview';
 import { LessonExplainerVideoPlayer } from './LessonExplainerVideoPlayer';
 import { LessonVisualConceptBoard } from './LessonVisualConceptBoard';
@@ -973,16 +1055,12 @@ export function LessonPresentationDeck({
                       type="button"
                       onClick={() => setLightboxIdx(heroPicIndex)}
                       aria-label="Enlarge unit visual"
-                      className="hidden sm:block overflow-hidden rounded-xl border-2 border-slate-200 bg-white w-36 shrink-0 shadow-xs hover:border-strand-systems transition-colors no-print"
+                      className="liquid-glass-card hidden sm:block overflow-hidden rounded-xl border-2 border-slate-200 dark:border-slate-700 w-36 shrink-0 shadow-xs hover:border-strand-systems transition-colors no-print"
                     >
-                      <img
+                      <SlideSafeImage
                         src={mediaBundle.heroImage}
                         alt={mediaBundle.heroAlt}
-                        loading="lazy"
-                        decoding="async"
-                        onError={(e) => {
-                          e.currentTarget.style.opacity = '0';
-                        }}
+                        accentHex={presentationTheme.strand.solidFillHex}
                         className="aspect-video w-full object-cover"
                       />
                     </button>
@@ -1029,17 +1107,13 @@ export function LessonPresentationDeck({
                       <button
                         type="button"
                         onClick={() => setLightboxIdx(blueprintPicIndex)}
-                        className="group overflow-hidden rounded-2xl border-2 border-blue-200 bg-white text-left shadow-xs hover:border-strand-systems transition-all"
+                        className="liquid-glass-card group overflow-hidden rounded-2xl border-2 border-blue-200 dark:border-blue-800 text-left shadow-xs hover:border-strand-systems transition-all"
                       >
-                        <div className="relative aspect-video w-full bg-canvas p-1.5">
-                          <img
+                        <div className="relative z-10 aspect-video w-full bg-canvas p-1.5">
+                          <SlideSafeImage
                             src={blueprintPic.src}
                             alt={blueprintPic.alt}
-                            loading="lazy"
-                            decoding="async"
-                            onError={(e) => {
-                              e.currentTarget.style.opacity = '0';
-                            }}
+                            accentHex={presentationTheme.strand.solidFillHex}
                             className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                           />
                           <span className="absolute right-2 bottom-2 rounded-md bg-slate-900/75 px-2 py-0.5 text-xs font-bold text-white">
@@ -1054,27 +1128,23 @@ export function LessonPresentationDeck({
                       <button
                         type="button"
                         onClick={() => setLightboxIdx(stepRefIndex)}
-                        className="group overflow-hidden rounded-2xl border-2 border-emerald-200 bg-white text-left shadow-xs hover:border-strand-programming transition-all"
+                        className="liquid-glass-card group overflow-hidden rounded-2xl border-2 border-emerald-200 dark:border-emerald-800 text-left shadow-xs hover:border-strand-programming transition-all"
                       >
-                        <div className="relative aspect-video w-full bg-canvas border-b border-emerald-100">
-                          <img
+                        <div className="relative z-10 aspect-video w-full bg-canvas border-b border-emerald-100 dark:border-emerald-900">
+                          <SlideSafeImage
                             src={stepRefPic.src}
                             alt={stepRefPic.alt}
-                            loading="lazy"
-                            decoding="async"
-                            onError={(e) => {
-                              e.currentTarget.style.opacity = '0';
-                            }}
+                            accentHex={presentationTheme.strand.solidFillHex}
                             className={`h-full w-full transition-transform duration-300 group-hover:scale-[1.03] ${
                               stepRefPic.kind === 'scratch' ? 'object-contain bg-white p-1.5' : 'object-cover'
                             }`}
                           />
                         </div>
-                        <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-emerald-50/70">
-                          <span className="font-mono text-xs font-bold text-strand-programming-deep truncate">
+                        <div className="relative z-10 flex items-center justify-between gap-2 px-3 py-1.5 bg-emerald-50/70 dark:bg-emerald-950/60">
+                          <span className="font-mono text-xs font-bold text-strand-programming-deep dark:text-emerald-200 truncate">
                             {stepRefPic.badge}
                           </span>
-                          <span className="text-xs font-bold text-slate-600 shrink-0">
+                          <span className="text-xs font-bold text-slate-600 dark:text-slate-300 shrink-0">
                             Tap to Enlarge
                           </span>
                         </div>
@@ -1091,15 +1161,11 @@ export function LessonPresentationDeck({
                         }}
                         className="group relative overflow-hidden rounded-2xl border-2 border-strand-systems/40 bg-slate-900 text-left shadow-xs hover:border-strand-systems no-print"
                       >
-                        <img
+                        <SlideSafeImage
                           src={mediaBundle.heroImage}
                           alt={mediaBundle.heroAlt}
-                          loading="lazy"
-                          decoding="async"
-                          onError={(e) => {
-                            e.currentTarget.style.opacity = '0';
-                          }}
-                          className="aspect-video w-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105"
+                          accentHex={presentationTheme.strand.solidFillHex}
+                          className="aspect-video w-full object-cover opacity-85 transition-transform duration-300 group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent flex items-end justify-between p-3.5 text-white">
                           <div>

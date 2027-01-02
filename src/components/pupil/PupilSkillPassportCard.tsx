@@ -8,6 +8,7 @@ import {
   type SkillPassportTier,
 } from '../../utils/finalEightFeaturesEngine';
 import { printHtmlDocument } from '../../utils/printHelper';
+import { MascotAvatar } from '../characters';
 import { ScreenSmartPassportCard } from '../shared/ScreenSmartPassportCard';
 
 const TIER_STYLE: Record<SkillPassportTier, { badge: string; bar: string }> = {
@@ -27,6 +28,7 @@ export function PupilSkillPassportCard({ student, onStartWellnessBreak }: PupilS
   const db = useAfLDatabase();
   const passport = useMemo(() => computePupilSkillPassport(db, student), [db, student]);
   const overallStyle = TIER_STYLE[passport.overallTier];
+  const passportCharacterId = student.profile?.avatarPresetId || 'bitbot';
 
   const handlePrintCertificate = () => {
     printHtmlDocument({
@@ -40,33 +42,42 @@ export function PupilSkillPassportCard({ student, onStartWellnessBreak }: PupilS
 
   return (
     <>
-    <section className="studio-card surface-elevated p-5 sm:p-6 space-y-4">
+    <section className="liquid-glass-card rounded-3xl p-5 sm:p-6">
+      <div className="relative z-10 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200/75 dark:border-white/10 pb-3.5">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 font-mono text-xs font-bold text-strand-systems dark:text-blue-300">
-            <Award className="h-4 w-4" />
-            <span>KS2 Computing Skill Passport · Bronze → Platinum</span>
+        <div className="flex items-start gap-3.5">
+          <MascotAvatar
+            characterId={passportCharacterId}
+            size="md"
+            mood="celebrate"
+            ariaLabel={`${student.displayName}'s Passport Companion`}
+          />
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 font-mono text-xs font-bold text-strand-systems dark:text-blue-300">
+              <Award className="h-4 w-4" />
+              <span>KS2 Computing Skill Passport · Bronze → Platinum</span>
+            </div>
+            <h3 className="font-display text-lg font-extrabold tracking-tight text-ink-primary">
+              My Four-Year Computing Mastery Tree
+            </h3>
+            <p className="text-sm leading-relaxed text-ink-secondary">
+              Every verified Green objective, quiz best, touch-typing milestone, and E-Safety pledge builds your official KS2 Skill Passport.
+            </p>
           </div>
-          <h3 className="font-display text-lg font-extrabold text-ink-primary">
-            My Four-Year Computing Mastery Tree
-          </h3>
-          <p className="text-xs text-ink-secondary">
-            Every verified Green objective, quiz best, touch-typing milestone, and E-Safety pledge builds your official KS2 Skill Passport.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div
-            className={`rounded-xl border px-3 py-1.5 font-mono text-xs font-extrabold tabular-nums ${overallStyle.badge}`}
+            className={`inline-flex min-h-[48px] items-center rounded-xl border px-3.5 py-1.5 font-mono text-xs font-extrabold tabular-nums ${overallStyle.badge}`}
           >
             {passport.overallTier} · {passport.overallScorePct}%
           </div>
           <button
             type="button"
             onClick={handlePrintCertificate}
-            className="studio-btn-secondary h-9 px-3 text-xs whitespace-nowrap"
+            className="studio-btn-secondary min-h-[48px] px-4 text-xs whitespace-nowrap border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
           >
-            <Printer className="h-3.5 w-3.5 text-strand-systems" />
+            <Printer className="h-4 w-4 text-strand-systems" />
             Print Passport
           </button>
         </div>
@@ -120,6 +131,7 @@ export function PupilSkillPassportCard({ student, onStartWellnessBreak }: PupilS
         <span className="font-mono tabular-nums font-semibold">
           Typing Best: <strong>{passport.typingBestWpm} WPM</strong>
         </span>
+      </div>
       </div>
     </section>
 

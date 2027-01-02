@@ -138,7 +138,8 @@ export function PupilWordWallView({
       </div>
 
       {yearGroupUnits.length > 1 && !restrictToCurrentLesson && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
+        <div className="liquid-glass-card rounded-2xl p-3">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-bold text-slate-700 dark:text-slate-200 mr-1">
               {selectedTerm === currentTerm ? 'Current Term:' : 'Past Learning:'}
@@ -151,8 +152,8 @@ export function PupilWordWallView({
               }}
               className={
                 selectedTerm === currentTerm
-                  ? 'studio-tab-active text-xs px-3 py-1.5'
-                  : 'studio-tab-inactive text-xs px-3 py-1.5'
+                  ? 'studio-tab-active min-h-[48px] text-xs px-3.5 py-2'
+                  : 'studio-tab-inactive min-h-[48px] text-xs px-3.5 py-2'
               }
             >
               {currentTerm}
@@ -168,8 +169,8 @@ export function PupilWordWallView({
                   }}
                   className={
                     selectedTerm === t
-                      ? 'studio-tab-active text-xs px-3 py-1.5'
-                      : 'studio-tab-inactive text-xs px-3 py-1.5'
+                      ? 'studio-tab-active min-h-[48px] text-xs px-3.5 py-2'
+                      : 'studio-tab-inactive min-h-[48px] text-xs px-3.5 py-2'
                   }
                 >
                   Past: {t}
@@ -190,12 +191,13 @@ export function PupilWordWallView({
                   title={label}
                   className={`${
                     active ? 'studio-tab-active' : 'studio-tab-inactive'
-                  } h-9 w-full justify-start sm:justify-center text-xs px-3`}
+                  } min-h-[48px] w-full justify-start sm:justify-center text-xs px-3`}
                 >
                   <span className="truncate">{label}</span>
                 </button>
               );
             })}
+          </div>
           </div>
         </div>
       )}
@@ -213,8 +215,8 @@ export function PupilWordWallView({
                 }}
                 className={
                   flashcardMode && !audioDrillMode
-                    ? 'studio-btn-primary text-xs px-3.5 py-2'
-                    : 'studio-btn-secondary text-xs px-3.5 py-2'
+                    ? 'studio-btn-primary min-h-[48px] text-xs px-4 py-2 border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150'
+                    : 'studio-btn-secondary min-h-[48px] text-xs px-4 py-2 border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150'
                 }
               >
                 <Layers className="h-3.5 w-3.5" />
@@ -232,8 +234,8 @@ export function PupilWordWallView({
                   }}
                   className={
                     audioDrillMode
-                      ? 'studio-btn-primary text-xs px-3.5 py-2'
-                      : 'studio-btn-secondary text-xs px-3.5 py-2'
+                      ? 'studio-btn-primary min-h-[48px] text-xs px-4 py-2 border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150'
+                      : 'studio-btn-secondary min-h-[48px] text-xs px-4 py-2 border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150'
                   }
                 >
                   <Headphones className="h-3.5 w-3.5" />
@@ -250,7 +252,7 @@ export function PupilWordWallView({
                   placeholder="Search computing words…"
                   value={wordSearch}
                   onChange={(e) => setWordSearch(e.target.value)}
-                  className="studio-input w-full pl-10 bg-white dark:bg-slate-900"
+                  className="studio-input min-h-[48px] w-full pl-10 bg-white dark:bg-slate-900"
                 />
               </div>
             )}
@@ -274,15 +276,15 @@ export function PupilWordWallView({
                       key={term}
                       type="button"
                       onClick={() => setWordSearch((prev) => (prev.toLowerCase() === term.toLowerCase() ? '' : term))}
-                      className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
+                      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
                         wordSearch.toLowerCase() === term.toLowerCase()
                           ? 'border-blue-600 bg-blue-600 text-white'
                           : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:border-blue-500'
                       }`}
                     >
-                      <span>{term}</span>
+                      <bdi dir="ltr">{term}</bdi>
                       {ar && (
-                        <span dir="rtl" lang="ar" className="text-xs opacity-85">
+                        <span dir="rtl" lang="ar" className="font-arabic text-xs opacity-90">
                           · {ar.arabic}
                         </span>
                       )}
@@ -317,7 +319,7 @@ export function PupilWordWallView({
                           setDrillScore(0);
                           setDrillPicked(null);
                         }}
-                        className="studio-btn-primary min-h-[44px] px-5 text-xs"
+                        className="studio-btn-primary min-h-[48px] px-5 text-xs border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
                       >
                         <RotateCw className="h-3.5 w-3.5" />
                         Play Again
@@ -325,7 +327,7 @@ export function PupilWordWallView({
                       <button
                         type="button"
                         onClick={() => setAudioDrillMode(false)}
-                        className="studio-btn-secondary min-h-[44px] px-4 text-xs"
+                        className="studio-btn-secondary min-h-[48px] px-4 text-xs"
                       >
                         Back to Word Wall
                       </button>
@@ -361,7 +363,7 @@ export function PupilWordWallView({
                       <p
                         dir="rtl"
                         lang="ar"
-                        className="inline-block rounded-lg bg-strand-programming-tint px-2.5 py-1 text-xs font-bold text-strand-programming-deep"
+                        className="font-arabic inline-block rounded-lg bg-strand-programming-tint px-2.5 py-1 text-xs font-bold text-strand-programming-deep"
                       >
                         تلميح بالعربية: {round.arabic}
                       </p>
@@ -416,7 +418,7 @@ export function PupilWordWallView({
                           setDrillIndex((i) => i + 1);
                           setDrillPicked(null);
                         }}
-                        className="studio-btn-primary min-h-[42px] px-4 text-xs"
+                        className="studio-btn-primary min-h-[48px] px-4 text-xs border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
                       >
                         {drillIndex + 1 === drillRounds.length ? 'See My Score' : 'Next Word →'}
                       </button>
@@ -521,18 +523,18 @@ export function PupilWordWallView({
                                 <div
                                   dir="rtl"
                                   lang="ar"
-                                  className="relative z-10 rounded-xl border border-amber-300 dark:border-amber-600/70 bg-amber-50/95 dark:bg-amber-950/65 px-3 py-1.5 text-right"
+                                  className="font-arabic relative z-10 rounded-xl border border-amber-300 dark:border-amber-600/70 bg-amber-50/95 dark:bg-amber-950/65 px-3 py-1.5 text-right"
                                 >
                                   <div className="flex items-center justify-between gap-2">
                                     <span className="text-sm font-black text-amber-950 dark:text-amber-100">
                                       {arabicEntry.arabic}
                                     </span>
-                                    <span
+                                    <bdi
                                       dir="ltr"
                                       className="font-mono text-xs font-bold text-amber-800 dark:text-amber-300"
                                     >
                                       {arabicEntry.phonetic}
-                                    </span>
+                                    </bdi>
                                   </div>
                                   <p className="text-xs font-medium text-amber-950/90 dark:text-amber-200">
                                     {arabicEntry.simpleArabicDef}
@@ -578,18 +580,18 @@ export function PupilWordWallView({
                         <div
                           dir="rtl"
                           lang="ar"
-                          className="mt-3 rounded-xl border border-amber-300 dark:border-amber-600/70 bg-amber-50/90 dark:bg-amber-950/65 px-3 py-2 text-right"
+                          className="font-arabic mt-3 rounded-xl border border-amber-300 dark:border-amber-600/70 bg-amber-50/90 dark:bg-amber-950/65 px-3 py-2 text-right"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-sm font-black text-amber-950 dark:text-amber-100">
                               {arabicEntry.arabic}
                             </span>
-                            <span
+                            <bdi
                               dir="ltr"
                               className="font-mono text-xs font-bold text-amber-800 dark:text-amber-300"
                             >
                               {arabicEntry.phonetic}
-                            </span>
+                            </bdi>
                           </div>
                           <p className="mt-0.5 text-xs font-medium text-amber-950/90 dark:text-amber-200">
                             {arabicEntry.simpleArabicDef}

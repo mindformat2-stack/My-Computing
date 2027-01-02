@@ -903,10 +903,22 @@ function CodeVariableTraceLab({
             );
           })}
 
-          {/* Sleek Optical Tracking Reticle */}
+          {/* Bespoke GearBot SVG Grid Token */}
           <g transform={`translate(${botPos.x}, ${botPos.y})`}>
-            <circle r="21" fill="none" stroke="#F59E0B" strokeWidth="1.8" strokeOpacity="0.85" />
-            <circle r="9" fill="#F59E0B" stroke="#FFFFFF" strokeWidth="2.4" />
+            <circle r="23" fill="#1E3A8A" fillOpacity="0.22" stroke="#F59E0B" strokeWidth="1.6" strokeDasharray="4 3" />
+            {/* Wheels */}
+            <rect x="-15" y="-12" width="4" height="8" rx="2" fill="#0F172A" stroke="#F59E0B" strokeWidth="1" />
+            <rect x="11" y="-12" width="4" height="8" rx="2" fill="#0F172A" stroke="#F59E0B" strokeWidth="1" />
+            <rect x="-15" y="4" width="4" height="8" rx="2" fill="#0F172A" stroke="#F59E0B" strokeWidth="1" />
+            <rect x="11" y="4" width="4" height="8" rx="2" fill="#0F172A" stroke="#F59E0B" strokeWidth="1" />
+            {/* Chassis */}
+            <rect x="-12" y="-12" width="24" height="24" rx="7" fill="#1E3A8A" stroke="#FFFFFF" strokeWidth="2" />
+            {/* Warm Gold Interlocking Gear Accent */}
+            <circle cx="0" cy="-14" r="3.5" fill="#F59E0B" />
+            <rect x="-8" y="-6" width="16" height="7" rx="3.5" fill="#0F172A" />
+            <circle cx="-3.5" cy="-2.5" r="2" fill="#38BDF8" />
+            <circle cx="3.5" cy="-2.5" r="2" fill="#38BDF8" />
+            <path d="M-4.5 5.5 Q0 8.5 4.5 5.5" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
           </g>
         </svg>
 
@@ -948,40 +960,48 @@ function CodeVariableTraceLab({
           />
         </div>
 
-        {/* Highlighted Glass Code Stack */}
-        <div className="space-y-1.5 font-mono text-xs">
-          <div className="rounded-xl bg-amber-400 px-3 py-2 font-extrabold text-slate-950">
-            REPEAT {repeatCount}× {'{'}
+        {/* Interlocking Colour-Coded Scratch / Python Code Blocks */}
+        <div className="space-y-0 font-mono text-xs">
+          <div className="relative rounded-t-xl rounded-br-xl border-b-4 border-amber-600 bg-amber-400 px-3 py-2 font-extrabold text-slate-950 flex items-center justify-between gap-2">
+            <span>REPEAT {repeatCount}×</span>
+            <span className="rounded bg-slate-950/15 px-1.5 py-0.5 text-xs font-bold">
+              for i in range({repeatCount}):
+            </span>
           </div>
-          <div
-            className={`ml-3 rounded-xl px-3 py-2 font-bold border transition-colors ${
-              activeMicro === 0
-                ? 'border-emerald-500 bg-emerald-600 text-white'
-                : 'border-blue-800 bg-blue-900 text-white'
-            }`}
-          >
-            1. MOVE FORWARD (100 steps)
+          <div className="ml-3 border-l-4 border-amber-400 pl-2.5 py-1.5 space-y-1.5">
+            <div
+              className={`relative rounded-xl border-b-4 px-3 py-2 font-bold transition-all ${
+                activeMicro === 0
+                  ? 'border-emerald-800 bg-emerald-600 text-white ring-2 ring-emerald-300/70'
+                  : 'border-blue-950 bg-blue-900 text-white'
+              }`}
+            >
+              <span className="block">1. MOVE FORWARD (100 steps)</span>
+              <span className="block text-xs opacity-80">rover.forward(100)</span>
+            </div>
+            <div
+              className={`relative rounded-xl border-b-4 px-3 py-2 font-bold transition-all ${
+                activeMicro === 1
+                  ? 'border-emerald-800 bg-emerald-600 text-white ring-2 ring-emerald-300/70'
+                  : 'border-amber-600 bg-amber-50 text-slate-950 dark:border-amber-500 dark:bg-slate-900 dark:text-amber-100'
+              }`}
+            >
+              <span className="block">2. IF cornerCheck == {enableCornerCheck ? 'True' : 'False'}:</span>
+              <span className="block text-xs opacity-80">light_corner()</span>
+            </div>
+            <div
+              className={`relative rounded-xl border-b-4 px-3 py-2 font-bold transition-all ${
+                activeMicro === 2
+                  ? 'border-emerald-800 bg-emerald-600 text-white ring-2 ring-emerald-300/70'
+                  : 'border-blue-950 bg-blue-800 text-white'
+              }`}
+            >
+              <span className="block">3. TURN RIGHT (90°)</span>
+              <span className="block text-xs opacity-80">rover.turn_right(90)</span>
+            </div>
           </div>
-          <div
-            className={`ml-3 rounded-xl px-3 py-2 font-bold border transition-colors ${
-              activeMicro === 1
-                ? 'border-emerald-500 bg-emerald-600 text-white'
-                : 'border-slate-300 bg-white text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100'
-            }`}
-          >
-            2. IF cornerCheck = {enableCornerCheck ? 'TRUE' : 'FALSE'} THEN light_corner()
-          </div>
-          <div
-            className={`ml-3 rounded-xl px-3 py-2 font-bold border transition-colors ${
-              activeMicro === 2
-                ? 'border-emerald-500 bg-emerald-600 text-white'
-                : 'border-blue-800 bg-blue-800 text-white'
-            }`}
-          >
-            3. TURN RIGHT (90°)
-          </div>
-          <div className="rounded-xl bg-amber-400/80 px-3 py-1.5 font-extrabold text-slate-950">
-            {'}'}
+          <div className="rounded-b-xl rounded-tr-xl border-b-4 border-amber-600 bg-amber-400/90 px-3 py-1.5 font-extrabold text-slate-950">
+            END REPEAT
           </div>
         </div>
 
@@ -992,7 +1012,7 @@ function CodeVariableTraceLab({
             setStepIndex(0);
             setIsPlaying(false);
           }}
-          className="min-h-[48px] active:translate-y-[1px] transition-all duration-150 w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:border-blue-600"
+          className="min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:border-blue-600"
         >
           Selection Branch: cornerCheck is {enableCornerCheck ? 'TRUE (Glow On)' : 'FALSE (Skip Glow)'}
         </button>
@@ -1004,7 +1024,7 @@ function CodeVariableTraceLab({
               if (stepIndex >= totalSteps) setStepIndex(0);
               setIsPlaying((p) => !p);
             }}
-            className="min-h-[48px] active:border-b active:translate-y-[1px] transition-all duration-150 inline-flex items-center justify-center gap-1 rounded-xl border-b-2 border-blue-950 bg-blue-900 px-2.5 py-2 text-xs font-extrabold text-white hover:bg-blue-800"
+            className="min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 inline-flex items-center justify-center gap-1 rounded-xl border-blue-950 bg-blue-900 px-2.5 py-2 text-xs font-extrabold text-white hover:bg-blue-800"
           >
             {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             <span>{isPlaying ? 'Pause' : 'Run'}</span>
@@ -1013,7 +1033,7 @@ function CodeVariableTraceLab({
             type="button"
             disabled={isPlaying || stepIndex >= totalSteps}
             onClick={handleStepForward}
-            className="min-h-[48px] active:border-b active:translate-y-[1px] transition-all duration-150 inline-flex items-center justify-center gap-1 rounded-xl border-b-2 border-amber-600 bg-amber-400 px-2.5 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+            className="min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 inline-flex items-center justify-center gap-1 rounded-xl border-amber-600 bg-amber-400 px-2.5 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
           >
             <SkipForward className="h-4 w-4" />
             <span>Step</span>
@@ -1021,7 +1041,7 @@ function CodeVariableTraceLab({
           <button
             type="button"
             onClick={handleReset}
-            className="min-h-[48px] active:translate-y-[1px] transition-all duration-150 inline-flex items-center justify-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-extrabold text-slate-800 dark:text-slate-100"
+            className="min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 inline-flex items-center justify-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-extrabold text-slate-800 dark:text-slate-100"
           >
             <RotateCcw className="h-4 w-4" />
             <span>Reset</span>
@@ -1089,9 +1109,9 @@ function SmartSensorAndBranchingLab({
         <button
           type="button"
           onClick={() => setSubMode('sensors')}
-          className={`min-h-[48px] active:translate-y-[1px] transition-all duration-150 rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
+          className={`min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 rounded-xl border px-3 py-2 text-xs font-extrabold ${
             subMode === 'sensors'
-              ? 'border-blue-900 bg-blue-900 text-white'
+              ? 'border-blue-950 bg-blue-900 text-white'
               : 'border-slate-300 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
           }`}
         >
@@ -1100,9 +1120,9 @@ function SmartSensorAndBranchingLab({
         <button
           type="button"
           onClick={() => setSubMode('branching')}
-          className={`min-h-[48px] active:translate-y-[1px] transition-all duration-150 rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
+          className={`min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 rounded-xl border px-3 py-2 text-xs font-extrabold ${
             subMode === 'branching'
-              ? 'border-blue-900 bg-blue-900 text-white'
+              ? 'border-blue-950 bg-blue-900 text-white'
               : 'border-slate-300 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
           }`}
         >
@@ -1248,9 +1268,9 @@ function SmartSensorAndBranchingLab({
                   setLivesInWater(true);
                   setHasShellOrFins(null);
                 }}
-                className={`min-h-[48px] active:translate-y-[1px] transition-all duration-150 rounded-xl border px-3 py-2 text-xs font-extrabold backdrop-blur-sm ${
+                className={`min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 rounded-xl border px-3 py-2 text-xs font-extrabold backdrop-blur-sm ${
                   livesInWater === true
-                    ? 'border-amber-400 bg-amber-400 text-slate-950'
+                    ? 'border-amber-600 bg-amber-400 text-slate-950'
                     : 'border-white/25 bg-slate-950/70 text-white hover:border-blue-400'
                 }`}
               >
@@ -1263,15 +1283,81 @@ function SmartSensorAndBranchingLab({
                   setLivesInWater(false);
                   setHasShellOrFins(null);
                 }}
-                className={`min-h-[48px] active:translate-y-[1px] transition-all duration-150 rounded-xl border px-3 py-2 text-xs font-extrabold backdrop-blur-sm ${
+                className={`min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 rounded-xl border px-3 py-2 text-xs font-extrabold backdrop-blur-sm ${
                   livesInWater === false
-                    ? 'border-amber-400 bg-amber-400 text-slate-950'
+                    ? 'border-amber-600 bg-amber-400 text-slate-950'
                     : 'border-white/25 bg-slate-950/70 text-white hover:border-blue-400'
                 }`}
               >
                 NO — Lives on Land
               </button>
             </div>
+          </div>
+
+          {/* Geometric SVG Decision-Tree Diagram */}
+          <div className="rounded-xl border border-blue-400/35 bg-slate-950/78 p-3 backdrop-blur-sm">
+            <svg
+              viewBox="0 0 360 120"
+              className="w-full h-28"
+              role="img"
+              aria-label="Yes or No branching database decision tree diagram"
+            >
+              {/* Branches */}
+              <line
+                x1="180" y1="26" x2="95" y2="62"
+                stroke={livesInWater === true ? '#F59E0B' : '#475569'}
+                strokeWidth={livesInWater === true ? '3' : '1.8'}
+              />
+              <line
+                x1="180" y1="26" x2="265" y2="62"
+                stroke={livesInWater === false ? '#F59E0B' : '#475569'}
+                strokeWidth={livesInWater === false ? '3' : '1.8'}
+              />
+              <line
+                x1="95" y1="74" x2="50" y2="100"
+                stroke={livesInWater === true && hasShellOrFins === true ? '#10B981' : '#334155'}
+                strokeWidth={livesInWater === true && hasShellOrFins === true ? '3' : '1.5'}
+              />
+              <line
+                x1="95" y1="74" x2="140" y2="100"
+                stroke={livesInWater === true && hasShellOrFins === false ? '#10B981' : '#334155'}
+                strokeWidth={livesInWater === true && hasShellOrFins === false ? '3' : '1.5'}
+              />
+              <line
+                x1="265" y1="74" x2="220" y2="100"
+                stroke={livesInWater === false && hasShellOrFins === true ? '#10B981' : '#334155'}
+                strokeWidth={livesInWater === false && hasShellOrFins === true ? '3' : '1.5'}
+              />
+              <line
+                x1="265" y1="74" x2="310" y2="100"
+                stroke={livesInWater === false && hasShellOrFins === false ? '#10B981' : '#334155'}
+                strokeWidth={livesInWater === false && hasShellOrFins === false ? '3' : '1.5'}
+              />
+
+              {/* Root Node */}
+              <rect x="122" y="6" width="116" height="22" rx="7" fill="#1E3A8A" stroke="#F59E0B" strokeWidth="1.5" />
+              <text x="180" y="21" textAnchor="middle" fill="#FFFFFF" fontSize="10" fontWeight="700">Lives in Water?</text>
+
+              {/* Level 2 Nodes */}
+              <rect x="52" y="54" width="86" height="22" rx="7" fill={livesInWater === true ? '#F59E0B' : '#0F172A'} stroke="#F59E0B" strokeWidth="1.4" />
+              <text x="95" y="69" textAnchor="middle" fill={livesInWater === true ? '#0F172A' : '#E2E8F0'} fontSize="9.5" fontWeight="700">YES · Shell?</text>
+
+              <rect x="222" y="54" width="86" height="22" rx="7" fill={livesInWater === false ? '#F59E0B' : '#0F172A'} stroke="#F59E0B" strokeWidth="1.4" />
+              <text x="265" y="69" textAnchor="middle" fill={livesInWater === false ? '#0F172A' : '#E2E8F0'} fontSize="9.5" fontWeight="700">NO · Shell?</text>
+
+              {/* Leaf Nodes */}
+              <rect x="12" y="96" width="76" height="20" rx="6" fill={livesInWater === true && hasShellOrFins === true ? '#0F8B6D' : '#1E293B'} stroke="#6EE7B7" strokeWidth="1" />
+              <text x="50" y="109" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="700">Sea Turtle</text>
+
+              <rect x="102" y="96" width="76" height="20" rx="6" fill={livesInWater === true && hasShellOrFins === false ? '#0F8B6D' : '#1E293B'} stroke="#6EE7B7" strokeWidth="1" />
+              <text x="140" y="109" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="700">Dolphin</text>
+
+              <rect x="182" y="96" width="76" height="20" rx="6" fill={livesInWater === false && hasShellOrFins === true ? '#0F8B6D' : '#1E293B'} stroke="#6EE7B7" strokeWidth="1" />
+              <text x="220" y="109" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="700">Tortoise</text>
+
+              <rect x="272" y="96" width="76" height="20" rx="6" fill={livesInWater === false && hasShellOrFins === false ? '#0F8B6D' : '#1E293B'} stroke="#6EE7B7" strokeWidth="1" />
+              <text x="310" y="109" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="700">Oryx</text>
+            </svg>
           </div>
 
           {livesInWater !== null && (
@@ -1287,9 +1373,9 @@ function SmartSensorAndBranchingLab({
                     setHasShellOrFins(true);
                     onActivity('Classified specimen using Yes/No branching tree (Shell = YES)');
                   }}
-                  className={`min-h-[48px] active:translate-y-[1px] transition-all duration-150 rounded-xl border px-3 py-2 text-xs font-extrabold backdrop-blur-sm ${
+                  className={`min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 rounded-xl border px-3 py-2 text-xs font-extrabold backdrop-blur-sm ${
                     hasShellOrFins === true
-                      ? 'border-emerald-400 bg-emerald-500 text-slate-950'
+                      ? 'border-emerald-700 bg-emerald-500 text-slate-950'
                       : 'border-white/25 bg-slate-950/70 text-white hover:border-emerald-400'
                   }`}
                 >
@@ -1302,9 +1388,9 @@ function SmartSensorAndBranchingLab({
                     setHasShellOrFins(false);
                     onActivity('Classified specimen using Yes/No branching tree (Shell = NO)');
                   }}
-                  className={`min-h-[48px] active:translate-y-[1px] transition-all duration-150 rounded-xl border px-3 py-2 text-xs font-extrabold backdrop-blur-sm ${
+                  className={`min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 rounded-xl border px-3 py-2 text-xs font-extrabold backdrop-blur-sm ${
                     hasShellOrFins === false
-                      ? 'border-emerald-400 bg-emerald-500 text-slate-950'
+                      ? 'border-emerald-700 bg-emerald-500 text-slate-950'
                       : 'border-white/25 bg-slate-950/70 text-white hover:border-emerald-400'
                   }`}
                 >
@@ -1323,7 +1409,7 @@ function SmartSensorAndBranchingLab({
                   setLivesInWater(null);
                   setHasShellOrFins(null);
                 }}
-                className="min-h-[48px] active:translate-y-[1px] transition-all duration-150 rounded-lg border border-emerald-400 bg-slate-950/80 px-3 py-1 text-xs font-extrabold text-emerald-200 hover:bg-emerald-900/70"
+                className="min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 rounded-lg border border-emerald-400 bg-slate-950/80 px-3 py-1 text-xs font-extrabold text-emerald-200 hover:bg-emerald-900/70"
               >
                 Try Another
               </button>
@@ -1621,7 +1707,7 @@ function PixelRgbAndPhishingLab({
                     setGreen(preset.g);
                     setBlue(preset.b);
                   }}
-                  className="min-h-[48px] active:translate-y-[1px] transition-all duration-150 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-extrabold text-slate-900 dark:text-white hover:border-blue-600"
+                  className="min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-extrabold text-slate-900 dark:text-white hover:border-blue-600"
                 >
                   {preset.name}
                 </button>
@@ -1631,7 +1717,7 @@ function PixelRgbAndPhishingLab({
             <button
               type="button"
               onClick={() => setPixels(INITIAL_STAR_PIXELS)}
-              className="min-h-[48px] active:translate-y-[1px] transition-all duration-150 w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-extrabold text-slate-800 dark:text-slate-100"
+              className="min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-extrabold text-slate-800 dark:text-slate-100"
             >
               <RotateCcw className="h-4 w-4" />
               <span>Reset Star Mosaic</span>
@@ -1651,6 +1737,54 @@ function PixelRgbAndPhishingLab({
               <span className="rounded-lg bg-slate-950/70 px-2.5 py-1 font-mono text-xs font-bold text-emerald-300 tabular-nums backdrop-blur-sm">
                 Checked: {deflectedCount}
               </span>
+            </div>
+
+            {/* Bespoke Hexagonal Royal Blue & Warm Gold Cyber-Shield SVG */}
+            <div className="flex items-center gap-4 rounded-xl border border-blue-400/40 bg-slate-950/72 px-4 py-2.5 backdrop-blur-sm">
+              <svg
+                viewBox="0 0 88 88"
+                className="h-16 w-16 shrink-0"
+                role="img"
+                aria-label="Hexagonal Royal Blue and Warm Gold Cyber-Shield indicator"
+              >
+                <defs>
+                  <linearGradient id="cyber-hex-shield" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#1E3A8A" />
+                    <stop offset="100%" stopColor="#0F172A" />
+                  </linearGradient>
+                </defs>
+                <polygon
+                  points="44,6 76,24 76,64 44,82 12,64 12,24"
+                  fill="url(#cyber-hex-shield)"
+                  stroke={shieldArmed ? '#F59E0B' : '#60A5FA'}
+                  strokeWidth="3"
+                />
+                <polygon
+                  points="44,15 68,29 68,59 44,73 20,59 20,29"
+                  fill="none"
+                  stroke="#F59E0B"
+                  strokeOpacity={shieldArmed ? '0.95' : '0.4'}
+                  strokeWidth="1.5"
+                />
+                {/* 3 Safety Key Nodes */}
+                <circle cx="44" cy="24" r="4.5" fill={keySender ? '#10B981' : '#475569'} stroke="#FFFFFF" strokeWidth="1.2" />
+                <circle cx="29" cy="54" r="4.5" fill={keyHttps ? '#10B981' : '#475569'} stroke="#FFFFFF" strokeWidth="1.2" />
+                <circle cx="59" cy="54" r="4.5" fill={keyLink ? '#10B981' : '#475569'} stroke="#FFFFFF" strokeWidth="1.2" />
+                {/* Centre Padlock Emblem */}
+                <rect x="37" y="40" width="14" height="11" rx="2.5" fill="#F59E0B" />
+                <path d="M40 40 V36 A4 4 0 0 1 48 36 V40" fill="none" stroke="#F59E0B" strokeWidth="2.2" />
+                <circle cx="44" cy="45.5" r="1.6" fill="#0F172A" />
+              </svg>
+              <div className="min-w-0 space-y-0.5 text-xs">
+                <p className="font-mono font-extrabold text-amber-300">
+                  CYBER-SHIELD STATUS · {[keySender, keyHttps, keyLink].filter(Boolean).length}/3 KEYS
+                </p>
+                <p className="text-blue-100 leading-relaxed">
+                  {shieldArmed
+                    ? 'All three inspection keys are locked — choose Deflect Phishing or Approve Safe.'
+                    : 'Check Sender, HTTPS, and Links on the right to arm the hexagonal shield.'}
+                </p>
+              </div>
             </div>
 
             <div className="rounded-xl border border-blue-400/45 bg-slate-950/78 p-4 space-y-2 backdrop-blur-sm">
@@ -1702,7 +1836,7 @@ function PixelRgbAndPhishingLab({
                     magicSoundFx.playTap();
                     k.toggle();
                   }}
-                  className={`min-h-[48px] active:translate-y-[1px] transition-all duration-150 w-full rounded-xl border px-3 py-2 text-start text-xs font-extrabold flex items-center justify-between gap-2 transition-colors ${
+                  className={`min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 w-full rounded-xl border px-3 py-2 text-start text-xs font-extrabold flex items-center justify-between gap-2 ${
                     k.checked
                       ? 'border-emerald-600 bg-emerald-50 text-emerald-950 dark:bg-emerald-950/50 dark:text-emerald-200'
                       : 'border-slate-300 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
@@ -1722,7 +1856,7 @@ function PixelRgbAndPhishingLab({
                 type="button"
                 disabled={!shieldArmed}
                 onClick={() => handleDecision('deflect')}
-                className="min-h-[48px] active:border-b active:translate-y-[1px] transition-all duration-150 inline-flex items-center justify-center gap-1.5 rounded-xl border-b-2 border-red-900 bg-red-700 px-3 py-2 text-xs font-extrabold text-white hover:bg-red-600 disabled:opacity-50"
+                className="min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 inline-flex items-center justify-center gap-1.5 rounded-xl border-red-900 bg-red-700 px-3 py-2 text-xs font-extrabold text-white hover:bg-red-600 disabled:opacity-50"
               >
                 <ShieldAlert className="h-4 w-4" />
                 <span>Deflect Phishing</span>
@@ -1731,7 +1865,7 @@ function PixelRgbAndPhishingLab({
                 type="button"
                 disabled={!shieldArmed}
                 onClick={() => handleDecision('approve')}
-                className="min-h-[48px] active:border-b active:translate-y-[1px] transition-all duration-150 inline-flex items-center justify-center gap-1.5 rounded-xl border-b-2 border-emerald-800 bg-emerald-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-emerald-500 disabled:opacity-50"
+                className="min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 inline-flex items-center justify-center gap-1.5 rounded-xl border-emerald-800 bg-emerald-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-emerald-500 disabled:opacity-50"
               >
                 <ShieldCheck className="h-4 w-4" />
                 <span>Approve Safe</span>
@@ -1745,7 +1879,7 @@ function PixelRgbAndPhishingLab({
                 setScenarioIdx((i) => (i + 1) % PHISHING_SCENARIOS.length);
                 setFeedback(null);
               }}
-              className="min-h-[48px] active:translate-y-[1px] transition-all duration-150 w-full rounded-xl border border-blue-900 bg-blue-900 px-3 py-2 text-xs font-extrabold text-white hover:bg-blue-800"
+              className="min-h-[48px] border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 w-full rounded-xl border-blue-950 bg-blue-900 px-3 py-2 text-xs font-extrabold text-white hover:bg-blue-800"
             >
               Inspect Next Message →
             </button>

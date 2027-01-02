@@ -49,6 +49,7 @@
           var mode = isDark ? 'dark' : 'light';
           document.documentElement.dataset.colorMode = mode;
           document.documentElement.dataset.colorModePref = pref;
+          document.documentElement.classList.toggle('dark', isDark);
           document.documentElement.style.colorScheme = mode;
         } catch (e) {}
       })();
@@ -58,7 +59,8 @@
     <div id="root">
       <style>
         .mc-boot { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 22% 18%, rgba(37,84,212,0.12), transparent 48%), radial-gradient(circle at 78% 82%, rgba(15,139,109,0.11), transparent 48%), radial-gradient(circle at 80% 18%, rgba(217,138,22,0.09), transparent 44%), #F7F6F2; }
-        [data-color-mode='dark'] .mc-boot { background: radial-gradient(circle at 22% 18%, rgba(37,84,212,0.24), transparent 50%), radial-gradient(circle at 78% 82%, rgba(15,139,109,0.2), transparent 50%), radial-gradient(circle at 80% 18%, rgba(217,138,22,0.15), transparent 45%), #090F1E; }
+        [data-color-mode='dark'] .mc-boot,
+        .dark .mc-boot { background: radial-gradient(circle at 22% 18%, rgba(37,84,212,0.24), transparent 50%), radial-gradient(circle at 78% 82%, rgba(15,139,109,0.2), transparent 50%), radial-gradient(circle at 80% 18%, rgba(217,138,22,0.15), transparent 45%), #090F1E; }
         @media (prefers-color-scheme: dark) {
           html:not([data-color-mode='light']) .mc-boot { background: radial-gradient(circle at 22% 18%, rgba(37,84,212,0.24), transparent 50%), radial-gradient(circle at 78% 82%, rgba(15,139,109,0.2), transparent 50%), radial-gradient(circle at 80% 18%, rgba(217,138,22,0.15), transparent 45%), #090F1E; }
         }

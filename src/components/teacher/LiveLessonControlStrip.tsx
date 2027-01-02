@@ -735,16 +735,16 @@ export function LiveLessonControlStrip({
 
           {/* Live 28-Pupil Step Progress Bar with Interactive Stage Filter Buttons */}
           <div
-            className="surface-elevated flex min-h-[48px] flex-1 min-w-0 flex-col justify-center gap-1.5 rounded-2xl bg-white dark:bg-slate-950 px-3.5 py-2 text-start"
+            className="surface-elevated flex min-h-[48px] flex-1 min-w-0 flex-col justify-center gap-1.5 rounded-2xl bg-white dark:bg-slate-950 px-3.5 py-2 text-start border border-slate-200 dark:border-slate-700"
           >
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs tabular-nums">
               <button
                 type="button"
                 onClick={() => onJumpToHeatmap?.(selectedClass, null)}
-                className="inline-flex items-center gap-1.5 font-extrabold text-ink-primary hover:text-strand-systems transition-colors text-start whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 font-extrabold text-ink-primary dark:text-slate-100 hover:text-strand-systems dark:hover:text-blue-300 transition-colors text-start whitespace-nowrap shrink-0"
                 title="Open full Live Progress Heatmap for this class"
               >
-                <Users className="h-3.5 w-3.5 text-strand-systems shrink-0" />
+                <Users className="h-3.5 w-3.5 text-strand-systems dark:text-blue-300 shrink-0" />
                 <span>
                   {classMetrics.total} Pupils · {classMetrics.step4OrDone}/{classMetrics.total} at Check/AfL ({classMetrics.completionPct}%)
                 </span>
@@ -892,7 +892,7 @@ export function LiveLessonControlStrip({
               className={`tactile-pill inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition-all duration-150 whitespace-nowrap ${
                 isEyesFrontActive
                   ? 'border-strand-systems-deep border-b-blue-950 bg-strand-systems-deep text-white shadow-sm'
-                  : 'border-slate-300 border-b-slate-400 dark:border-slate-600 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems'
+                  : 'border-slate-300 border-b-slate-400 dark:border-slate-600 dark:border-b-slate-950 bg-white dark:bg-slate-900 text-ink-primary dark:text-slate-100 hover:border-strand-systems'
               }`}
             >
               <Eye className="h-3.5 w-3.5 shrink-0" />

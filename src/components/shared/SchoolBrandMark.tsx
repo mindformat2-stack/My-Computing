@@ -154,17 +154,17 @@ export function EducatorAttribution({
       <FourStrandBar className={compact ? 'w-20' : 'w-28'} heightClass={compact ? 'h-[2.5px]' : 'h-[3px]'} />
       <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 min-w-0 max-w-full leading-snug">
         <span
-          className={`font-editorial italic font-semibold text-ink-primary break-words ${
+          className={`font-editorial italic font-semibold text-ink-primary dark:text-slate-100 break-words ${
             compact ? 'text-[15px]' : 'text-[19px]'
           }`}
         >
           {teacherName}
         </span>
-        <span className="text-ink-secondary/50 shrink-0" aria-hidden="true">
+        <span className="text-ink-secondary/50 dark:text-slate-400 shrink-0" aria-hidden="true">
           ·
         </span>
         <span
-          className={`font-sans font-medium text-ink-secondary break-words ${
+          className={`font-sans font-medium text-ink-secondary dark:text-slate-300 break-words ${
             compact ? 'text-xs' : 'text-xs'
           }`}
         >

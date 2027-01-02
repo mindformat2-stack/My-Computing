@@ -857,19 +857,19 @@ export function CreativeStudioHub({
   return (
     <div className="space-y-6">
       {/* Studio Banner & Concise Tab Navigation (2027 Quest never truncates) */}
-      <section className="house-card-blue bg-white p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="liquid-glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3.5">
             <HouseStyleIcon id="digital-creator-pledge" className="h-11 w-11 mt-0.5 hidden sm:block" />
             <div>
               <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
-              <p className="font-mono text-xs font-extrabold text-strand-systems">
+              <p className="font-mono text-xs font-extrabold text-strand-systems dark:text-blue-300">
                 Creative Studio &amp; Qatar Heritage Lab · {liveStudent.yearGroup}
               </p>
-              <h1 className="mt-0.5 font-display text-2xl sm:text-3xl font-extrabold text-ink-primary">
+              <h1 className="mt-0.5 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-ink-primary">
                 Think · Code · Create Studio
               </h1>
-              <p className="mt-1 text-xs sm:text-sm text-ink-secondary">
+              <p className="mt-1 text-sm sm:text-base leading-relaxed text-ink-secondary">
                 {activeUnit
                   ? `Showing hands-on studio activities matched to ${activeUnit.title}.`
                   : 'Choose a hands-on Computing activity to practise your skills.'}

@@ -33,8 +33,89 @@ import {
   getUnitFlipCardTheme,
   UnitFlipCardBackdrop,
 } from './UnitFlipCardBackdrop';
+import { MascotAvatar, type CharacterId } from '../characters';
 
 type ExplorerMode = 'flip' | 'quiz' | 'spell' | 'grid';
+
+function getVocabMascotId(strand?: string): CharacterId {
+  const s = (strand ?? '').toLowerCase();
+  if (s.includes('program') || s.includes('cod')) return 'novacoder';
+  if (s.includes('media') || s.includes('creat')) return 'pixelina';
+  if (s.includes('data') || s.includes('info')) return 'datapanda';
+  return 'bitbot';
+}
+
+function isProgrammingVocabTerm(term: string): boolean {
+  return /\b(algorithm|sequence|loop|repeat|selection|condition|variable|debug|bug|code|sprite|event|function|if|boolean|broadcast|operator|subroutine|procedure)\b/i.test(
+    term
+  );
+}
+
+function StrandComputingEmblem({ strand }: { strand?: string }) {
+  const s = (strand ?? '').toLowerCase();
+  if (s.includes('program') || s.includes('cod')) {
+    return (
+      <svg viewBox="0 0 40 40" className="h-9 w-9 shrink-0" aria-hidden="true">
+        <rect x="2" y="2" width="36" height="36" rx="10" fill="#0F8B6D" fillOpacity="0.16" stroke="#0F8B6D" strokeWidth="1.75" />
+        <path d="M15 14L9 20L15 26M25 14L31 20L25 26M22 12L18 28" fill="none" stroke="#0F8B6D" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (s.includes('media') || s.includes('creat')) {
+    return (
+      <svg viewBox="0 0 40 40" className="h-9 w-9 shrink-0" aria-hidden="true">
+        <rect x="2" y="2" width="36" height="36" rx="10" fill="#E04E32" fillOpacity="0.16" stroke="#E04E32" strokeWidth="1.75" />
+        <polygon points="16,13 28,20 16,27" fill="#E04E32" />
+        <circle cx="12" cy="12" r="2.2" fill="#F59E0B" />
+      </svg>
+    );
+  }
+  if (s.includes('data') || s.includes('info')) {
+    return (
+      <svg viewBox="0 0 40 40" className="h-9 w-9 shrink-0" aria-hidden="true">
+        <rect x="2" y="2" width="36" height="36" rx="10" fill="#F59E0B" fillOpacity="0.18" stroke="#D97706" strokeWidth="1.75" />
+        <rect x="10" y="22" width="4.5" height="9" rx="1.5" fill="#1E3A8A" />
+        <rect x="17.75" y="16" width="4.5" height="15" rx="1.5" fill="#D97706" />
+        <rect x="25.5" y="11" width="4.5" height="20" rx="1.5" fill="#0F8B6D" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 40 40" className="h-9 w-9 shrink-0" aria-hidden="true">
+      <rect x="2" y="2" width="36" height="36" rx="10" fill="#2554D4" fillOpacity="0.16" stroke="#2554D4" strokeWidth="1.75" />
+      <circle cx="20" cy="12" r="3.2" fill="#2554D4" />
+      <circle cx="11.5" cy="26.5" r="3.2" fill="#1E3A8A" />
+      <circle cx="28.5" cy="26.5" r="3.2" fill="#F59E0B" />
+      <path d="M20 15.2L13 24M20 15.2L27 24M14.7 26.5H25.3" stroke="#2554D4" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ScratchPythonMicroBadge({ term }: { term: string }) {
+  const lower = term.toLowerCase();
+  const snippet = lower.includes('loop') || lower.includes('repeat')
+    ? 'for i in range(4):'
+    : lower.includes('selection') || lower.includes('condition') || lower.includes('if')
+      ? 'if score >= 10:'
+      : lower.includes('variable')
+        ? 'score = score + 1'
+        : lower.includes('debug') || lower.includes('bug')
+          ? 'assert output == expected'
+          : 'step_1() -> step_2()';
+  return (
+    <div className="mx-auto inline-flex flex-wrap items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-slate-900/92 px-3 py-1.5 text-xs shadow-xs">
+      <span className="inline-flex items-center rounded-md bg-amber-400 px-1.5 py-0.5 font-mono text-xs font-extrabold text-slate-950">
+        Scratch
+      </span>
+      <span className="inline-flex items-center rounded-md bg-emerald-600 px-1.5 py-0.5 font-mono text-xs font-extrabold text-white">
+        Python
+      </span>
+      <bdi dir="ltr" className="font-mono text-xs font-bold text-amber-200">
+        {snippet}
+      </bdi>
+    </div>
+  );
+}
 
 interface InteractiveVocabularyExplorerProps {
   unit: Unit;
@@ -232,13 +313,12 @@ export function InteractiveVocabularyExplorer({
           {/* Top Header Row */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <motion.div
-                whileHover={{ rotate: [0, -8, 8, 0] }}
-                transition={{ duration: 0.45 }}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 border border-white/20 text-amber-300 shadow-xs"
-              >
-                <BookOpen className="h-5 w-5" />
-              </motion.div>
+              <MascotAvatar
+                characterId={getVocabMascotId(unit.strand)}
+                size="sm"
+                mood={isCurrentMastered || allMastered ? 'celebrate' : 'idle'}
+                ariaLabel="Vocabulary Coach Mascot"
+              />
               <div>
                 <h4 className="font-display text-sm sm:text-base font-extrabold tracking-tight text-white">
                   Interactive Vocabulary Explorer
@@ -257,7 +337,7 @@ export function InteractiveVocabularyExplorer({
                 type="button"
                 onClick={toggleSound}
                 aria-label={muted ? 'Turn sound effects on' : 'Mute sound effects'}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
+                className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
               >
                 {muted ? (
                   <VolumeX className="h-3.5 w-3.5 text-red-300" />
@@ -434,12 +514,18 @@ export function InteractiveVocabularyExplorer({
                         </span>
                       </div>
 
-                      <div className="relative z-10 my-auto py-2 text-center space-y-2 min-w-0">
-                        <div className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-ink-primary leading-snug break-words px-1">
-                          {activeWord.term}
+                      <div className="relative z-10 my-auto py-2 text-center space-y-2.5 min-w-0">
+                        <div className="flex items-center justify-center gap-2.5">
+                          <StrandComputingEmblem strand={unit.strand} />
+                          <div className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-ink-primary leading-snug break-words px-1">
+                            <bdi dir="ltr">{activeWord.term}</bdi>
+                          </div>
                         </div>
-                        <p className="mx-auto max-w-md text-xs sm:text-sm text-ink-secondary leading-relaxed">
-                          Say what <strong className="text-ink-primary">{activeWord.term}</strong> means in your own words, then tap to check.
+                        {isProgrammingVocabTerm(activeWord.term) && (
+                          <ScratchPythonMicroBadge term={activeWord.term} />
+                        )}
+                        <p className="mx-auto max-w-md text-sm sm:text-base text-ink-secondary leading-relaxed">
+                          Say what <strong className="text-ink-primary"><bdi dir="ltr">{activeWord.term}</bdi></strong> means in your own words, then tap to check.
                         </p>
                       </div>
 
@@ -474,7 +560,7 @@ export function InteractiveVocabularyExplorer({
 
                       <div className="relative z-10 flex items-center justify-between gap-2 text-xs whitespace-nowrap">
                         <span className={`font-display font-extrabold ${cardTheme.backAccentTextClass} truncate min-w-0`}>
-                          {activeWord.term}
+                          <bdi dir="ltr">{activeWord.term}</bdi>
                         </span>
                         <span className="inline-flex items-center gap-1 font-semibold text-ink-secondary shrink-0">
                           <RotateCw className="h-3.5 w-3.5" />
@@ -483,7 +569,7 @@ export function InteractiveVocabularyExplorer({
                       </div>
 
                       <div className="relative z-10 my-auto space-y-3 min-w-0">
-                        <p className="font-display text-sm sm:text-base font-bold text-ink-primary leading-relaxed">
+                        <p className="font-display text-base sm:text-lg font-bold text-ink-primary leading-relaxed">
                           {activeWord.definition}
                         </p>
                         {(() => {
@@ -494,13 +580,13 @@ export function InteractiveVocabularyExplorer({
                             <div
                               dir="rtl"
                               lang="ar"
-                              className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50/95 dark:bg-amber-950/70 px-3.5 py-2 text-right"
+                              className="font-arabic rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50/95 dark:bg-amber-950/70 px-3.5 py-2 text-right"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="text-sm font-black text-amber-950 dark:text-amber-200">{ar.arabic}</span>
-                                <span dir="ltr" className="text-xs font-mono font-bold text-amber-800 dark:text-amber-300">
+                                <bdi dir="ltr" className="text-xs font-mono font-bold text-amber-800 dark:text-amber-300">
                                   {ar.phonetic}
-                                </span>
+                                </bdi>
                               </div>
                               <p className="mt-0.5 text-xs font-medium text-amber-950/90 dark:text-amber-100/90">
                                 {ar.simpleArabicDef}
@@ -534,7 +620,7 @@ export function InteractiveVocabularyExplorer({
                 onClick={() =>
                   handleSelectIdx((selectedIdx - 1 + words.length) % words.length)
                 }
-                className="studio-btn-secondary col-span-2 sm:col-span-1 min-h-[44px] w-full text-xs sm:text-sm px-2.5 whitespace-nowrap overflow-hidden"
+                className="studio-btn-secondary col-span-2 sm:col-span-1 min-h-[48px] w-full text-xs sm:text-sm px-2.5 whitespace-nowrap overflow-hidden border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
               >
                 <ChevronLeft className="h-4 w-4 shrink-0" />
                 <span className="truncate">Prev</span>
@@ -542,7 +628,7 @@ export function InteractiveVocabularyExplorer({
               <button
                 type="button"
                 onClick={() => handleSelectIdx((selectedIdx + 1) % words.length)}
-                className="studio-btn-secondary col-span-2 sm:col-span-1 min-h-[44px] w-full text-xs sm:text-sm px-2.5 whitespace-nowrap overflow-hidden"
+                className="studio-btn-secondary col-span-2 sm:col-span-1 min-h-[48px] w-full text-xs sm:text-sm px-2.5 whitespace-nowrap overflow-hidden border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
               >
                 <span className="truncate">Next</span>
                 <ChevronRight className="h-4 w-4 shrink-0" />
@@ -550,7 +636,7 @@ export function InteractiveVocabularyExplorer({
               <button
                 type="button"
                 onClick={handleShuffle}
-                className="studio-btn-secondary col-span-2 sm:col-span-1 min-h-[44px] w-full text-xs sm:text-sm px-2.5 whitespace-nowrap overflow-hidden"
+                className="studio-btn-secondary col-span-2 sm:col-span-1 min-h-[48px] w-full text-xs sm:text-sm px-2.5 whitespace-nowrap overflow-hidden border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
               >
                 <Shuffle className="h-4 w-4 shrink-0" />
                 <span className="truncate">Shuffle</span>
@@ -561,7 +647,7 @@ export function InteractiveVocabularyExplorer({
                   magicSoundFx.playTap();
                   setFlipped((f) => !f);
                 }}
-                className="tactile-btn-primary min-h-[48px] col-span-3 sm:col-span-1 w-full px-3 text-xs sm:text-sm whitespace-nowrap overflow-hidden"
+                className="tactile-btn-primary min-h-[48px] col-span-3 sm:col-span-1 w-full px-3 text-xs sm:text-sm whitespace-nowrap overflow-hidden border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
               >
                 <RotateCw className="h-4 w-4 shrink-0" />
                 <span className="truncate">{flipped ? 'Show Term' : 'Flip Card'}</span>
@@ -574,7 +660,7 @@ export function InteractiveVocabularyExplorer({
                   isCurrentMastered
                     ? 'tactile-btn-emerald'
                     : 'tactile-btn-gold border-strand-data-deep bg-strand-data text-slate-950'
-                } min-h-[48px] col-span-3 sm:col-span-1 w-full px-3 text-xs sm:text-sm whitespace-nowrap overflow-hidden`}
+                } min-h-[48px] col-span-3 sm:col-span-1 w-full px-3 text-xs sm:text-sm whitespace-nowrap overflow-hidden border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150`}
               >
                 {isCurrentMastered ? (
                   <>

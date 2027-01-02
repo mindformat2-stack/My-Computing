@@ -33,6 +33,50 @@ import {
 } from '../../utils/curriculumQuizHelpers';
 import { GameChildWindow, type GameWindowAccent } from './games/GameChildWindow';
 import { GameTelemetryBar } from './games/GameTelemetryBar';
+import { MascotAvatar, type CharacterId } from '../characters';
+
+const GAME_MASCOT_MAP: Record<Exclude<ActiveGameId, null>, CharacterId> = {
+  bugbuster: 'bug-buster-turret',
+  'maze-runner': 'maze-rover',
+  'packet-dash': 'sky-dash-hero',
+  'phish-guard': 'bitbot',
+  'binary-blitz': 'sparkychip',
+  'pixel-racer': 'pixelina',
+};
+
+function ArcadeCardFallbackSvg({ gameId, title }: { gameId: Exclude<ActiveGameId, null>; title: string }) {
+  const accent =
+    gameId === 'maze-runner'
+      ? '#0F8B6D'
+      : gameId === 'pixel-racer'
+        ? '#E04E32'
+        : gameId === 'binary-blitz'
+          ? '#F59E0B'
+          : '#2554D4';
+  return (
+    <svg
+      viewBox="0 0 320 160"
+      className="h-full w-full"
+      role="img"
+      aria-label={`${title} geometric computing graphic`}
+    >
+      <defs>
+        <linearGradient id={`arcade-fb-${gameId}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#0F172A" />
+          <stop offset="55%" stopColor="#1E3A8A" />
+          <stop offset="100%" stopColor={accent} />
+        </linearGradient>
+      </defs>
+      <rect width="320" height="160" fill={`url(#arcade-fb-${gameId})`} />
+      <g opacity="0.22" stroke="#FFFFFF" strokeWidth="1">
+        <path d="M0 40H320M0 80H320M0 120H320M64 0V160M128 0V160M192 0V160M256 0V160" />
+      </g>
+      <circle cx="252" cy="52" r="34" fill="#F59E0B" fillOpacity="0.22" stroke="#F59E0B" strokeWidth="2" />
+      <polygon points="160,28 198,50 198,94 160,116 122,94 122,50" fill="#FFFFFF" fillOpacity="0.12" stroke="#F59E0B" strokeWidth="2" />
+      <circle cx="160" cy="72" r="14" fill="#F59E0B" />
+    </svg>
+  );
+}
 
 const BugBusterDefenseGame = lazy(() =>
   import('./games/BugBusterDefenseGame').then((m) => ({ default: m.BugBusterDefenseGame }))
@@ -107,6 +151,7 @@ export function GameHubView({
   const [localActiveGame, setLocalActiveGame] = useState<ActiveGameId>(null);
   const [previewBypass, setPreviewBypass] = useState(false);
   const [questToast, setQuestToast] = useState<string | null>(null);
+  const [failedArtIds, setFailedArtIds] = useState<Record<string, boolean>>({});
 
   const openGame = (gameId: Exclude<ActiveGameId, null>) => {
     requestSafeFullscreen(document.documentElement);
@@ -495,7 +540,7 @@ export function GameHubView({
                       : 'Daily House Points cap reached — come back tomorrow!'
                   );
                 }}
-                className="aaa-bevel-btn aaa-btn-gold min-h-[44px] px-4 py-2 text-xs"
+                className="aaa-bevel-btn aaa-btn-gold min-h-[48px] px-4 py-2 text-xs border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
               >
                 <Trophy className="h-3.5 w-3.5" />
                 Claim +{weeklyQuest.houseBonusPoints} House Points
@@ -507,7 +552,7 @@ export function GameHubView({
                   const matched = games.find((g) => g.id === weeklyQuest.gameId);
                   openGame(matched ? matched.id : 'bugbuster');
                 }}
-                className="studio-btn-primary min-h-[44px] text-xs px-4 py-2"
+                className="studio-btn-primary min-h-[48px] text-xs px-4 py-2 border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
               >
                 <Play className="h-3.5 w-3.5" />
                 Play Challenge
@@ -536,15 +581,23 @@ export function GameHubView({
 
         <div className="relative z-10 p-5 sm:p-6 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div className="space-y-1 max-w-2xl">
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-300">
-                <Sparkles className="h-4 w-4 text-amber-300 shrink-0" />
-                <span>{games.length} Computing Games Ready</span>
+            <div className="flex items-center gap-4 max-w-2xl">
+              <MascotAvatar
+                characterId={student.profile?.avatarPresetId || 'bitbot'}
+                size="lg"
+                mood="idle"
+                ariaLabel="Arcade Hero Companion"
+              />
+              <div className="space-y-1">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-300">
+                  <Sparkles className="h-4 w-4 text-amber-300 shrink-0" />
+                  <span>{games.length} Computing Games Ready</span>
+                </div>
+                <h2 className="font-display text-2xl font-extrabold tracking-tight text-white">
+                  Computing Practice Games
+                </h2>
+                <p className="text-sm sm:text-base font-medium leading-relaxed text-slate-200">{topicGamesCaption}</p>
               </div>
-              <h2 className="font-display text-2xl font-extrabold text-white">
-                Computing Practice Games
-              </h2>
-              <p className="text-sm font-medium text-slate-200">{topicGamesCaption}</p>
             </div>
 
             <GameTelemetryBar
@@ -582,7 +635,7 @@ export function GameHubView({
                       key={tier}
                       type="button"
                       onClick={() => dataService.setPupilAbilityTier(student.code, tier)}
-                      className={`studio-btn-sm rounded-lg border px-3 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                      className={`min-h-[48px] rounded-xl border px-3.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                         active
                           ? tier === 'foundation'
                             ? 'border-emerald-300 bg-strand-programming text-white'
@@ -652,18 +705,25 @@ export function GameHubView({
                 }`}
               >
                 <div className="relative h-40 overflow-hidden bg-slate-950">
-                  <img
-                    src={g.worldArt.image}
-                    alt={g.title}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className={`h-full w-full object-cover transition-transform duration-500 ${
-                      isLockedByPractice
-                        ? 'grayscale-[55%] brightness-50 blur-[1px]'
-                        : 'group-hover:scale-105'
-                    }`}
-                  />
+                  {failedArtIds[g.id] ? (
+                    <ArcadeCardFallbackSvg gameId={g.id} title={g.title} />
+                  ) : (
+                    <img
+                      src={g.worldArt.image}
+                      alt={g.title}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      onError={() =>
+                        setFailedArtIds((prev) => ({ ...prev, [g.id]: true }))
+                      }
+                      className={`h-full w-full object-cover transition-transform duration-500 ${
+                        isLockedByPractice
+                          ? 'grayscale-[55%] brightness-50 blur-[1px]'
+                          : 'group-hover:scale-105'
+                      }`}
+                    />
+                  )}
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
                   <div className="pointer-events-none select-none absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
                     <span
@@ -697,11 +757,19 @@ export function GameHubView({
                       )}
                     </dl>
                   </div>
-                  <div className="absolute bottom-3 left-3.5 right-3.5 text-white">
-                    <h3 className="font-display text-base font-extrabold leading-tight">{g.title}</h3>
-                    <p className="mt-0.5 text-xs font-medium text-slate-200 line-clamp-2">
-                      {g.tagline}
-                    </p>
+                  <div className="absolute bottom-3 left-3.5 right-3.5 flex items-end justify-between gap-2 text-white">
+                    <div className="min-w-0">
+                      <h3 className="font-display text-base font-extrabold leading-tight">{g.title}</h3>
+                      <p className="mt-0.5 text-xs font-medium text-slate-200 line-clamp-2">
+                        {g.tagline}
+                      </p>
+                    </div>
+                    <MascotAvatar
+                      characterId={GAME_MASCOT_MAP[g.id]}
+                      size="sm"
+                      mood={isLockedByPractice ? 'thinking' : 'idle'}
+                      ariaLabel={`${g.title} mascot`}
+                    />
                   </div>
                 </div>
 
@@ -726,7 +794,7 @@ export function GameHubView({
                       <button
                         type="button"
                         onClick={() => onGoToLessonStep('checkin')}
-                        className="studio-btn-sm inline-flex items-center gap-1 rounded-lg border border-strand-systems/30 bg-white/80 px-2.5 text-xs font-extrabold text-strand-systems hover:bg-white"
+                        className="inline-flex min-h-[48px] items-center gap-1 rounded-xl border border-b-4 border-strand-systems/40 bg-white/90 dark:bg-slate-800 px-3.5 text-xs font-extrabold text-strand-systems dark:text-blue-300 hover:bg-white active:border-b-0 active:translate-y-[3px] transition-all duration-150"
                       >
                         Practise More →
                       </button>
@@ -734,11 +802,11 @@ export function GameHubView({
                   </div>
                 ) : (
                   <div className="p-3.5 flex items-center justify-between gap-2.5 border-t border-slate-200/50">
-                    <span className="text-xs font-bold text-slate-600 truncate">{g.subtitle}</span>
+                    <span className="text-xs font-bold text-slate-600 dark:text-slate-300 truncate">{g.subtitle}</span>
                     <button
                       type="button"
                       onClick={() => openGame(g.id)}
-                      className={`aaa-bevel-btn ${g.btnClass} studio-btn-sm px-4 text-xs shrink-0 whitespace-nowrap`}
+                      className={`aaa-bevel-btn ${g.btnClass} min-h-[48px] px-4 text-xs shrink-0 whitespace-nowrap border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150`}
                     >
                       <Play className="h-3.5 w-3.5 fill-current" />
                       <span>Play</span>

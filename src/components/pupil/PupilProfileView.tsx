@@ -491,12 +491,12 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                       onClick={() =>
                         setDraft((prev) => ({ ...prev, profileThemeId: theme.id }))
                       }
-                      className={`text-left rounded-xl border-2 p-2.5 transition-all min-w-0 overflow-hidden ${
+                      className={`liquid-glass-card text-left rounded-xl border-2 p-2.5 transition-all min-w-0 overflow-hidden ${
                         active
-                          ? 'border-strand-systems bg-blue-50/70 ring-2 ring-strand-systems/20'
+                          ? 'border-strand-systems bg-blue-50/80 dark:bg-blue-950/60 ring-2 ring-strand-systems/25'
                           : unlocked
-                            ? 'border-slate-200 bg-white hover:border-strand-systems/60'
-                            : 'border-slate-200/80 bg-slate-50 opacity-70 cursor-not-allowed'
+                            ? 'border-slate-200 dark:border-slate-700 hover:border-strand-systems/60'
+                            : 'border-slate-200/80 dark:border-slate-800 opacity-70 cursor-not-allowed'
                       }`}
                     >
                       <div
@@ -512,7 +512,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                           <Lock className="h-3 w-3 text-slate-400 shrink-0" />
                         ) : null}
                       </div>
-                      <p className="mt-0.5 text-xs font-medium text-slate-500 leading-snug">
+                      <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-300 leading-snug">
                         {unlocked ? theme.shortDesc : `Unlock: ${theme.unlockRuleLabel}`}
                       </p>
                     </button>
@@ -539,12 +539,12 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                       onClick={() =>
                         setDraft((prev) => ({ ...prev, textEffectId: fx.id }))
                       }
-                      className={`text-left rounded-xl border-2 p-3 transition-all min-w-0 overflow-hidden ${
+                      className={`liquid-glass-card text-left rounded-xl border-2 p-3 transition-all min-w-0 overflow-hidden ${
                         active
-                          ? 'border-strand-data bg-amber-50/70 ring-2 ring-strand-data/25'
+                          ? 'border-strand-data bg-amber-50/80 dark:bg-amber-950/60 ring-2 ring-strand-data/25'
                           : unlocked
-                            ? 'border-slate-200 bg-white hover:border-strand-data/60'
-                            : 'border-slate-200/80 bg-slate-50 opacity-70 cursor-not-allowed'
+                            ? 'border-slate-200 dark:border-slate-700 hover:border-strand-data/60'
+                            : 'border-slate-200/80 dark:border-slate-800 opacity-70 cursor-not-allowed'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
@@ -560,7 +560,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                       <p className="mt-1 text-xs font-bold text-ink-primary truncate">
                         {fx.name}
                       </p>
-                      <p className="text-xs font-medium text-slate-500 leading-snug">
+                      <p className="text-xs font-medium text-slate-500 dark:text-slate-300 leading-snug">
                         {unlocked ? fx.shortDesc : `Unlock: ${fx.unlockRuleLabel}`}
                       </p>
                     </button>
@@ -587,12 +587,12 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                       onClick={() =>
                         setDraft((prev) => ({ ...prev, buttonEffectId: btn.id }))
                       }
-                      className={`text-left rounded-xl border-2 p-2.5 transition-all min-w-0 overflow-hidden ${
+                      className={`liquid-glass-card text-left rounded-xl border-2 p-2.5 transition-all min-w-0 overflow-hidden ${
                         active
-                          ? 'border-strand-programming bg-emerald-50/70 ring-2 ring-strand-programming/25'
+                          ? 'border-strand-programming bg-emerald-50/80 dark:bg-emerald-950/60 ring-2 ring-strand-programming/25'
                           : unlocked
-                            ? 'border-slate-200 bg-white hover:border-strand-programming/60'
-                            : 'border-slate-200/80 bg-slate-50 opacity-70 cursor-not-allowed'
+                            ? 'border-slate-200 dark:border-slate-700 hover:border-strand-programming/60'
+                            : 'border-slate-200/80 dark:border-slate-800 opacity-70 cursor-not-allowed'
                       }`}
                     >
                       <div
@@ -602,14 +602,14 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                       >
                         {btn.name}
                       </div>
-                      <div className="flex items-center justify-between gap-1 text-xs font-medium text-slate-500">
+                      <div className="flex items-center justify-between gap-1 text-xs font-medium text-slate-500 dark:text-slate-300">
                         <span className="leading-snug">
                           {unlocked ? btn.shortDesc : `Unlock: ${btn.unlockRuleLabel}`}
                         </span>
                         {active ? (
                           <Check className="h-3.5 w-3.5 text-strand-programming shrink-0" />
                         ) : !unlocked ? (
-                          <Lock className="h-3 w-3 text-slate-400 shrink-0" />
+                          <Lock className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                         ) : null}
                       </div>
                     </button>
@@ -620,14 +620,14 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
           </div>
 
           {/* 4. My Roaming Companion & XP-Unlocked Celebrations */}
-          <div className="border-t border-slate-200/80 pt-6 space-y-4">
+          <div className="border-t border-slate-200/80 dark:border-slate-700/80 pt-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="inline-flex items-center gap-2 font-display text-base font-extrabold text-slate-900">
+                <h2 className="inline-flex items-center gap-2 font-display text-base font-extrabold text-slate-900 dark:text-slate-100">
                   <Sparkles className="h-4 w-4 text-strand-systems" />
                   <span>My Roaming Companion &amp; Cheers</span>
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-300">
                   Pick your favourite buddy to cheer you on at the bottom of the screen, and unlock extra celebration moves with your XP!
                 </p>
               </div>
@@ -643,7 +643,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                         : companionPrefs.favouriteCharacterId,
                   })
                 }
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-strand-systems/40 bg-blue-50 px-3.5 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100 transition-colors whitespace-nowrap"
+                className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-b-4 border-strand-systems/40 bg-blue-50 dark:bg-blue-950/60 px-3.5 text-xs font-extrabold text-strand-systems-deep dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/70 active:border-b-0 active:translate-y-[3px] transition-all duration-150 whitespace-nowrap"
               >
                 <Sparkles className="h-3.5 w-3.5 shrink-0" />
                 <span>Test Cheer</span>
@@ -655,10 +655,10 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                 type="button"
                 aria-pressed={companionPrefs.favouriteCharacterId === 'auto'}
                 onClick={() => updateCompanionPrefs({ favouriteCharacterId: 'auto' })}
-                className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border-2 px-2.5 py-2 text-xs font-extrabold transition-all ${
+                className={`liquid-glass-card inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border-2 px-2.5 py-2 text-xs font-extrabold transition-all ${
                   companionPrefs.favouriteCharacterId === 'auto'
-                    ? 'border-strand-systems bg-blue-50/80 text-strand-systems-deep ring-2 ring-strand-systems/20'
-                    : 'border-slate-200 bg-white text-slate-800 hover:border-strand-systems/60'
+                    ? 'border-strand-systems bg-blue-50/80 dark:bg-blue-950/60 text-strand-systems-deep dark:text-blue-200 ring-2 ring-strand-systems/20'
+                    : 'border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-strand-systems/60'
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-500" />
@@ -672,17 +672,17 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                     type="button"
                     aria-pressed={active}
                     onClick={() => updateCompanionPrefs({ favouriteCharacterId: char.id })}
-                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 px-2.5 py-1.5 text-left text-xs font-extrabold transition-all min-w-0 ${
+                    className={`liquid-glass-card inline-flex min-h-[48px] items-center gap-2 rounded-xl border-2 px-2.5 py-1.5 text-left text-xs font-extrabold transition-all min-w-0 ${
                       active
-                        ? 'border-strand-systems bg-blue-50/80 text-strand-systems-deep ring-2 ring-strand-systems/20'
-                        : 'border-slate-200 bg-white text-slate-800 hover:border-strand-systems/60'
+                        ? 'border-strand-systems bg-blue-50/80 dark:bg-blue-950/60 text-strand-systems-deep dark:text-blue-200 ring-2 ring-strand-systems/20'
+                        : 'border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-strand-systems/60'
                     }`}
                   >
                     <img
                       src={char.portraitSrc}
                       alt=""
                       aria-hidden="true"
-                      className="h-7 w-7 shrink-0 rounded-full object-cover bg-slate-100 border border-slate-200"
+                      className="h-7 w-7 shrink-0 rounded-full object-cover bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                     />
                     <span className="truncate flex-1">{char.name}</span>
                     {active && <Check className="h-3.5 w-3.5 shrink-0 text-strand-systems" />}
@@ -709,12 +709,12 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                       onClick={() =>
                         updateCompanionPrefs({ celebrationMoveId: move.id as CompanionMoveId })
                       }
-                      className={`flex min-h-[64px] flex-col justify-between rounded-xl border-2 p-2.5 text-left transition-all ${
+                      className={`liquid-glass-card flex min-h-[64px] flex-col justify-between rounded-xl border-2 p-2.5 text-left transition-all ${
                         active
-                          ? 'border-strand-programming bg-emerald-50/75 ring-2 ring-strand-programming/25'
+                          ? 'border-strand-programming bg-emerald-50/80 dark:bg-emerald-950/60 ring-2 ring-strand-programming/25'
                           : unlocked
-                            ? 'border-slate-200 bg-white hover:border-strand-programming/60'
-                            : 'border-slate-200/80 bg-slate-50 opacity-70 cursor-not-allowed'
+                            ? 'border-slate-200 dark:border-slate-700 hover:border-strand-programming/60'
+                            : 'border-slate-200/80 dark:border-slate-800 opacity-70 cursor-not-allowed'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">

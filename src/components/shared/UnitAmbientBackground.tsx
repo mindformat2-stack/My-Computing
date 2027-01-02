@@ -828,6 +828,42 @@ export function UnitAmbientBackground({
         }}
       />
 
+      {/* Layer 0.5: Slow-drifting Royal Blue (#1E3A8A / #2554D4) & Warm Gold (#F59E0B) ambient light-orb mesh */}
+      <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
+        <div
+          className={`serene-orb ${reducedMotion ? '' : 'serene-orb-1'} absolute -top-24 -left-24 h-[42vw] w-[42vw] min-h-[280px] min-w-[280px] max-h-[560px] max-w-[560px] rounded-full blur-3xl`}
+          style={{
+            background: isDark
+              ? 'radial-gradient(circle, rgba(30, 58, 138, 0.42) 0%, rgba(37, 84, 212, 0.16) 48%, transparent 72%)'
+              : 'radial-gradient(circle, rgba(30, 58, 138, 0.22) 0%, rgba(37, 84, 212, 0.10) 48%, transparent 72%)',
+          }}
+        />
+        <div
+          className={`serene-orb ${reducedMotion ? '' : 'serene-orb-2'} absolute -top-16 -right-20 h-[36vw] w-[36vw] min-h-[240px] min-w-[240px] max-h-[480px] max-w-[480px] rounded-full blur-3xl`}
+          style={{
+            background: isDark
+              ? 'radial-gradient(circle, rgba(245, 158, 11, 0.24) 0%, rgba(245, 158, 11, 0.08) 50%, transparent 72%)'
+              : 'radial-gradient(circle, rgba(245, 158, 11, 0.22) 0%, rgba(245, 158, 11, 0.08) 50%, transparent 72%)',
+          }}
+        />
+        <div
+          className={`serene-orb ${reducedMotion ? '' : 'serene-orb-3'} absolute -bottom-28 right-[12%] h-[40vw] w-[40vw] min-h-[260px] min-w-[260px] max-h-[520px] max-w-[520px] rounded-full blur-3xl`}
+          style={{
+            background: isDark
+              ? 'radial-gradient(circle, rgba(37, 84, 212, 0.36) 0%, rgba(30, 58, 138, 0.14) 50%, transparent 74%)'
+              : 'radial-gradient(circle, rgba(37, 84, 212, 0.18) 0%, rgba(30, 58, 138, 0.08) 50%, transparent 74%)',
+          }}
+        />
+        <div
+          className={`serene-orb ${reducedMotion ? '' : 'serene-orb-4'} absolute bottom-[6%] -left-16 h-[32vw] w-[32vw] min-h-[220px] min-w-[220px] max-h-[420px] max-w-[420px] rounded-full blur-3xl`}
+          style={{
+            background: isDark
+              ? 'radial-gradient(circle, rgba(245, 158, 11, 0.20) 0%, rgba(30, 58, 138, 0.12) 52%, transparent 74%)'
+              : 'radial-gradient(circle, rgba(245, 158, 11, 0.18) 0%, rgba(37, 84, 212, 0.06) 52%, transparent 74%)',
+          }}
+        />
+      </div>
+
       {/* Layer 1: Slow-drifting diagonal silk gradient waves */}
       <svg
         viewBox="0 0 1440 900"

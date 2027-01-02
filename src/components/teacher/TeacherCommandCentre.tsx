@@ -208,78 +208,78 @@ interface TeacherCommandCentreProps {
 
 const TAB_META: Record<TeacherTab, { group: string; title: string; subtitle: string }> = {
   today: {
-    group: 'Teach Today',
+    group: 'Teach Live',
     title: 'Today',
     subtitle: 'Today’s lesson, class controls, help hands, and live status',
   },
   timetable: {
-    group: 'Teach Today',
-    title: 'Timetable',
+    group: 'Timetable & Duties',
+    title: 'Timetable & Cover',
     subtitle: 'Weekly Sun–Thu schedule with Normal and Ramadan bell times',
   },
   heatmap: {
-    group: 'Teach Today',
-    title: 'Live Progress',
+    group: 'Assess & Markbook',
+    title: 'Heatmap & Markbook',
     subtitle: 'Class confidence, help hands, and student work ready to mark',
   },
   virtual: {
-    group: 'Teach Today',
-    title: 'Online Class',
+    group: 'Teach Live',
+    title: 'Live Classroom',
     subtitle: 'Teach live online and send activities or 3D labs to students',
   },
   lab: {
-    group: 'Teach Today',
-    title: 'Computer Lab',
-    subtitle: '25-PC room plan, computer faults, and quick classroom tools',
+    group: 'Timetable & Duties',
+    title: 'Duties & Computer Lab',
+    subtitle: '25-PC room plan, computer faults, duties, and quick classroom tools',
   },
   planning: {
-    group: 'Curriculum & Planning',
+    group: 'Teach Live',
     title: 'Lesson Plans',
     subtitle: 'Manage terms, weeks, and Year 3–6 Computing lesson plans',
   },
   curriculum: {
-    group: 'Curriculum & Planning',
+    group: 'Teach Live',
     title: 'Curriculum',
     subtitle: 'Year 3–6 topics, learning goals, progression, and key words',
   },
   resources: {
-    group: 'Curriculum & Planning',
+    group: 'Teach Live',
     title: 'Resources & Files',
     subtitle: 'Lesson slides, answer keys, useful links, and uploaded files',
   },
   exams: {
-    group: 'Assessment & Evidence',
-    title: 'Assessments',
+    group: 'Assess & Markbook',
+    title: 'Evidence & Marking',
     subtitle: 'Practical marking grids and optional practice quizzes',
   },
   students: {
-    group: 'Assessment & Evidence',
-    title: 'Students',
+    group: 'Assess & Markbook',
+    title: 'Students & Behaviour',
     subtitle: 'Class lists, login QR cards, seating plans, behaviour, and stars',
   },
   awards: {
-    group: 'Assessment & Evidence',
+    group: 'Assess & Markbook',
     title: 'Awards & Certificates',
     subtitle: 'Create and print official school certificates',
   },
   'kpis-action': {
-    group: 'Leadership & Admin',
+    group: 'Reports & Admin',
     title: 'Targets & Action Plan',
     subtitle: 'School targets, inspection evidence, and Subject Leader action plan',
   },
   slt: {
-    group: 'Leadership & Admin',
-    title: 'School Reports',
+    group: 'Reports & Admin',
+    title: 'SLT Reports',
     subtitle: 'Whole-school grades, progress summaries, and leadership reports',
   },
   staff: {
-    group: 'Settings',
-    title: 'Teachers & Accounts',
+    group: 'Reports & Admin',
+    title: 'Admin Hub & Staff',
     subtitle: 'Add teacher logins, assign classes, manage Lab PINs, and term dates',
   },
   controls: {
-    group: 'Leadership & Admin',
-    title: 'Control Panel',
+    group: 'Reports & Admin',
+    title: 'Logs & Settings',
     subtitle: 'Class settings, backups, activity logs, and safety controls',
   },
   profile: {
@@ -355,6 +355,7 @@ export function TeacherCommandCentre({
   const [kpiView, setKpiView] = useState<KpiPanelView>('kpis');
   const isPoppingHistoryRef = useRef(false);
   const [quickActionToast, setQuickActionToast] = useState<string | null>(null);
+  const [showQuickBar, setShowQuickBar] = useState(false);
   const [quickSyncBusy, setQuickSyncBusy] = useState(false);
   const [quickBackupBusy, setQuickBackupBusy] = useState(false);
   const [heatmapJumpClass, setHeatmapJumpClass] = useState<{
@@ -1060,60 +1061,51 @@ export function TeacherCommandCentre({
       [
         {
           id: 'ws-teach-today',
-          label: 'Teach Today',
+          label: 'Teach Live',
           icon: Home,
           tabs: [
             { id: 'today' as const, label: 'Today' },
-            { id: 'timetable' as const, label: 'Timetable' },
-            { id: 'heatmap' as const, label: 'Live Progress' },
-            { id: 'virtual' as const, label: 'Online Class' },
-            { id: 'lab' as const, label: 'Computer Lab' },
-          ],
-          badge: totalSilentHands + (virtualClassroomLive ? 1 : 0),
-          badgeTone: totalSilentHands > 0 ? 'bg-strand-media text-white' : 'bg-emerald-600 text-white',
-        },
-        {
-          id: 'ws-curriculum-planning',
-          label: 'Curriculum & Planning',
-          icon: CalendarDays,
-          tabs: [
+            { id: 'virtual' as const, label: 'Live Classroom' },
             { id: 'planning' as const, label: 'Lesson Plans' },
             { id: 'curriculum' as const, label: 'Curriculum' },
             { id: 'resources' as const, label: 'Resources & Files' },
           ],
-          badge: 0,
-          badgeTone: '',
+          badge: virtualClassroomLive ? 1 : 0,
+          badgeTone: 'bg-emerald-600 text-white',
         },
         {
           id: 'ws-assessment-evidence',
-          label: 'Assessment & Evidence',
+          label: 'Assess & Markbook',
           icon: Users,
           tabs: [
-            { id: 'exams' as const, label: 'Assessments' },
-            { id: 'students' as const, label: 'Students Hub' },
+            { id: 'heatmap' as const, label: 'Heatmap & Markbook' },
+            { id: 'exams' as const, label: 'Evidence & Marking' },
+            { id: 'students' as const, label: 'Students & Behaviour' },
             { id: 'awards' as const, label: 'Awards & Certs' },
+          ],
+          badge: totalSilentHands,
+          badgeTone: 'bg-strand-media text-white',
+        },
+        {
+          id: 'ws-curriculum-planning',
+          label: 'Timetable & Duties',
+          icon: CalendarDays,
+          tabs: [
+            { id: 'timetable' as const, label: 'Timetable & Cover' },
+            { id: 'lab' as const, label: 'Duties & Lab' },
           ],
           badge: 0,
           badgeTone: '',
         },
         {
           id: 'ws-leadership-admin',
-          label: 'Leadership & Admin',
+          label: 'Reports & Admin',
           icon: BarChart3,
           tabs: [
+            { id: 'slt' as const, label: 'SLT Reports' },
             { id: 'kpis-action' as const, label: 'KPIs & Action Plan' },
-            { id: 'slt' as const, label: 'School Reports' },
-          ],
-          badge: 0,
-          badgeTone: '',
-        },
-        {
-          id: 'ws-settings',
-          label: 'Settings',
-          icon: Settings,
-          tabs: [
-            { id: 'staff' as const, label: 'Teachers & Accounts' },
-            { id: 'controls' as const, label: 'Control Panel' },
+            { id: 'staff' as const, label: 'Admin Hub' },
+            { id: 'controls' as const, label: 'Logs & Settings' },
           ],
           badge: activeForcedLessonsCount,
           badgeTone: 'bg-strand-systems text-white',
@@ -1144,7 +1136,7 @@ export function TeacherCommandCentre({
   const currentTabMeta = TAB_META[activeTab];
 
   const renderSidebarContent = (compact = false) => (
-    <div className="flex h-full flex-col bg-white">
+    <div className="liquid-glass-card rounded-none border-0 flex h-full flex-col bg-white/90 dark:bg-slate-950/95">
       <div className="grid grid-cols-4 h-[3px] w-full shrink-0" aria-hidden="true">
         <span className="bg-strand-systems" />
         <span className="bg-strand-media" />
@@ -1152,7 +1144,7 @@ export function TeacherCommandCentre({
         <span className="bg-strand-data" />
       </div>
       {/* Brand Header */}
-      <div className={`shrink-0 border-b border-slate-200 ${compact ? 'px-2 py-2.5' : 'px-3.5 py-2.5'}`}>
+      <div className={`shrink-0 border-b border-slate-200/80 dark:border-slate-800 ${compact ? 'px-2 py-2' : 'px-3.5 py-2'}`}>
         <div className={`flex items-center gap-2 ${compact ? 'justify-center' : 'justify-between'}`}>
           {!compact && (
             <SchoolBrandMark
@@ -1167,7 +1159,7 @@ export function TeacherCommandCentre({
           <button
             type="button"
             onClick={toggleSidebarCollapsed}
-            className="hidden lg:inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-200 hover:bg-slate-100 hover:text-ink-primary"
+            className="hidden lg:inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-ink-primary"
             title={compact ? 'Expand menu' : 'Collapse menu'}
             aria-label={compact ? 'Expand menu' : 'Collapse menu'}
           >
@@ -1177,7 +1169,7 @@ export function TeacherCommandCentre({
             <button
               type="button"
               onClick={() => setMobileNavOpen(false)}
-              className="lg:hidden inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+              className="lg:hidden inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
               aria-label="Close navigation menu"
             >
               <X className="h-4 w-4" />
@@ -1186,25 +1178,25 @@ export function TeacherCommandCentre({
         </div>
         {!compact && (
           <p className="mt-1 text-xs font-semibold text-ink-secondary truncate">
-            {SCHOOL_INFO.schoolName} · {activePupilCount} pupils
+            {SCHOOL_INFO.schoolName} · <span className="font-mono">{activePupilCount}</span> pupils
           </p>
         )}
       </div>
 
-      {/* 4 Clear Workflow Pillars (Teach Today, Curriculum & Planning, Assessment & Evidence, Leadership & Admin) */}
+      {/* 4 Clean Teacher Workspaces (Teach Live, Assess & Markbook, Timetable & Duties, Reports & Admin) */}
       <nav
         aria-label="Teacher Hub navigation"
-        className={`min-h-0 flex-1 overflow-y-auto ${compact ? 'px-1.5 py-3 space-y-2' : 'px-3 py-3 space-y-1.5'}`}
+        className={`min-h-0 flex-1 overflow-y-auto ${compact ? 'px-1.5 py-2.5 space-y-2' : 'px-3 py-2.5 space-y-1.5'}`}
       >
         {(isModern
           ? [
               {
                 heading: 'Classroom',
-                ids: ['ws-teach-today', 'ws-curriculum-planning'],
+                ids: ['ws-teach-today', 'ws-assessment-evidence'],
               },
               {
-                heading: 'Leadership',
-                ids: ['ws-assessment-evidence', 'ws-leadership-admin', 'ws-settings'],
+                heading: 'Operations & Leadership',
+                ids: ['ws-curriculum-planning', 'ws-leadership-admin'],
               },
             ]
           : [{ heading: '', ids: workspaces.map((w) => w.id) }]
@@ -1216,7 +1208,7 @@ export function TeacherCommandCentre({
           return (
             <div key={group.heading || 'all'} className="space-y-1">
               {isModern && !compact && group.heading && (
-                <p className="px-3 pt-2.5 pb-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <p className="px-3 pt-2 pb-1 text-xs font-extrabold tracking-tight text-slate-500 dark:text-slate-400">
                   {group.heading}
                 </p>
               )}
@@ -1234,12 +1226,12 @@ export function TeacherCommandCentre({
                       setActiveTab(ws.tabs[0].id);
                       setMobileNavOpen(false);
                     }}
-                    className={`tactile-pill relative flex w-full min-h-[48px] items-center rounded-xl text-start text-sm font-bold transition-all duration-150 min-w-0 ${
+                    className={`tactile-pill relative flex w-full min-h-[48px] items-center rounded-xl text-start text-sm font-extrabold tracking-tight transition-all duration-150 min-w-0 ${
                       compact ? 'justify-center px-1.5' : 'justify-between gap-2 px-3'
                     } ${
                       active
                         ? 'border-strand-systems-deep border-b-blue-950 bg-strand-systems text-white shadow-sm'
-                        : 'border-transparent border-b-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-slate-200 dark:hover:border-slate-700 hover:text-ink-primary'
+                        : 'border-transparent border-b-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100/90 dark:hover:bg-slate-800/90 hover:border-slate-200 dark:hover:border-slate-700 hover:text-ink-primary'
                     }`}
                   >
                     <span className={`flex items-center min-w-0 ${compact ? '' : 'gap-2.5'}`}>
@@ -1266,16 +1258,16 @@ export function TeacherCommandCentre({
       </nav>
 
       {/* Clean Footer: Design Switcher + Profile + Log Out */}
-      <div className="shrink-0 border-t border-slate-200 dark:border-slate-800 bg-canvas/70 dark:bg-slate-900/90 p-2.5 space-y-1.5">
+      <div className="shrink-0 border-t border-slate-200/80 dark:border-slate-800 bg-canvas/70 dark:bg-slate-900/90 p-2.5 space-y-1.5">
         {isAdmin && (
           <button
             type="button"
             onClick={toggleDesignTheme}
             title={isModern ? 'Switch to Classic Daylight design' : 'Switch to New 2026 Bento Glass design'}
-            className={`flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl border px-2.5 text-xs font-extrabold transition-colors ${
+            className={`flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl border px-2.5 text-xs font-extrabold transition-colors ${
               isModern
-                ? 'border-strand-systems/25 bg-strand-systems-tint/90 text-strand-systems-deep hover:bg-strand-systems-tint'
-                : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                ? 'border-strand-systems/25 bg-strand-systems-tint/90 dark:bg-blue-950/60 text-strand-systems-deep dark:text-blue-200 hover:bg-strand-systems-tint dark:hover:bg-blue-900/70'
+                : 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/60'
             }`}
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0" />
@@ -1402,10 +1394,10 @@ export function TeacherCommandCentre({
         </div>
       )}
 
-      {/* Main Column: Clean 4-Button Labelled Header + Full-Width Workspace */}
+      {/* Main Column: Clean Header + Compact Chrome + Full-Width Workspace */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="studio-header min-h-14 sticky top-0 z-30 no-print">
-          <div className="flex h-14 sm:h-16 items-center justify-between gap-2 px-3 sm:px-6">
+          <div className="flex min-h-14 items-center justify-between gap-2 px-3 py-1 sm:px-5">
             {/* Left: Clickable Brand Home Link (mobile) + Clean Current Workspace Title */}
             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
               {projectorMode ? (
@@ -1419,7 +1411,7 @@ export function TeacherCommandCentre({
                     onClick={handleGoHome}
                     ariaLabel="MyComputing — Return to Teacher Home"
                   />
-                  <span className="hidden sm:inline rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-xs font-extrabold text-strand-systems whitespace-nowrap">
+                  <span className="hidden sm:inline rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 px-2.5 py-1 text-xs font-extrabold text-strand-systems dark:text-blue-200 whitespace-nowrap">
                     Projector Mode
                   </span>
                 </div>
@@ -1437,10 +1429,10 @@ export function TeacherCommandCentre({
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="hidden sm:block text-xs font-bold text-strand-systems leading-tight truncate">
+                    <p className="hidden sm:block text-xs font-bold text-strand-systems dark:text-blue-300 leading-tight truncate">
                       {currentTabMeta.group}
                     </p>
-                    <h1 className="font-display text-sm sm:text-base font-black text-ink-primary truncate leading-tight">
+                    <h1 className="font-display text-base sm:text-lg font-extrabold tracking-tight text-ink-primary truncate leading-tight">
                       {currentTabMeta.title}
                     </h1>
                   </div>
@@ -1448,8 +1440,8 @@ export function TeacherCommandCentre({
               )}
             </div>
 
-            {/* Right: Strictly Uniform 40x40px Mobile / 36px Desktop Header Controls */}
-            <div className="flex shrink-0 items-center gap-1.5">
+            {/* Right: Symmetric min-h-[48px] Header Controls */}
+            <div className="flex shrink-0 items-center gap-1 2xl:gap-1.5">
               {!projectorMode && (
                 <>
                   <button
@@ -1458,12 +1450,12 @@ export function TeacherCommandCentre({
                       closeAllModals();
                       setShowCommandPalette(true);
                     }}
-                    className="studio-icon-btn studio-btn-sm border border-slate-300/80 dark:border-slate-700 bg-white/85 dark:bg-slate-900 text-ink-primary hover:border-strand-systems hover:bg-white dark:hover:bg-slate-800 shadow-xs"
+                    className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-xl border border-slate-300/80 dark:border-slate-700 bg-white/85 dark:bg-slate-900 px-2 2xl:px-3 text-xs font-extrabold text-ink-primary dark:text-slate-100 hover:border-strand-systems hover:bg-white dark:hover:bg-slate-800 shadow-xs whitespace-nowrap shrink-0"
                     title="Quick Search (⌘K)"
                     aria-label="Search students, lessons, and settings"
                   >
                     <Search className="h-4 w-4 shrink-0 text-strand-systems dark:text-blue-300" />
-                    <span className="hidden md:inline">Search</span>
+                    <span className="hidden 2xl:inline">Search</span>
                   </button>
 
                   <button
@@ -1477,14 +1469,14 @@ export function TeacherCommandCentre({
                         setShowNotificationsModal(true);
                       }
                     }}
-                    className="relative studio-icon-btn studio-btn-sm border border-slate-300/80 dark:border-slate-700 bg-white/85 dark:bg-slate-900 text-ink-primary hover:border-strand-systems hover:bg-white dark:hover:bg-slate-800 shadow-xs"
+                    className="relative inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-xl border border-slate-300/80 dark:border-slate-700 bg-white/85 dark:bg-slate-900 px-2 2xl:px-3 text-xs font-extrabold text-ink-primary dark:text-slate-100 hover:border-strand-systems hover:bg-white dark:hover:bg-slate-800 shadow-xs whitespace-nowrap shrink-0"
                     title="Messages & Notices"
                     aria-label="Open Inbox"
                   >
                     <Inbox className="h-4 w-4 shrink-0 text-strand-systems dark:text-blue-300" />
-                    <span className="hidden md:inline">Inbox</span>
+                    <span className="hidden 2xl:inline">Inbox</span>
                     {combinedUnreadInbox > 0 && (
-                      <span className="absolute -top-1 -right-1 sm:static inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full sm:rounded-md bg-strand-media px-1 font-mono text-xs font-extrabold text-white shadow-xs">
+                      <span className="absolute -top-1 -right-1 2xl:static inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full 2xl:rounded-md bg-strand-media px-1 font-mono text-xs font-extrabold text-white shadow-xs">
                         {combinedUnreadInbox}
                       </span>
                     )}
@@ -1500,12 +1492,28 @@ export function TeacherCommandCentre({
                         setShowSuperAgentDrawer(true);
                       }
                     }}
-                    className="studio-icon-btn studio-btn-sm min-h-[44px] border border-strand-systems/40 bg-blue-50/90 dark:bg-blue-950/60 text-strand-systems-deep dark:text-blue-200 hover:border-strand-systems hover:bg-blue-100 dark:hover:bg-blue-900/70 shadow-xs whitespace-nowrap"
+                    className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-xl border border-strand-systems/40 bg-blue-50/90 dark:bg-blue-950/60 px-2 2xl:px-3 text-xs font-extrabold text-strand-systems-deep dark:text-blue-200 hover:border-strand-systems hover:bg-blue-100 dark:hover:bg-blue-900/70 shadow-xs whitespace-nowrap shrink-0"
                     title="Teacher Helper & Quick Tools"
                     aria-label="Open Teacher Helper"
                   >
                     <Sparkles className="h-4 w-4 shrink-0 text-strand-systems dark:text-blue-300" />
-                    <span className="hidden md:inline">Helper</span>
+                    <span className="hidden 2xl:inline">Helper</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowQuickBar((prev) => !prev)}
+                    aria-expanded={showQuickBar}
+                    className={`hidden lg:inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-xl border px-2 2xl:px-3 text-xs font-extrabold shadow-xs whitespace-nowrap shrink-0 transition-colors ${
+                      showQuickBar
+                        ? 'border-strand-systems bg-strand-systems text-white'
+                        : 'border-slate-300/80 dark:border-slate-700 bg-white/85 dark:bg-slate-900 text-ink-primary dark:text-slate-100 hover:border-strand-systems hover:bg-white dark:hover:bg-slate-800'
+                    }`}
+                    title={showQuickBar ? 'Hide Quick Access Bar' : 'Show Quick Access Bar'}
+                    aria-label={showQuickBar ? 'Hide Quick Access Bar' : 'Show Quick Access Bar'}
+                  >
+                    <LayoutGrid className="h-4 w-4 shrink-0" />
+                    <span className="hidden 2xl:inline">Quick Bar</span>
                   </button>
 
                   <button
@@ -1514,16 +1522,30 @@ export function TeacherCommandCentre({
                       closeAllModals();
                       setShowTimerModal(true);
                     }}
-                    className="hidden sm:inline-flex studio-btn-sm min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300/80 dark:border-slate-700 bg-white/85 dark:bg-slate-900 px-3 text-xs font-extrabold text-ink-primary hover:border-strand-systems hover:bg-white dark:hover:bg-slate-800 shadow-xs whitespace-nowrap shrink-0"
+                    className="hidden sm:inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-xl border border-slate-300/80 dark:border-slate-700 bg-white/85 dark:bg-slate-900 px-2 2xl:px-3 text-xs font-extrabold text-ink-primary dark:text-slate-100 hover:border-strand-systems hover:bg-white dark:hover:bg-slate-800 shadow-xs whitespace-nowrap shrink-0"
                     title="Classroom Timer"
+                    aria-label="Open Classroom Timer"
                   >
-                    <Timer className="h-4 w-4 shrink-0 text-ink-primary" />
-                    <span className="hidden md:inline font-mono tabular-nums">
+                    <Timer className="h-4 w-4 shrink-0 text-ink-primary dark:text-slate-100" />
+                    <span className={classroomTimer.isRunning ? 'hidden md:inline font-mono tabular-nums' : 'hidden 2xl:inline font-mono tabular-nums'}>
                       {classroomTimer.isRunning ? classroomTimer.formattedClock : 'Timer'}
                     </span>
                   </button>
 
-                  <div className="hidden md:block">
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={openSettingsModal}
+                      className="hidden sm:inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-xl border border-slate-300/80 dark:border-slate-700 bg-white/85 dark:bg-slate-900 px-2 2xl:px-3 text-xs font-extrabold text-ink-primary dark:text-slate-100 hover:border-strand-systems hover:bg-white dark:hover:bg-slate-800 shadow-xs whitespace-nowrap shrink-0"
+                      title="School Settings, Staff & PINs"
+                      aria-label="Open School Settings"
+                    >
+                      <Settings className="h-4 w-4 shrink-0 text-strand-systems dark:text-blue-300" />
+                      <span className="hidden 2xl:inline">Settings</span>
+                    </button>
+                  )}
+
+                  <div className="hidden 2xl:block">
                     <LiveLessonCountdownBar
                       teacherId={activeTeacherId}
                       isAdmin={isAdmin}
@@ -1544,7 +1566,7 @@ export function TeacherCommandCentre({
                 </>
               )}
 
-              <ColorModeToggle compact />
+              <ColorModeToggle compact iconOnlyBelow2xl />
               <AudioControlPill compact />
 
               <button
@@ -1552,21 +1574,22 @@ export function TeacherCommandCentre({
                 onClick={handleToggleProjector}
                 className={`${
                   projectorMode
-                    ? 'inline-flex min-h-[44px] px-3'
-                    : 'hidden sm:inline-flex min-h-[44px] px-3'
+                    ? 'inline-flex min-h-[48px] min-w-[48px] px-3'
+                    : 'hidden sm:inline-flex min-h-[48px] min-w-[48px] px-2 2xl:px-3'
                 } items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 transition-all ${
                   projectorMode
                     ? 'bg-strand-systems text-white shadow-xs hover:bg-strand-systems-deep'
-                    : 'border border-slate-300/80 bg-white/80 text-ink-primary hover:border-strand-systems hover:bg-white shadow-xs'
+                    : 'border border-slate-300/80 dark:border-slate-700 bg-white/85 dark:bg-slate-900 text-ink-primary dark:text-slate-100 hover:border-strand-systems hover:bg-white dark:hover:bg-slate-800 shadow-xs'
                 }`}
                 title={projectorMode ? 'Exit Projector Mode' : 'Open Projector Mode'}
+                aria-label={projectorMode ? 'Exit Projector Mode' : 'Open Projector Mode'}
               >
                 {projectorMode ? (
                   <EyeOff className="h-4 w-4 shrink-0" />
                 ) : (
                   <Monitor className="h-4 w-4 shrink-0" />
                 )}
-                <span className={projectorMode ? 'inline' : 'hidden md:inline'}>
+                <span className={projectorMode ? 'inline' : 'hidden 2xl:inline'}>
                   {projectorMode ? 'Exit Board' : 'Projector'}
                 </span>
               </button>
@@ -1575,33 +1598,35 @@ export function TeacherCommandCentre({
         </header>
 
         {!projectorMode && (
-          <div className="relative z-20 shrink-0 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-950 no-print">
-            {/* Dedicated Slim Quick-Access Bar: Global Quick-Search (Ctrl+K / /), Live Recent Class Resume Pill & Pinned Quick Links */}
-            <TeacherQuickAccessBar
-              isAdmin={isAdmin}
-              assignedClasses={assignedClasses}
-              allRosterClassNames={visibleRosterClassNames}
-              pinnedQuickLinks={staffPrefs.pinnedQuickLinks}
-              recentMarkingHistory={staffPrefs.recentMarkingHistory}
-              saveState={staffPrefsSaveState}
-              cloudSync={staffPrefsCloudSync}
-              onOpenSearch={() => {
-                closeAllModals();
-                setShowCommandPalette(true);
-              }}
-              onResumeMarking={handleResumeMarking}
-              onStartMarkingFirstClass={handleStartMarkingFirstClass}
-              onRunQuickTool={handleRunQuickTool}
-              onChangePinnedQuickLinks={savePinnedQuickLinks}
-              onResetPinnedQuickLinks={resetPinnedQuickLinks}
-            />
+          <div className="liquid-glass-card rounded-none border-x-0 border-t-0 relative z-20 shrink-0 border-b border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-950/90 backdrop-blur-xl no-print">
+            {/* Collapsible Slim Quick-Access Bar: expands on demand to keep 1280×720 lab PCs uncluttered */}
+            {showQuickBar && (
+              <TeacherQuickAccessBar
+                isAdmin={isAdmin}
+                assignedClasses={assignedClasses}
+                allRosterClassNames={visibleRosterClassNames}
+                pinnedQuickLinks={staffPrefs.pinnedQuickLinks}
+                recentMarkingHistory={staffPrefs.recentMarkingHistory}
+                saveState={staffPrefsSaveState}
+                cloudSync={staffPrefsCloudSync}
+                onOpenSearch={() => {
+                  closeAllModals();
+                  setShowCommandPalette(true);
+                }}
+                onResumeMarking={handleResumeMarking}
+                onStartMarkingFirstClass={handleStartMarkingFirstClass}
+                onRunQuickTool={handleRunQuickTool}
+                onChangePinnedQuickLinks={savePinnedQuickLinks}
+                onResetPinnedQuickLinks={resetPinnedQuickLinks}
+              />
+            )}
 
-            {/* Clean Sub-Navigation Tabs inside the Active Pillar (equal-width on mobile) */}
+            {/* Compact Sub-Navigation Tabs inside the Active Workspace */}
             {activeWorkspace && (activeWorkspace.tabs.length > 1 || activeWorkspace.id === 'ws-leadership-admin') && (
-              <div className={`border-t px-3 sm:px-6 lg:px-8 py-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
-                isModern ? 'border-slate-200/70 dark:border-slate-800 bg-white dark:bg-slate-950' : 'border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900'
+              <div className={`border-t px-3 sm:px-5 lg:px-6 py-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+                isModern ? 'border-slate-200/70 dark:border-slate-800 bg-white/70 dark:bg-slate-950/80' : 'border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/90'
               }`}>
-                <div className="mx-auto max-w-[1600px] flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 w-full">
+                <div className="mx-auto max-w-[1600px] flex flex-col md:flex-row md:items-center md:justify-between gap-2 w-full">
                 {activeWorkspace.tabs.length > 1 && (
                   isModern ? (
                     <PrismSegmentedTabs
@@ -1652,7 +1677,7 @@ export function TeacherCommandCentre({
                               }
                             }}
                             onClick={() => setActiveTab(tab.id)}
-                            className={`inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${
+                            className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${
                               active
                                 ? 'bg-strand-systems text-white shadow-2xs'
                                 : 'bg-transparent text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 hover:text-ink-primary'
@@ -1666,13 +1691,13 @@ export function TeacherCommandCentre({
                   )
                 )}
                 {activeWorkspace.id === 'ws-leadership-admin' && isAdmin && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:flex md:w-auto items-center gap-2.5 w-full shrink-0">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:flex md:w-auto items-center gap-2 w-full shrink-0">
                     <button
                       type="button"
                       onClick={openSettingsModal}
-                      className="inline-flex min-h-[44px] w-full md:w-auto md:min-w-[144px] items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-strand-systems whitespace-nowrap transition-colors"
+                      className="inline-flex min-h-[48px] w-full md:w-auto md:min-w-[144px] items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:border-strand-systems whitespace-nowrap transition-colors"
                     >
-                      <Settings className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
+                      <Settings className="h-3.5 w-3.5 shrink-0 text-strand-systems dark:text-blue-300" />
                       <span className="truncate">Staff &amp; PINs</span>
                     </button>
                     <button
@@ -1681,9 +1706,9 @@ export function TeacherCommandCentre({
                         closeAllModals();
                         setShowAgentDrawer(true);
                       }}
-                      className="inline-flex min-h-[44px] w-full md:w-auto md:min-w-[144px] items-center justify-center gap-2 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-4 py-2 text-xs font-bold text-strand-systems-deep dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/50 whitespace-nowrap transition-colors"
+                      className="inline-flex min-h-[48px] w-full md:w-auto md:min-w-[144px] items-center justify-center gap-2 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-4 py-2 text-xs font-extrabold text-strand-systems-deep dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/50 whitespace-nowrap transition-colors"
                     >
-                      <Bot className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
+                      <Bot className="h-3.5 w-3.5 shrink-0 text-strand-systems dark:text-blue-300" />
                       <span className="truncate">Assistant</span>
                     </button>
                   </div>
@@ -1722,7 +1747,7 @@ export function TeacherCommandCentre({
         )}
 
         {/* Full-Width Main Workspace */}
-        <main id="teacher-main-content" className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-4 pb-36 sm:px-6 lg:px-8 lg:py-5 lg:pb-24 min-w-0">
+        <main id="teacher-main-content" className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-3 pb-36 sm:px-6 lg:px-7 lg:py-3.5 lg:pb-24 min-w-0">
           {!projectorMode && unreviewedSafeguardingConcerns.length > 0 && (
             <div
               role="alert"
@@ -1952,13 +1977,13 @@ export function TeacherCommandCentre({
             </Suspense>
           </ErrorBoundary>
 
-          <footer className="mt-8 border-t border-slate-200/80 pt-3 pr-28 sm:pr-32 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-500 no-print">
+          <footer className="mt-8 border-t border-slate-200/80 dark:border-slate-800 pt-3 pr-28 sm:pr-32 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 no-print">
             <span>{IP_COPYRIGHT.printFooter}</span>
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setShowShortcutsModal(true)}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs font-bold text-slate-700 hover:border-strand-systems hover:text-strand-systems-deep"
+                className="liquid-glass-card inline-flex min-h-[48px] items-center justify-center rounded-xl border border-slate-300/80 dark:border-slate-700 bg-white/85 dark:bg-slate-900 px-3.5 py-2 font-mono text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:border-strand-systems hover:text-strand-systems-deep dark:hover:text-blue-200"
                 aria-label="Open Teacher Keyboard Shortcuts"
               >
                 Shortcuts (?)
@@ -2164,32 +2189,41 @@ export function TeacherCommandCentre({
               [
                 {
                   id: 'today' as TeacherTab,
-                  label: 'Today',
+                  label: 'Teach Live',
                   icon: Home,
-                  match: activeTab === 'today' || activeTab === 'timetable',
+                  match:
+                    activeTab === 'today' ||
+                    activeTab === 'virtual' ||
+                    activeTab === 'planning' ||
+                    activeTab === 'curriculum' ||
+                    activeTab === 'resources',
                 },
                 {
                   id: 'heatmap' as TeacherTab,
-                  label: 'Live',
-                  icon: LayoutGrid,
-                  match: activeTab === 'heatmap' || activeTab === 'virtual' || activeTab === 'lab',
+                  label: 'Markbook',
+                  icon: Users,
+                  match:
+                    activeTab === 'heatmap' ||
+                    activeTab === 'exams' ||
+                    activeTab === 'students' ||
+                    activeTab === 'awards',
                   badge: totalSilentHands,
                 },
                 {
-                  id: 'students' as TeacherTab,
-                  label: 'Students',
-                  icon: Users,
-                  match: activeTab === 'students' || activeTab === 'awards',
+                  id: 'timetable' as TeacherTab,
+                  label: 'Timetable',
+                  icon: CalendarDays,
+                  match: activeTab === 'timetable' || activeTab === 'lab',
                 },
                 {
-                  id: 'planning' as TeacherTab,
-                  label: 'Teach',
-                  icon: CalendarDays,
+                  id: 'slt' as TeacherTab,
+                  label: 'Reports',
+                  icon: BarChart3,
                   match:
-                    activeTab === 'planning' ||
-                    activeTab === 'curriculum' ||
-                    activeTab === 'resources' ||
-                    activeTab === 'exams',
+                    activeTab === 'slt' ||
+                    activeTab === 'kpis-action' ||
+                    activeTab === 'staff' ||
+                    activeTab === 'controls',
                 },
               ] as const
             )

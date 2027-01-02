@@ -18,7 +18,7 @@ import {
   type PhysicalSafetyTip,
 } from '../../utils/physicalSafety';
 import { SpeechButton } from '../shared/SpeechButton';
-import { MascotSpotlightStage } from '../shared/MascotSpotlightStage';
+import { MascotAvatar } from '../characters';
 
 export interface ErgonomicsWellnessModalProps {
   open: boolean;
@@ -140,10 +140,12 @@ export function ErgonomicsWellnessModal({
       <div className="liquid-glass-pro relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl border border-amber-400/40 bg-white/95 dark:bg-slate-900/95 p-5 sm:p-7 shadow-2xl">
         <div className="flex items-start justify-between gap-4 border-b border-slate-200/80 dark:border-slate-700/80 pb-4">
           <div className="flex items-center gap-4">
-            <MascotSpotlightStage
-              mascotId={mascotIdToPreset(tip.mascotId)}
-              label={tip.mascotName}
+            <MascotAvatar
+              characterId={mascotIdToPreset(tip.mascotId)}
               size="md"
+              mood="wellness"
+              reducedMotion={reducedMotion}
+              ariaLabel={tip.mascotName}
             />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -155,11 +157,11 @@ export function ErgonomicsWellnessModal({
               </div>
               <h2
                 id="ergonomics-modal-title"
-                className="mt-1.5 font-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white"
+                className="mt-1.5 font-display text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white"
               >
                 {tip.shortTitle}
               </h2>
-              <p className="mt-0.5 text-sm font-medium text-slate-600 dark:text-slate-300">
+              <p className="mt-0.5 text-sm sm:text-base font-medium leading-relaxed text-slate-600 dark:text-slate-300">
                 {tip.tipText}
               </p>
             </div>
@@ -185,7 +187,7 @@ export function ErgonomicsWellnessModal({
                 <p className="text-xs font-extrabold uppercase tracking-wider text-blue-900 dark:text-blue-200">
                   20-Second Screen Break Timer
                 </p>
-                <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                <p className="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300">
                   {timerDone
                     ? 'Brilliant work — your eyes and shoulders are refreshed!'
                     : tip.actionStep}
@@ -197,7 +199,7 @@ export function ErgonomicsWellnessModal({
                 type="button"
                 onClick={() => setTimerRunning((r) => !r)}
                 disabled={timerDone}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border-b-4 border-blue-950 bg-blue-900 px-4 text-xs font-extrabold text-white transition active:translate-y-[1px] disabled:opacity-50"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border-b-4 border-blue-950 bg-blue-900 px-4 text-xs font-extrabold text-white transition-all duration-150 active:border-b-0 active:translate-y-[3px] disabled:opacity-50"
               >
                 {timerRunning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                 {timerRunning ? 'Pause' : timerDone ? 'Done' : 'Start 20s'}
@@ -209,7 +211,7 @@ export function ErgonomicsWellnessModal({
                   setSecondsLeft(totalDuration);
                 }}
                 aria-label="Reset 20-second timer"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-b-4 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 text-xs font-bold text-slate-800 dark:text-slate-100 transition active:translate-y-[1px]"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-b-4 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 text-xs font-bold text-slate-800 dark:text-slate-100 transition-all duration-150 active:border-b-0 active:translate-y-[3px]"
               >
                 <RotateCcw className="h-4 w-4" />
               </button>
@@ -282,7 +284,7 @@ export function ErgonomicsWellnessModal({
               <button
                 type="button"
                 onClick={onSnooze}
-                className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-b-4 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 text-xs font-extrabold text-slate-800 dark:text-slate-100 transition active:translate-y-[1px]"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-b-4 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 text-xs font-extrabold text-slate-800 dark:text-slate-100 transition-all duration-150 active:border-b-0 active:translate-y-[3px]"
               >
                 Remind in 2 min
               </button>
@@ -291,7 +293,7 @@ export function ErgonomicsWellnessModal({
               type="button"
               onClick={() => onComplete(tip, cooldownInfo.eligible)}
               disabled={!canClaim && !teacherTriggered}
-              className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border-b-4 border-amber-700 bg-amber-400 px-5 text-xs font-extrabold text-slate-950 transition hover:bg-amber-300 active:translate-y-[1px] disabled:opacity-50"
+              className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border-b-4 border-amber-700 bg-amber-400 px-5 text-xs font-extrabold text-slate-950 transition-all duration-150 hover:bg-amber-300 active:border-b-0 active:translate-y-[3px] disabled:opacity-50"
             >
               <CheckCircle2 className="h-4 w-4" />
               {cooldownInfo.eligible

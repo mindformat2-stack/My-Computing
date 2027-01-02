@@ -16,7 +16,6 @@ import {
   RotateCcw,
   RotateCw,
   Sliders,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -137,17 +136,49 @@ export function InteractiveDesktopPublishingLab() {
               className={`h-full flex ${imagePlacement === 'side' ? 'flex-row' : 'flex-col'}`}
             >
               <div
-                className={`flex items-center justify-center p-4 text-white ${
-                  imagePlacement === 'side' ? 'w-2/5' : 'h-24 w-full'
+                className={`relative flex items-center justify-center overflow-hidden p-3 text-white ${
+                  imagePlacement === 'side' ? 'w-2/5' : 'h-28 w-full'
                 }`}
                 style={{ backgroundColor: themeHex }}
               >
-                <div className="text-center">
-                  <Sparkles className="h-7 w-7 mx-auto mb-1" />
-                  <span className="font-mono text-xs">
-                    Image Placeholder
-                  </span>
-                </div>
+                <svg
+                  viewBox="0 0 180 96"
+                  className="h-full w-full max-h-24"
+                  role="img"
+                  aria-label="Geometric poster artwork preview frame"
+                >
+                  <defs>
+                    <linearGradient id="ks2-poster-frame-glow" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.28" />
+                      <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.04" />
+                    </linearGradient>
+                  </defs>
+                  <rect
+                    x="6"
+                    y="6"
+                    width="168"
+                    height="84"
+                    rx="12"
+                    fill="url(#ks2-poster-frame-glow)"
+                    stroke="#FFFFFF"
+                    strokeOpacity="0.55"
+                    strokeWidth="1.75"
+                  />
+                  <line x1="20" y1="24" x2="160" y2="24" stroke="#FFFFFF" strokeOpacity="0.2" strokeWidth="1" />
+                  <line x1="20" y1="48" x2="160" y2="48" stroke="#FFFFFF" strokeOpacity="0.16" strokeWidth="1" />
+                  <circle cx="136" cy="30" r="10" fill="#F59E0B" fillOpacity="0.92" />
+                  <path
+                    d="M22 78 L62 40 L94 66 L118 46 L158 78 Z"
+                    fill="#FFFFFF"
+                    fillOpacity="0.86"
+                  />
+                  <path
+                    d="M52 78 L88 50 L124 78 Z"
+                    fill="#0F172A"
+                    fillOpacity="0.26"
+                  />
+                  <rect x="20" y="16" width="38" height="6" rx="3" fill="#FFFFFF" fillOpacity="0.65" />
+                </svg>
               </div>
               <div className="flex-1 p-4 space-y-2">
                 <h4 className={`text-base sm:text-lg leading-tight ${fontClass}`} style={{ color: themeHex }}>

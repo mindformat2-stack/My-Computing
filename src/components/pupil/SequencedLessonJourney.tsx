@@ -22,7 +22,7 @@ import {
   VolumeX,
   WifiOff,
 } from 'lucide-react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resolveLessonMediaBundle } from '../../data/lessonMediaCatalog';
 import { dataService, useAfLDatabase, useAfLSelector } from '../../services/dataService';
@@ -37,7 +37,7 @@ import {
   type PupilAutoSavePillDisplay,
 } from '../../utils/pupilAutoSaveState';
 import { buildUnitPreBaselineQuestions } from '../../utils/pedagogyUpgradesEngine';
-import { getSafetyTipForMascot, toRigCharacterId } from '../../utils/physicalSafety';
+import { getSafetyTipForMascot } from '../../utils/physicalSafety';
 import {
   buildLessonCompletionEncouragement,
   evaluateQuizMasteryGate,
@@ -55,6 +55,7 @@ import {
   resolveUnitStrandKey,
   UNIT_STRAND_PALETTES,
 } from '../../utils/unitPresentationTheme';
+import { MascotAvatar, getWellnessCharacterId } from '../characters';
 import {
   AnimatedPlatformCharacter,
   RIG_CHARACTER_NAMES,
@@ -764,7 +765,7 @@ export function SequencedLessonJourney({
                     magicSoundFx.playTap();
                     setStageOverviewOpen((v) => !v);
                   }}
-                  className="inline-flex min-h-[48px] items-center gap-1 rounded-xl border border-blue-900/25 dark:border-blue-400/35 bg-white/95 dark:bg-slate-800/95 px-3 py-1.5 text-xs font-extrabold text-blue-950 dark:text-slate-100 hover:border-blue-700 active:translate-y-[1px] transition-all duration-150"
+                  className="inline-flex min-h-[48px] items-center gap-1 rounded-xl border border-b-4 border-blue-900/25 dark:border-blue-400/35 bg-white/95 dark:bg-slate-800/95 px-3 py-1.5 text-xs font-extrabold text-blue-950 dark:text-slate-100 hover:border-blue-700 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
                 >
                   <span>Stages ({Math.min(5, currentStep)}/5)</span>
                   <ChevronDown className="h-3.5 w-3.5 shrink-0" />
@@ -776,26 +777,31 @@ export function SequencedLessonJourney({
                     className="liquid-glass-card absolute left-0 top-full z-40 mt-1.5 w-72 rounded-2xl border-2 border-blue-900/20 dark:border-blue-400/35 bg-white/95 dark:bg-slate-900/95 p-2 shadow-xl space-y-1.5"
                   >
                     {[
-                      { index: 1, title: 'Mission & Warm-Up' },
-                      { index: 2, title: 'Explore & Concept Film' },
-                      { index: 3, title: 'Build & Practice Lab' },
-                      { index: 4, title: 'Traffic Light Check-In' },
-                      { index: 5, title: 'Quiz & Celebrate' },
+                      { index: 1, title: 'Mission', stepTarget: 1 },
+                      { index: 2, title: 'Explore', stepTarget: 2 },
+                      { index: 3, title: 'Build', stepTarget: 3 },
+                      { index: 4, title: 'Check & Traffic Light AfL', stepTarget: 4 },
+                      { index: 5, title: 'Complete', stepTarget: 6 },
                     ].map((st) => {
                       const isDone =
                         st.index === 5
                           ? completedSteps.includes(5) || completedSteps.includes(6)
                           : completedSteps.includes(st.index);
-                      const isLocked = st.index > maxAllowedStep || (isTeacherHeld && st.index !== currentStep);
-                      const isCurrent = currentStep === st.index || (st.index === 5 && currentStep >= 5);
+                      const isLocked = st.stepTarget > maxAllowedStep || (isTeacherHeld && st.stepTarget !== currentStep);
+                      const isCurrent =
+                        st.index === 4
+                          ? currentStep === 4 || currentStep === 5
+                          : st.index === 5
+                            ? currentStep === 6
+                            : currentStep === st.index;
                       return (
                         <button
                           key={st.index}
                           type="button"
                           role="menuitem"
                           disabled={isLocked}
-                          onClick={() => goToStep(st.index)}
-                          className={`min-h-[48px] w-full flex items-center justify-between gap-2 rounded-xl border-b-2 px-3 py-2 text-start text-xs font-extrabold active:border-b active:translate-y-[1px] transition-all duration-150 ${
+                          onClick={() => goToStep(st.stepTarget)}
+                          className={`min-h-[48px] w-full flex items-center justify-between gap-2 rounded-xl border-b-4 px-3 py-2 text-start text-xs font-extrabold active:border-b-0 active:translate-y-[3px] transition-all duration-150 ${
                             isCurrent
                               ? 'border-blue-950 bg-blue-900 text-white'
                               : isLocked
@@ -829,17 +835,17 @@ export function SequencedLessonJourney({
                 onOpenWeekSwitcher && onNeedHint
                   ? 'grid grid-cols-2 sm:flex sm:items-center'
                   : onOpenWeekSwitcher || onNeedHint
-                    ? 'grid grid-cols-3 sm:flex sm:items-center'
+                    ? 'grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:flex sm:items-center'
                     : 'grid grid-cols-2 sm:flex sm:items-center'
               }`}
             >
               <button
                 type="button"
                 onClick={onToggleAudio}
-                className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl sm:rounded-lg border px-3 text-xs font-extrabold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems ${
+                className={`inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-b-4 px-2 sm:px-3 text-xs font-extrabold active:border-b-0 active:translate-y-[3px] transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems ${
                   lessonAudioPlaying
                     ? 'border-strand-systems-deep bg-strand-systems-deep text-white'
-                    : 'border-ink-primary/15 bg-canvas text-ink-primary hover:bg-strand-systems-tint'
+                    : 'border-ink-primary/20 bg-canvas text-ink-primary hover:bg-strand-systems-tint'
                 }`}
               >
                 {lessonAudioPlaying ? (
@@ -852,7 +858,7 @@ export function SequencedLessonJourney({
               <button
                 type="button"
                 onClick={onToggleAudioRate}
-                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl sm:rounded-lg border border-ink-primary/12 bg-white px-3 font-mono text-xs font-bold text-ink-secondary hover:bg-canvas whitespace-nowrap"
+                className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center rounded-xl border border-b-4 border-ink-primary/15 bg-white dark:bg-slate-800 px-2.5 sm:px-3 font-mono text-xs font-bold text-ink-secondary hover:bg-canvas active:border-b-0 active:translate-y-[3px] transition-all duration-150 whitespace-nowrap"
                 title="Switch reading speed"
               >
                 {lessonAudioRate === 1 ? '1.0×' : '0.85×'}
@@ -861,7 +867,7 @@ export function SequencedLessonJourney({
                 <button
                   type="button"
                   onClick={onNeedHint}
-                  className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl sm:rounded-lg border px-3 text-xs font-extrabold transition-opacity hover:opacity-90 whitespace-nowrap shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1"
+                  className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-1 sm:gap-1.5 rounded-xl border border-b-4 px-1.5 sm:px-3 text-xs font-extrabold active:border-b-0 active:translate-y-[3px] transition-all duration-150 hover:opacity-90 whitespace-nowrap shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1"
                   style={{
                     backgroundColor: unitPalette.solidFillHex,
                     color: unitPalette.solidTextHex,
@@ -869,14 +875,14 @@ export function SequencedLessonJourney({
                   }}
                 >
                   <Lightbulb className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">Need a Hint?</span>
+                  <span>Need a Hint?</span>
                 </button>
               )}
               {onOpenWeekSwitcher && (
                 <button
                   type="button"
                   onClick={onOpenWeekSwitcher}
-                  className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1 rounded-xl sm:rounded-lg border border-ink-primary/15 bg-white px-3 text-xs font-bold text-ink-primary hover:border-strand-systems whitespace-nowrap"
+                  className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-1 rounded-xl border border-b-4 border-ink-primary/20 bg-white dark:bg-slate-800 px-3 text-xs font-bold text-ink-primary hover:border-strand-systems active:border-b-0 active:translate-y-[3px] transition-all duration-150 whitespace-nowrap"
                 >
                   <span className="truncate">Week</span>
                 </button>
@@ -887,11 +893,11 @@ export function SequencedLessonJourney({
           {/* Academic Title & Live Progress Readout */}
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
             <div className="space-y-1 min-w-0">
-              <h1 className="font-display text-xl sm:text-2xl font-black tracking-tight text-ink-primary leading-tight">
+              <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-ink-primary leading-tight">
                 {lesson.title}
               </h1>
               {isModern ? (
-                <p className="font-sans text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                <p className="font-sans text-sm sm:text-base text-ink-secondary leading-relaxed">
                   <span className="font-bold text-strand-systems-deep">Focus Screen: </span>
                   Screen {activePhaseNumber} of 4 — {
                     activePhaseNumber === 1
@@ -904,7 +910,7 @@ export function SequencedLessonJourney({
                   }
                 </p>
               ) : (
-                <p className="font-sans text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                <p className="font-sans text-sm sm:text-base text-ink-secondary leading-relaxed">
                   <span className="font-bold text-strand-systems-deep">Current Stage: </span>
                   Step {activeStepMeta.index} of 6 — {activeStepMeta.title}
                   <span className="hidden sm:inline text-ink-secondary/75">
@@ -1160,11 +1166,17 @@ export function SequencedLessonJourney({
       )}
 
       {/* Directional Connected Content Stage */}
+      <AnimatePresence mode="wait" initial={false}>
       <motion.div
         key={`step-stage-${lesson.id}-${currentStep}`}
-        initial={{ opacity: 0, x: stepDirection * 18 }}
+        initial={effectiveReducedMotion ? false : { opacity: 0, x: stepDirection * 18 }}
         animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        exit={effectiveReducedMotion ? undefined : { opacity: 0, x: -stepDirection * 18 }}
+        transition={
+          effectiveReducedMotion
+            ? { duration: 0 }
+            : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+        }
       >
         {/* ======================== STEP 1: MISSION & WALT ======================== */}
         {currentStep === 1 && (
@@ -1218,14 +1230,14 @@ export function SequencedLessonJourney({
                       <p className="font-sans text-base sm:text-lg leading-relaxed text-blue-50/95 max-w-2xl">
                         {lesson.learningObjective}
                       </p>
-                      <p className="text-xs sm:text-sm font-medium text-blue-100/90 leading-relaxed max-w-2xl">
+                      <p className="text-sm sm:text-base font-medium text-blue-100/90 leading-relaxed max-w-2xl">
                         {mediaBundle.captionEn}
                       </p>
                       {showArabicGlossary && mediaBundle.captionAr && (
                         <p
                           dir="rtl"
                           lang="ar"
-                          className="font-arabic text-xs sm:text-sm font-medium text-amber-200 leading-relaxed max-w-2xl"
+                          className="font-arabic text-sm sm:text-base font-medium text-amber-200 leading-relaxed max-w-2xl"
                         >
                           {mediaBundle.captionAr}
                         </p>
@@ -1236,7 +1248,7 @@ export function SequencedLessonJourney({
                       <button
                         type="button"
                         onClick={() => goToStep(2, 1)}
-                        className="tactile-btn-gold px-5 text-sm sm:text-base"
+                        className="tactile-btn-gold min-h-[48px] px-5 text-sm sm:text-base border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
                       >
                         <span>Start Lesson</span>
                         <ArrowRight className="h-4 w-4 shrink-0" />
@@ -1249,7 +1261,7 @@ export function SequencedLessonJourney({
                       <button
                         type="button"
                         onClick={() => setShowStep1Video((v) => !v)}
-                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-white/30 bg-white/12 px-3.5 py-2 text-xs sm:text-sm font-extrabold text-white backdrop-blur-xs hover:bg-white/22 transition-colors"
+                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-b-4 border-white/30 bg-white/12 px-3.5 py-2 text-xs sm:text-sm font-extrabold text-white backdrop-blur-xs hover:bg-white/22 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
                       >
                         {showStep1Video ? (
                           <Film className="h-4 w-4 shrink-0" />
@@ -1266,7 +1278,7 @@ export function SequencedLessonJourney({
                           const bpIdx = mediaBundle.pictures.findIndex((p) => p.kind === 'blueprint');
                           setStep1LightboxIdx(bpIdx >= 0 ? bpIdx : 0);
                         }}
-                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs sm:text-sm font-extrabold text-white backdrop-blur-xs hover:bg-white/20 transition-colors"
+                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-b-4 border-white/25 bg-white/10 px-3.5 py-2 text-xs sm:text-sm font-extrabold text-white backdrop-blur-xs hover:bg-white/20 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
                       >
                         <ImageIcon className="h-4 w-4 shrink-0" />
                         <span>View Diagram ({mediaBundle.pictures.length})</span>
@@ -1275,7 +1287,7 @@ export function SequencedLessonJourney({
                   </div>
 
                   {/* 3D Unit Mascot inside Circular Frosted-Glass Spotlight + Interactive Speech Bubble */}
-                  <div className="flex flex-row md:flex-col items-center gap-3 shrink-0 md:w-56">
+                  <div className="flex flex-col sm:flex-row md:flex-col items-center gap-3 shrink-0 md:w-56">
                     <button
                       type="button"
                       data-custom-sfx="true"
@@ -1285,16 +1297,17 @@ export function SequencedLessonJourney({
                       }}
                       title={`Tap ${unitMascotName} for a lesson cheer`}
                       aria-label={`Tap ${unitMascotName} for encouragement`}
-                      className={`group relative flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center overflow-hidden rounded-full p-1 backdrop-blur-md bg-white/10 ring-4 ring-amber-400/30 shadow-xl transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300 ${
+                      className={`group relative flex aspect-square h-[132px] w-[132px] shrink-0 items-center justify-center overflow-hidden rounded-full p-1 backdrop-blur-md bg-white/10 ring-4 ring-amber-400/30 shadow-xl transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300 ${
                         effectiveReducedMotion ? '' : 'mascot-float'
                       }`}
                     >
-                      <AnimatedPlatformCharacter
-                        character={unitMascotId}
-                        action={mascotCheerIdx > 0 ? 'dance' : 'wave'}
-                        size={116}
+                      <MascotAvatar
+                        characterId={unitMascotId}
+                        size="hero"
+                        mood={mascotCheerIdx > 0 ? 'celebrate' : 'idle'}
                         reducedMotion={effectiveReducedMotion}
-                        className="h-full w-full"
+                        showSpotlight={false}
+                        ariaLabel={`${unitMascotName} — Lesson Hero Coach`}
                       />
                     </button>
                     <div className="mascot-speech-bubble rounded-2xl border border-white/25 bg-slate-900/55 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-white">
@@ -2206,27 +2219,26 @@ export function SequencedLessonJourney({
               return (
                 <aside
                   aria-label="Healthy screen habit tip"
-                  className="no-print flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-4"
+                  className="no-print flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5 liquid-glass-card rounded-2xl p-4"
                 >
-                  <div className="flex items-start gap-3 min-w-0 w-full lg:w-auto lg:flex-1">
-                    <div className="h-12 w-12 shrink-0 rounded-full bg-slate-50 dark:bg-slate-800 ring-1 ring-amber-400/70 flex items-center justify-center overflow-hidden">
-                      <AnimatedPlatformCharacter
-                        character={toRigCharacterId(buildTip.mascotId)}
-                        action="wave"
-                        size={44}
-                        reducedMotion={effectiveReducedMotion}
-                      />
-                    </div>
+                  <div className="relative z-10 flex items-start gap-3 min-w-0 w-full lg:w-auto lg:flex-1">
+                    <MascotAvatar
+                      characterId={getWellnessCharacterId()}
+                      size="sm"
+                      mood="wellness"
+                      reducedMotion={effectiveReducedMotion}
+                      ariaLabel="Screen-Smart Wellness Guide"
+                    />
                     <div className="min-w-0 flex-1 space-y-1">
-                      <p className="text-xs font-semibold text-blue-900 dark:text-amber-300 leading-snug">
-                        {buildTip.mascotName} · {buildTip.categoryLabel}
+                      <p className="text-xs font-extrabold text-blue-900 dark:text-amber-300 leading-snug">
+                        20-20-20 Eye &amp; Posture Tip · {buildTip.categoryLabel}
                       </p>
-                      <p className="text-sm font-medium text-ink-primary leading-relaxed">
+                      <p className="text-sm sm:text-base font-medium text-ink-primary leading-relaxed">
                         {buildTip.tipText}
                       </p>
                     </div>
                   </div>
-                  <div className="grid grid-cols-[auto_1fr_1fr] sm:flex sm:flex-wrap sm:items-center gap-2 w-full lg:w-auto lg:shrink-0">
+                  <div className="relative z-10 grid grid-cols-[auto_1fr_1fr] sm:flex sm:flex-wrap sm:items-center gap-2 w-full lg:w-auto lg:shrink-0">
                     <SpeechButton
                       text={`${buildTip.mascotName} says: ${buildTip.tipText}`}
                       label="Read tip aloud"
@@ -2236,7 +2248,7 @@ export function SequencedLessonJourney({
                       <button
                         type="button"
                         onClick={() => onStartWellnessBreak(buildTip.id)}
-                        className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-bold text-white hover:bg-emerald-800 transition-colors"
+                        className="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-xl border-b-4 border-emerald-900 bg-emerald-700 px-3.5 text-xs font-extrabold text-white hover:bg-emerald-800 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
                       >
                         <span>20s Break</span>
                       </button>
@@ -2244,7 +2256,7 @@ export function SequencedLessonJourney({
                     <button
                       type="button"
                       onClick={() => setBuildTipDismissed(true)}
-                      className="min-h-[44px] inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                      className="min-h-[48px] inline-flex items-center justify-center rounded-xl border border-b-4 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
                     >
                       Dismiss
                     </button>
@@ -2544,16 +2556,23 @@ export function SequencedLessonJourney({
                   />
                 ))}
               <div className="relative z-10 mx-auto flex items-center justify-center gap-4">
+                <MascotAvatar
+                  characterId={unitMascotId}
+                  size="lg"
+                  mood="celebrate"
+                  reducedMotion={effectiveReducedMotion}
+                  ariaLabel={`${unitMascotName} celebrating lesson completion`}
+                />
                 <div
                   aria-hidden="true"
-                  className={`relative flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center overflow-hidden rounded-full p-1 backdrop-blur-md bg-white/10 ring-4 ring-amber-400/40 shadow-xl ${
+                  className={`relative hidden sm:flex h-16 w-16 items-center justify-center overflow-hidden rounded-full p-1 backdrop-blur-md bg-white/10 ring-2 ring-amber-400/40 shadow-lg ${
                     effectiveReducedMotion ? '' : 'mascot-float'
                   }`}
                 >
                   <AnimatedPlatformCharacter
                     character={unitMascotId}
                     action="dance"
-                    size={104}
+                    size={56}
                     reducedMotion={effectiveReducedMotion}
                     className="h-full w-full"
                   />
@@ -2561,7 +2580,7 @@ export function SequencedLessonJourney({
               </div>
               <p className="relative z-10 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
-                <span>All 4 Lesson Screens Complete · Coach {unitMascotName}</span>
+                <span>Stage 5 of 5 · Lesson Complete · Coach {unitMascotName}</span>
               </p>
               <h2 className="relative z-10 font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
                 {completionMessage.headline}
@@ -2690,6 +2709,7 @@ export function SequencedLessonJourney({
           </section>
         )}
       </motion.div>
+      </AnimatePresence>
 
       {step1LightboxIdx !== null && (
         <LessonPictureLightbox
@@ -2742,7 +2762,7 @@ function StepNavigationFooter({
               type="button"
               onClick={onBack}
               disabled={isTeacherHeld}
-              className="tactile-btn-secondary w-full sm:w-auto sm:min-w-[148px] px-3.5 text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="tactile-btn-secondary min-h-[48px] w-full sm:w-auto sm:min-w-[148px] px-3.5 text-xs sm:text-sm border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" />
               <span>{backLabel}</span>
@@ -2767,7 +2787,7 @@ function StepNavigationFooter({
                 onClick={() => onJumpPhase?.(phase)}
                 aria-label={`Step ${phase}`}
                 aria-current={current ? 'step' : undefined}
-                className={`inline-flex h-12 min-w-[48px] items-center justify-center rounded-xl font-mono text-xs font-black border border-b-2 active:border-b active:translate-y-[1px] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems disabled:opacity-50 disabled:cursor-not-allowed ${
+                className={`inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl font-mono text-xs font-black border border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems disabled:opacity-50 disabled:cursor-not-allowed ${
                   current
                     ? 'bg-strand-systems border-strand-systems-deep text-white px-3 shadow-xs'
                     : done
@@ -2803,7 +2823,7 @@ function StepNavigationFooter({
             <button
               type="button"
               onClick={onNext}
-              className={`w-full sm:w-auto sm:min-w-[168px] px-4 text-xs sm:text-sm ${
+              className={`min-h-[48px] w-full sm:w-auto sm:min-w-[168px] px-4 text-xs sm:text-sm border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150 ${
                 completeTone ? 'tactile-btn-emerald' : 'tactile-btn-primary'
               } ${
                 pulseNext

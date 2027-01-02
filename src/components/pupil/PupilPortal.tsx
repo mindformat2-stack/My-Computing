@@ -2120,8 +2120,8 @@ export function PupilPortal({
       </a>
       {/* Clean Single Top Bar: Brand + Student Name | 3 Big Tabs | Help, Theme, Sound, Aa, Exit */}
       <header className="studio-header min-h-14 no-print">
-        <div className="mx-auto flex h-full w-full max-w-[1600px] items-center justify-between gap-3 px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2 shrink-0">
+        <div className="mx-auto flex h-full w-full max-w-[1600px] items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-4 2xl:px-8">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div className="shrink-0">
               <SchoolBrandMark
                 compact
@@ -2163,7 +2163,7 @@ export function PupilPortal({
             <div
               role="tablist"
               aria-label="Pupil hubs"
-              className="inline-flex items-center gap-1.5"
+              className="inline-flex items-center gap-1 2xl:gap-1.5"
             >
               {primaryHubs.map((hub, hubIdx) => {
                 const Icon = hub.icon;
@@ -2193,7 +2193,7 @@ export function PupilPortal({
                     }}
                     onClick={hub.onClick}
                     data-custom-sfx="true"
-                    className={`tactile-pill inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 xl:px-4 text-xs font-bold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/50 ${
+                    className={`tactile-pill inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl px-2.5 2xl:px-4 text-xs font-bold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/50 ${
                       hub.active ? hub.activeClass : hub.idleClass
                     }`}
                   >
@@ -2211,7 +2211,7 @@ export function PupilPortal({
             </div>
           </nav>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 2xl:gap-1.5 shrink-0">
             {/* Pupil Global Quick-Search trigger (Ctrl+K or /) */}
             <button
               type="button"
@@ -2221,7 +2221,7 @@ export function PupilPortal({
               }}
               title="Quick search lessons, vocabulary, mini-games, and badges (Ctrl+K or /)"
               aria-label="Quick search lessons, vocabulary, mini-games, and badges"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300/80 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 px-2.5 2xl:px-3 text-xs font-bold text-blue-950 dark:text-slate-100 hover:border-blue-700 transition-colors whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-xl border border-slate-300/80 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 px-2 2xl:px-3 text-xs font-bold text-blue-950 dark:text-slate-100 hover:border-blue-700 transition-colors whitespace-nowrap shrink-0"
             >
               <Search className="h-4 w-4 shrink-0 text-blue-900 dark:text-amber-300" />
               <span className="hidden 2xl:inline">Search</span>
@@ -2248,7 +2248,7 @@ export function PupilPortal({
                     : 'Quietly ask your teacher for help'
                 }
                 aria-label={hasToolbarSilentHand ? 'Lower silent help hand' : 'Need Help — raise silent hand'}
-                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border px-2.5 2xl:px-3 text-xs font-bold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-media/50 ${
+                className={`inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-xl border px-2 2xl:px-3 text-xs font-bold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-media/50 ${
                   hasToolbarSilentHand
                     ? 'border-strand-media-deep bg-strand-media text-white'
                     : 'border-strand-media/40 bg-strand-media-tint text-strand-media-deep hover:bg-red-100 dark:border-red-700/80 dark:bg-red-950/65 dark:text-red-100 dark:hover:bg-red-900/70'
@@ -2265,7 +2265,7 @@ export function PupilPortal({
             <button
               type="button"
               onClick={() => openSecondaryTab('help')}
-              className={`relative studio-icon-btn studio-btn-sm border ${
+              className={`relative hidden md:inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-xl border px-2 2xl:px-3 text-xs font-bold transition-colors whitespace-nowrap ${
                 activeTab === 'help'
                   ? 'border-strand-programming bg-strand-programming text-white'
                   : 'border-slate-300 bg-white text-slate-800 hover:border-strand-programming dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
@@ -2299,7 +2299,7 @@ export function PupilPortal({
                   ? 'Arabic translations ON — click for English only'
                   : 'Language: English — click to show Arabic translations'
               }
-              className={`studio-icon-btn studio-btn-sm border ${
+              className={`hidden sm:inline-flex studio-icon-btn studio-btn-sm border ${
                 accessibilityPrefs.arabicGlossary
                   ? 'border-strand-programming bg-strand-programming text-white'
                   : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
@@ -2336,7 +2336,9 @@ export function PupilPortal({
             </button>
 
             {/* Sound & Volume Controls (Enable/Disable, Mute, Volume +/- & Slider) */}
-            <AudioControlPill compact />
+            <div className="hidden sm:block">
+              <AudioControlPill compact />
+            </div>
 
             {/* Simplified Aa Reading & SEND Support Menu (3 quick buttons + More) */}
             <div className="relative">
@@ -2405,7 +2407,7 @@ export function PupilPortal({
                                 magicSoundFx.playHoloCollapse();
                                 setShowAccessibilityMenu(false);
                               }}
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/75 dark:bg-slate-800 text-slate-600 dark:text-slate-200 hover:bg-white"
+                              className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/75 dark:bg-slate-800 text-slate-600 dark:text-slate-200 hover:bg-white"
                               aria-label="Close accessibility menu"
                             >
                               <X className="h-4 w-4" />
@@ -2439,7 +2441,7 @@ export function PupilPortal({
                                   key={opt.key}
                                   type="button"
                                   onClick={() => toggleAccessibilityPref(opt.key)}
-                                  className={`flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
+                                  className={`flex w-full min-h-[48px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
                                     enabled
                                       ? 'border-strand-programming bg-emerald-50/90 text-emerald-950 dark:border-emerald-500 dark:bg-emerald-950/75 dark:text-emerald-100'
                                       : 'border-slate-200/80 bg-white/70 text-slate-800 hover:bg-white/95 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:bg-slate-800'
@@ -2472,7 +2474,7 @@ export function PupilPortal({
                               })
                             }
                             aria-expanded={showMoreAa}
-                            className="relative z-10 flex w-full items-center justify-between rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/75 dark:bg-slate-800/85 px-3 py-2 text-xs font-extrabold text-strand-systems dark:text-blue-300 hover:bg-white dark:hover:bg-slate-800"
+                            className="relative z-10 flex min-h-[48px] w-full items-center justify-between rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/75 dark:bg-slate-800/85 px-3 py-2 text-xs font-extrabold text-strand-systems dark:text-blue-300 hover:bg-white dark:hover:bg-slate-800"
                           >
                             <span>More reading options</span>
                             <PrismExpandOrb open={showMoreAa} accent="cobalt" size="sm" />
@@ -2480,7 +2482,7 @@ export function PupilPortal({
 
                           <PrismCollapseBody open={showMoreAa} className="relative z-10 space-y-2 pt-1">
                             <div className="rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/70 dark:bg-slate-800/75 p-2.5 space-y-1.5">
-                              <div className="text-xs font-extrabold text-slate-800">
+                              <div className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
                                 Page Colour Tint
                               </div>
                               <div className="grid grid-cols-2 gap-1.5">
@@ -2498,7 +2500,7 @@ export function PupilPortal({
                                       key={tint.id}
                                       type="button"
                                       onClick={() => updateAccessibilityPrefs({ readingOverlay: tint.id })}
-                                      className={`min-h-[44px] whitespace-nowrap rounded-lg border px-2 py-1 text-xs font-extrabold transition-all ${tint.swatch} ${
+                                      className={`min-h-[48px] whitespace-nowrap rounded-lg border px-2 py-1 text-xs font-extrabold transition-all ${tint.swatch} ${
                                         active
                                           ? 'border-strand-systems ring-2 ring-strand-systems/30 text-strand-systems-deep'
                                           : 'border-slate-300 text-slate-700'
@@ -2529,7 +2531,7 @@ export function PupilPortal({
                                       key={opt.rate}
                                       type="button"
                                       onClick={() => updateAccessibilityPrefs({ speechRate: opt.rate })}
-                                      className={`min-h-[44px] whitespace-nowrap rounded-lg border px-1.5 py-1 text-xs font-extrabold transition-all ${
+                                      className={`min-h-[48px] whitespace-nowrap rounded-lg border px-1.5 py-1 text-xs font-extrabold transition-all ${
                                         active
                                           ? 'border-strand-systems bg-strand-systems-tint text-strand-systems-deep dark:border-blue-400 dark:bg-blue-950/80 dark:text-blue-200 ring-2 ring-strand-systems/25'
                                           : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
@@ -2572,7 +2574,7 @@ export function PupilPortal({
                                   key={opt.key}
                                   type="button"
                                   onClick={() => toggleAccessibilityPref(opt.key)}
-                                  className={`flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
+                                  className={`flex w-full min-h-[48px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
                                     enabled
                                       ? 'border-strand-programming bg-emerald-50/90 text-emerald-950 dark:border-emerald-500 dark:bg-emerald-950/75 dark:text-emerald-100'
                                       : 'border-slate-200/80 bg-white/70 text-slate-800 hover:bg-white/95 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:bg-slate-800'
@@ -3096,7 +3098,8 @@ export function PupilPortal({
               </div>
             </div>
           ) : (
-            <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-2xs no-print">
+            <div className="liquid-glass-card mb-3 rounded-2xl p-1.5 no-print">
+              <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div
                 role="tablist"
                 aria-label="My Lesson sections"
@@ -3118,7 +3121,7 @@ export function PupilPortal({
                       role="tab"
                       aria-selected={active}
                       onClick={() => openSecondaryTab(sub.id)}
-                      className={`inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
+                      className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
                         active
                           ? 'bg-strand-systems text-white shadow-2xs'
                           : 'text-slate-700 dark:text-slate-200 hover:bg-strand-systems-tint hover:text-strand-systems-deep'
@@ -3131,10 +3134,11 @@ export function PupilPortal({
                   );
                 })}
               </div>
-              <span className="hidden md:inline-flex items-center gap-1.5 px-2 font-mono text-xs font-bold text-slate-500">
+              <span className="hidden md:inline-flex items-center gap-1.5 px-2 font-mono text-xs font-bold text-slate-500 dark:text-slate-300">
                 <HouseStyleIcon id="verified-green" className="h-3.5 w-3.5" />
                 {pupilBadges.verifiedGreens} Verified Green{pupilBadges.verifiedGreens === 1 ? '' : 's'}
               </span>
+              </div>
             </div>
           )
         )}
@@ -3853,7 +3857,7 @@ export function PupilPortal({
                           <button
                             type="button"
                             onClick={() => setStep2View('slides')}
-                            className={`inline-flex min-h-[48px] items-center justify-center rounded-xl border border-b-2 px-4 text-xs sm:text-sm font-extrabold transition-all duration-150 active:border-b active:translate-y-[1px] ${
+                            className={`inline-flex min-h-[48px] items-center justify-center rounded-xl border border-b-4 px-4 text-xs sm:text-sm font-extrabold transition-all duration-150 active:border-b-0 active:translate-y-[3px] ${
                               step2View === 'slides'
                                 ? 'border-strand-systems-deep bg-strand-systems text-white shadow-sm'
                                 : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-100 hover:bg-blue-50 dark:hover:bg-slate-700'
@@ -3864,7 +3868,7 @@ export function PupilPortal({
                           <button
                             type="button"
                             onClick={() => setStep2View('guide')}
-                            className={`inline-flex min-h-[48px] items-center justify-center rounded-xl border border-b-2 px-4 text-xs sm:text-sm font-extrabold transition-all duration-150 active:border-b active:translate-y-[1px] ${
+                            className={`inline-flex min-h-[48px] items-center justify-center rounded-xl border border-b-4 px-4 text-xs sm:text-sm font-extrabold transition-all duration-150 active:border-b-0 active:translate-y-[3px] ${
                               step2View === 'guide'
                                 ? 'border-strand-programming-deep bg-strand-programming text-white shadow-sm'
                                 : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-100 hover:bg-emerald-50 dark:hover:bg-slate-700'
@@ -4200,9 +4204,9 @@ export function PupilPortal({
                                   <button
                                     type="button"
                                     onClick={() => handleToggleSilentHand(objective.id, needsHelp)}
-                                    className={`inline-flex min-h-[44px] items-center justify-center rounded-xl border border-b-2 px-4 py-2 text-xs font-extrabold transition-all duration-150 active:border-b active:translate-y-[1px] whitespace-nowrap shrink-0 ${
+                                    className={`inline-flex min-h-[48px] items-center justify-center rounded-xl border border-b-4 px-4 py-2 text-xs font-extrabold transition-all duration-150 active:border-b-0 active:translate-y-[3px] whitespace-nowrap shrink-0 ${
                                       needsHelp
-                                        ? 'border-red-300 bg-white text-strand-media-deep hover:bg-strand-media-tint'
+                                        ? 'border-red-300 bg-white dark:bg-slate-800 text-strand-media-deep dark:text-red-200 hover:bg-strand-media-tint'
                                         : 'border-strand-media-deep bg-strand-media text-white shadow-sm'
                                     }`}
                                   >
@@ -4788,7 +4792,7 @@ export function PupilPortal({
         </Suspense>
       )}
 
-      <footer className="mt-auto border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/90 px-4 py-2.5 pb-32 pr-28 sm:pr-32 lg:pb-4 lg:pr-32 no-print">
+      <footer className="mt-auto border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/90 px-4 py-3 pb-24 lg:pb-4 no-print">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 px-1 sm:px-2 lg:px-4 text-xs font-semibold text-slate-500 dark:text-slate-300">
           <span>{IP_COPYRIGHT.shortNotice}</span>
           {!isHomeMode && !accessibilityPrefs.extraTimeNoPressure && (

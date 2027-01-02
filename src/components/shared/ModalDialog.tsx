@@ -134,7 +134,7 @@ export function ModalDialog({
         aria-labelledby={titleId}
         aria-describedby={subtitle ? descId : undefined}
         tabIndex={-1}
-        className={`relative my-auto w-full ${maxWidthClass} max-h-[90dvh] overflow-y-auto rounded-2xl border border-ink-primary/12 bg-white shadow-2xl focus:outline-none`}
+        className={`liquid-glass-card relative my-auto w-full ${maxWidthClass} max-h-[90dvh] overflow-y-auto rounded-2xl border border-ink-primary/12 dark:border-slate-700/60 shadow-2xl focus:outline-none`}
       >
         <div className="grid grid-cols-4 h-1 w-full" aria-hidden="true">
           <span className="bg-strand-systems" />
@@ -142,13 +142,13 @@ export function ModalDialog({
           <span className="bg-strand-programming" />
           <span className="bg-strand-data" />
         </div>
-        <div className="flex items-start justify-between gap-3 border-b border-ink-primary/10 px-5 py-4 sm:px-6">
+        <div className="relative z-10 flex items-start justify-between gap-3 border-b border-ink-primary/10 dark:border-slate-700/60 px-5 py-4 sm:px-6">
           <div className="min-w-0 flex items-start gap-3">
             {headerAccent}
             <div className="min-w-0">
               <h2
                 id={titleId}
-                className="font-display text-lg sm:text-xl font-extrabold text-ink-primary leading-snug"
+                className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-ink-primary leading-snug"
               >
                 {title}
               </h2>
@@ -164,13 +164,13 @@ export function ModalDialog({
               type="button"
               onClick={onClose}
               aria-label="Close dialog"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-ink-primary/12 bg-canvas text-ink-secondary transition-colors hover:bg-ink-primary/5 hover:text-ink-primary"
+              className="flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-xl border border-ink-primary/12 dark:border-slate-700/70 bg-canvas dark:bg-slate-800/80 text-ink-secondary dark:text-slate-200 transition-colors hover:bg-ink-primary/5 dark:hover:bg-slate-700/80 hover:text-ink-primary dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems"
             >
-              <X className="h-4 w-4" />
+              <X className="h-5 w-5" />
             </button>
           )}
         </div>
-        <div className={bodyClassName}>{children}</div>
+        <div className={`relative z-10 ${bodyClassName}`}>{children}</div>
       </div>
     </div>,
     document.body

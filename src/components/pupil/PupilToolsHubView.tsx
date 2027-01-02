@@ -56,39 +56,42 @@ export function PupilToolsHubView({
 }: PupilToolsHubViewProps) {
   if (!allowWordWallAndTools) {
     return (
-      <section className="house-card-blue bg-white p-8 text-center space-y-3">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-strand-systems">
-          <Lock className="h-6 w-6" />
+      <section className="liquid-glass-card rounded-3xl p-8 text-center">
+        <div className="relative z-10 space-y-3">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-strand-systems dark:text-blue-300">
+            <Lock className="h-6 w-6" />
+          </div>
+          <h1 className="font-display text-xl font-extrabold tracking-tight text-ink-primary">
+            Tools &amp; Guides are Paused by Your Teacher
+          </h1>
+          <p className="mx-auto max-w-md text-sm sm:text-base leading-relaxed text-ink-secondary">
+            Your teacher has paused the software guides for now. Go back to your lesson pack to carry
+            on.
+          </p>
+          <button
+            type="button"
+            onClick={onBackToLesson}
+            className="studio-btn-primary min-h-[48px] text-xs px-4 py-2 border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
+          >
+            Back to My Lesson
+          </button>
         </div>
-        <h1 className="font-display text-xl font-extrabold text-ink-primary">
-          Tools &amp; Guides are Paused by Your Teacher
-        </h1>
-        <p className="mx-auto max-w-md text-sm text-ink-secondary">
-          Your teacher has paused the software guides for now. Go back to your lesson pack to carry
-          on.
-        </p>
-        <button
-          type="button"
-          onClick={onBackToLesson}
-          className="studio-btn-primary text-xs px-4 py-2"
-        >
-          Back to My Lesson
-        </button>
       </section>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-300 bg-white p-3 shadow-xs">
+      <div className="liquid-glass-card rounded-2xl p-3">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onChangeSubTab('scratch')}
             className={
               toolsSubTab === 'scratch'
-                ? 'studio-tab-active text-xs sm:text-sm px-4 py-2'
-                : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
+                ? 'studio-tab-active min-h-[48px] text-xs sm:text-sm px-4 py-2'
+                : 'studio-tab-inactive min-h-[48px] text-xs sm:text-sm px-4 py-2'
             }
           >
             Scratch 3.0 Guide ({yearGroup})
@@ -98,8 +101,8 @@ export function PupilToolsHubView({
             onClick={() => onChangeSubTab('ks2-tools')}
             className={
               toolsSubTab === 'ks2-tools'
-                ? 'studio-tab-active text-xs sm:text-sm px-4 py-2'
-                : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
+                ? 'studio-tab-active min-h-[48px] text-xs sm:text-sm px-4 py-2'
+                : 'studio-tab-inactive min-h-[48px] text-xs sm:text-sm px-4 py-2'
             }
           >
             My {yearGroup} Software Tools ({pupilYearToolCount})
@@ -109,8 +112,8 @@ export function PupilToolsHubView({
             onClick={() => onChangeSubTab('typing')}
             className={
               toolsSubTab === 'typing'
-                ? 'studio-tab-active text-xs sm:text-sm px-4 py-2'
-                : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
+                ? 'studio-tab-active min-h-[48px] text-xs sm:text-sm px-4 py-2'
+                : 'studio-tab-inactive min-h-[48px] text-xs sm:text-sm px-4 py-2'
             }
           >
             <Keyboard className="h-4 w-4" />
@@ -121,8 +124,8 @@ export function PupilToolsHubView({
             onClick={() => onChangeSubTab('ai-trainer')}
             className={
               toolsSubTab === 'ai-trainer'
-                ? 'studio-tab-active text-xs sm:text-sm px-4 py-2'
-                : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
+                ? 'studio-tab-active min-h-[48px] text-xs sm:text-sm px-4 py-2'
+                : 'studio-tab-inactive min-h-[48px] text-xs sm:text-sm px-4 py-2'
             }
           >
             <Brain className="h-4 w-4" />
@@ -133,8 +136,8 @@ export function PupilToolsHubView({
             onClick={() => onChangeSubTab('bebras')}
             className={
               toolsSubTab === 'bebras'
-                ? 'studio-tab-active text-xs sm:text-sm px-4 py-2'
-                : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
+                ? 'studio-tab-active min-h-[48px] text-xs sm:text-sm px-4 py-2'
+                : 'studio-tab-inactive min-h-[48px] text-xs sm:text-sm px-4 py-2'
             }
           >
             <Puzzle className="h-4 w-4" />
@@ -145,18 +148,19 @@ export function PupilToolsHubView({
             onClick={() => onChangeSubTab('data-lab')}
             className={
               toolsSubTab === 'data-lab'
-                ? 'studio-tab-active text-xs sm:text-sm px-4 py-2'
-                : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
+                ? 'studio-tab-active min-h-[48px] text-xs sm:text-sm px-4 py-2'
+                : 'studio-tab-inactive min-h-[48px] text-xs sm:text-sm px-4 py-2'
             }
           >
             <Table2 className="h-4 w-4" />
             Spreadsheets &amp; Data
           </button>
         </div>
-        <span className="px-2 text-xs font-semibold text-strand-systems-deep">
+        <span className="px-2 text-xs font-semibold text-strand-systems-deep dark:text-blue-300">
           Showing only tools &amp; guides for {yearGroup}
           {activeLesson ? ` · Lesson ${activeLesson.lessonNumber}` : ''}
         </span>
+        </div>
       </div>
 
       {toolsSubTab === 'scratch' ? (
