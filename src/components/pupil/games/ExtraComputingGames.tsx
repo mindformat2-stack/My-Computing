@@ -25,13 +25,15 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { dataService } from '../../../services/dataService';
 import type { Student } from '../../../types/afl';
-import {
-  BINARY_BLITZ_ARENA_BG,
-  MAZE_OASIS_ARENA_BG,
-  MAZE_ROVER_HERO_FIGURE,
-  PHISH_GUARD_ARENA_BG,
-} from '../../../utils/aaaGameAssets';
 import { magicSoundFx } from '../../../utils/magicSoundFx';
+
+const MAZE_ULTRA_HD_BG = '/assets/games/cover-maze-rover.jpg';
+const MAZE_ROVER_3D_IMG = '/assets/extracted-characters/game-maze-rover-hero.jpg';
+const MAZE_PORTAL_3D_IMG = '/assets/extracted-characters/prop-maze-goal-portal.jpg';
+const PHISH_ULTRA_HD_BG = '/assets/games/cover-sky-dash.jpg';
+const PHISH_ANALYST_3D_IMG = '/assets/extracted-characters/avatar-bitbot.jpg';
+const BINARY_ULTRA_HD_BG = '/assets/games/cover-logic-quest.jpg';
+const BINARY_CORE_3D_IMG = '/assets/extracted-characters/avatar-sparkychip.jpg';
 import {
   buildNonRepeatingPhishRound,
   PHISH_SCENARIO_DECK,
@@ -201,19 +203,25 @@ function MazeCrystalGraphic() {
 
 function MazeGoalPortalGraphic() {
   return (
-    <svg viewBox="0 0 64 64" className="h-[88%] w-[88%] drop-shadow-[0_0_14px_rgba(52,211,153,0.95)]" aria-hidden="true">
-      <defs>
-        <radialGradient id="portalGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#ECFDF5" />
-          <stop offset="45%" stopColor="#34D399" />
-          <stop offset="100%" stopColor="#065F46" stopOpacity="0.2" />
-        </radialGradient>
-      </defs>
-      <circle cx="32" cy="32" r="27" fill="url(#portalGlow)" />
-      <circle cx="32" cy="32" r="22" fill="none" stroke="#FEF08A" strokeWidth="2.8" strokeDasharray="8 5" className="origin-center animate-spin motion-reduce:animate-none" style={{ animationDuration: '7s' }} />
-      <circle cx="32" cy="32" r="14" fill="#0F8B6D" stroke="#FFFFFF" strokeWidth="2" />
-      <polygon points="32,20 35.5,27.5 43.5,28.5 37.5,34 39,42 32,38 25,42 26.5,34 20.5,28.5 28.5,27.5" fill="#FDE047" />
-    </svg>
+    <div
+      className="relative flex h-[90%] w-[90%] items-center justify-center"
+      title="Oasis Warp Goal Portal"
+    >
+      <div
+        className="pointer-events-none absolute inset-0 rounded-full border-2 border-dashed border-emerald-300/80 animate-spin motion-reduce:animate-none"
+        style={{ animationDuration: '7s' }}
+      />
+      <div className="relative h-[84%] w-[84%] overflow-hidden rounded-full border-2 border-emerald-400 ring-2 ring-emerald-300/70 bg-slate-950 shadow-[0_0_18px_rgba(52,211,153,0.95)]">
+        <img
+          src={MAZE_PORTAL_3D_IMG}
+          alt="Oasis Warp Portal"
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+      </div>
+    </div>
   );
 }
 
@@ -709,17 +717,17 @@ export function AlgorithmMazeRunnerGame({
           </GameOverlayCard>
         )}
 
-        {/* LEFT: Cinematic Qatar Oasis Courtyard Arena */}
+        {/* LEFT: Cinematic Ultra-HD Sci-Fi Rover Labyrinth Arena */}
         <div className="lg:col-span-7 relative overflow-hidden rounded-2xl border-2 border-strand-systems/60 bg-slate-950 shadow-xl flex flex-col justify-between">
           <img
-            src={MAZE_OASIS_ARENA_BG}
-            alt="Qatar Oasis Labyrinth Courtyard"
+            src={MAZE_ULTRA_HD_BG}
+            alt="Ultra-HD Sci-Fi Rover Labyrinth Arena"
             referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-85"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/35 to-slate-950/85" />
+          <div className="pointer-events-none absolute inset-0 bg-slate-950/55" />
 
           {/* Ambient & Crystal Capture Particle Layer */}
           <CinematicVfxCanvas
@@ -786,7 +794,7 @@ export function AlgorithmMazeRunnerGame({
 
                       {/* Visited Energy Trail Dot */}
                       {isVisited && !isBot && !isGoal && !hasCrystal && !isStart && (
-                        <span className="h-2 w-2 rounded-full bg-blue-300 shadow-[0_0_8px_#38BDF8]" />
+                        <span className="h-2 w-2 rounded-full bg-blue-300 shadow-[0_0_8px_rgba(56,189,248,0.85)]" />
                       )}
 
                       {/* Sculpted Obstacle Graphic */}
@@ -798,7 +806,7 @@ export function AlgorithmMazeRunnerGame({
                       {/* Floating Faceted Data Crystal */}
                       {hasCrystal && !isBot && <MazeCrystalGraphic />}
 
-                      {/* Hero Rover Figure with Directional Headlight Beam & Rotating Golden Prow */}
+                      {/* Hero Rover Figure with Directional Headlight Beam & Glowing Warm Gold Plasma Ring */}
                       {isBot && (
                         <div
                           className="relative z-10 h-[92%] w-[92%] flex items-center justify-center transition-transform duration-200"
@@ -809,14 +817,16 @@ export function AlgorithmMazeRunnerGame({
                           <div className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 h-4 w-7 rounded-t-full bg-gradient-to-t from-amber-300/90 to-transparent blur-[2px]" />
                           {/* Golden Directional Pointer Chevron */}
                           <div className="pointer-events-none absolute -top-1.5 left-1/2 -translate-x-1/2 h-0 w-0 border-x-[6px] border-x-transparent border-b-[9px] border-b-amber-300 drop-shadow-[0_0_6px_rgba(250,204,21,0.95)]" />
-                          {/* Circular Rover Chassis with Bespoke 3D Hero Portrait */}
+                          {/* Circular Rover Chassis with Bespoke 3D Hero Portrait in Warm Gold Plasma Ring */}
                           <div
-                            className={`h-[84%] w-[84%] overflow-hidden rounded-full border-2 shadow-[0_0_16px_rgba(56,189,248,0.9)] ${
-                              bumpFlash ? 'border-red-400' : 'border-amber-300'
+                            className={`h-[84%] w-[84%] overflow-hidden rounded-full border-2 ring-2 bg-slate-950 ${
+                              bumpFlash
+                                ? 'border-red-400 ring-red-400/75 shadow-[0_0_20px_rgba(248,113,113,0.95)]'
+                                : 'border-amber-400 ring-amber-300/75 shadow-[0_0_20px_rgba(251,191,36,0.95)]'
                             }`}
                           >
                             <img
-                              src={MAZE_ROVER_HERO_FIGURE}
+                              src={MAZE_ROVER_3D_IMG}
                               alt="Oasis Rover"
                               referrerPolicy="no-referrer"
                               loading="lazy"
@@ -1345,17 +1355,17 @@ export function PhishOrSafeGame({
         </div>
       </section>
 
-      {/* Full-Viewport E-Safety Check Arena */}
+      {/* Full-Viewport Ultra-HD Cyber-Shield Command Arena */}
       <section className="relative flex-1 flex flex-col justify-center overflow-hidden rounded-2xl border-2 border-strand-media/55 bg-slate-950 text-white shadow-xl min-h-[clamp(440px,calc(100dvh-210px),720px)]">
         <img
-          src={PHISH_GUARD_ARENA_BG}
-          alt="E-Safety inbox checker backdrop"
+          src={PHISH_ULTRA_HD_BG}
+          alt="Ultra-HD Cyber-Shield Command Backdrop"
           referrerPolicy="no-referrer"
           loading="lazy"
           decoding="async"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-40"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/82 to-slate-950/94" />
+        <div className="pointer-events-none absolute inset-0 bg-slate-950/55" />
 
         <CinematicVfxCanvas
           mode="ambient"
@@ -1487,27 +1497,49 @@ export function PhishOrSafeGame({
                 </div>
               </div>
 
-              {/* Live Animated Radar Conveyor Track */}
-              <div className="rounded-xl border border-blue-400/35 bg-slate-950/85 px-4 py-3 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold text-blue-200">
-                  <span className="whitespace-nowrap">INCOMING RADAR</span>
-                  <span
-                    className={`whitespace-nowrap ${
-                      packetPos > 70 ? 'text-red-300 animate-pulse motion-reduce:animate-none' : 'text-amber-200'
-                    }`}
-                  >
-                    {packetPos < 55 ? 'FAST INTERCEPT +15 BONUS' : 'APPROACHING FIREWALL!'}
-                  </span>
+              {/* 3D BitBot Security Analyst Stage + Live Animated Radar Conveyor Track */}
+              <div className="rounded-xl border border-blue-400/40 bg-slate-950/85 px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 backdrop-blur-md">
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="h-12 w-12 overflow-hidden rounded-full border-2 border-amber-400 ring-2 ring-blue-400/65 bg-slate-950 shadow-[0_0_16px_rgba(56,189,248,0.75)] shrink-0">
+                    <img
+                      src={PHISH_ANALYST_3D_IMG}
+                      alt="BitBot Cyber-Shield Security Analyst"
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-mono text-xs font-extrabold text-amber-300">
+                      BITBOT · SECURITY ANALYST
+                    </p>
+                    <p className="text-xs font-semibold text-slate-200">
+                      {packetPos < 55 ? 'Scanning headers for fast intercept' : 'Firewall alert — decide now!'}
+                    </p>
+                  </div>
                 </div>
-                <div className="relative h-3.5 w-full overflow-hidden rounded-full bg-slate-800 border border-white/10">
-                  <div
-                    className={`h-full rounded-full transition-all duration-100 ${
-                      packetPos > 70
-                        ? 'bg-gradient-to-r from-amber-400 to-strand-media'
-                        : 'bg-gradient-to-r from-emerald-400 to-blue-400'
-                    }`}
-                    style={{ width: `${Math.min(100, packetPos)}%` }}
-                  />
+                <div className="flex-1 space-y-2 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold text-blue-200">
+                    <span className="whitespace-nowrap">INCOMING RADAR</span>
+                    <span
+                      className={`whitespace-nowrap ${
+                        packetPos > 70 ? 'text-red-300 animate-pulse motion-reduce:animate-none' : 'text-amber-200'
+                      }`}
+                    >
+                      {packetPos < 55 ? 'FAST INTERCEPT +15 BONUS' : 'APPROACHING FIREWALL!'}
+                    </span>
+                  </div>
+                  <div className="relative h-3.5 w-full overflow-hidden rounded-full bg-slate-800 border border-white/10">
+                    <div
+                      className={`h-full rounded-full transition-all duration-100 ${
+                        packetPos > 70
+                          ? 'bg-gradient-to-r from-amber-400 to-strand-media'
+                          : 'bg-gradient-to-r from-emerald-400 to-blue-400'
+                      }`}
+                      style={{ width: `${Math.min(100, packetPos)}%` }}
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1568,7 +1600,7 @@ export function PhishOrSafeGame({
                   className={`rounded-xl border-2 px-4 py-3 text-xs sm:text-sm font-bold flex items-start gap-2.5 ${
                     feedback.ok
                       ? 'border-emerald-400/70 bg-emerald-950/85 text-emerald-100'
-                      : 'border-red-400/70 bg-[#4A1208]/85 text-red-100'
+                      : 'border-red-400/70 bg-red-950/90 text-red-100'
                   }`}
                 >
                   {feedback.ok ? (
@@ -1839,17 +1871,17 @@ export function BinaryBlitzGame({
         </div>
       </section>
 
-      {/* Full-Viewport Binary Processor Stage */}
+      {/* Full-Viewport Ultra-HD Quantum Observatory Processor Stage */}
       <section className="relative flex-1 flex flex-col justify-center overflow-hidden rounded-2xl border-2 border-strand-programming/60 bg-slate-950 text-white shadow-xl min-h-[clamp(440px,calc(100dvh-210px),720px)]">
         <img
-          src={BINARY_BLITZ_ARENA_BG}
-          alt="Binary switchboard"
+          src={BINARY_ULTRA_HD_BG}
+          alt="Ultra-HD Quantum Observatory Backdrop"
           referrerPolicy="no-referrer"
           loading="lazy"
           decoding="async"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/75 to-slate-950/92" />
+        <div className="pointer-events-none absolute inset-0 bg-slate-950/55" />
 
         <CinematicVfxCanvas
           mode="ambient"
@@ -1974,17 +2006,10 @@ export function BinaryBlitzGame({
                   </p>
                 </div>
 
-                {/* Animated Crystal Core SVG Gauge */}
-                <div className="flex flex-col items-center justify-center">
+                {/* 3D SparkyChip Quantum Core Stage + Charge Ring */}
+                <div className="flex flex-col items-center justify-center gap-1.5">
                   <div className={`relative h-32 w-32 sm:h-40 sm:w-40 transition-transform duration-200 ${coreFlash ? 'scale-110' : ''}`}>
                     <svg viewBox="0 0 128 128" className="h-full w-full" aria-hidden="true">
-                      <defs>
-                        <linearGradient id="binCoreGem" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0%" stopColor={coreFlash ? '#FEF08A' : isOvercharged ? '#FDA4AF' : '#6EE7B7'} />
-                          <stop offset="55%" stopColor={coreFlash ? '#FACC15' : isOvercharged ? '#E04E32' : '#0F8B6D'} />
-                          <stop offset="100%" stopColor="#1E3A8A" />
-                        </linearGradient>
-                      </defs>
                       <circle cx="64" cy="64" r="52" fill="rgba(2,6,23,0.75)" stroke="rgba(255,255,255,0.14)" strokeWidth="8" />
                       <circle
                         cx="64"
@@ -1999,20 +2024,44 @@ export function BinaryBlitzGame({
                         transform="rotate(-90 64 64)"
                         className="transition-all duration-200"
                       />
-                      <polygon
-                        points="64,26 88,64 64,102 40,64"
-                        fill="url(#binCoreGem)"
-                        stroke="#FEF08A"
-                        strokeWidth="2.5"
-                      />
-                      <polygon points="64,26 75,64 64,76 53,64" fill="#FFFFFF" fillOpacity="0.45" />
                     </svg>
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                      <span className="rounded-lg bg-slate-950/80 px-2.5 py-0.5 font-mono text-xs font-extrabold text-amber-200 tabular-nums">
+                      <div
+                        className={`h-20 w-20 sm:h-24 sm:w-24 overflow-hidden rounded-full border-2 ring-2 bg-slate-950 ${
+                          coreFlash
+                            ? 'border-amber-300 ring-amber-400/80 shadow-[0_0_24px_rgba(251,191,36,0.95)]'
+                            : isOvercharged
+                              ? 'border-red-400 ring-red-400/75 shadow-[0_0_20px_rgba(248,113,113,0.85)]'
+                              : 'border-emerald-400 ring-emerald-300/70 shadow-[0_0_20px_rgba(52,211,153,0.8)]'
+                        }`}
+                      >
+                        <img
+                          src={BINARY_CORE_3D_IMG}
+                          alt="SparkyChip Quantum Processor Core"
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    </div>
+                    <div className="pointer-events-none absolute inset-x-0 -bottom-1 flex justify-center">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-black tabular-nums shadow ${
+                          coreFlash
+                            ? 'bg-amber-400 text-slate-950'
+                            : isOvercharged
+                              ? 'bg-red-600 text-white'
+                              : 'bg-slate-950/90 text-amber-200 border border-amber-400/50'
+                        }`}
+                      >
                         {coreFlash ? 'LOCKED!' : `${chargePct}%`}
                       </span>
                     </div>
                   </div>
+                  <span className="font-mono text-xs font-extrabold text-emerald-200">
+                    SPARKYCHIP CORE
+                  </span>
                 </div>
 
                 <div className="space-y-1">
@@ -2040,7 +2089,7 @@ export function BinaryBlitzGame({
                       <div
                         className={`h-6 w-2 rounded-full transition-all duration-200 ${
                           isOn
-                            ? 'bg-gradient-to-t from-emerald-400 to-amber-300 shadow-[0_0_14px_#34D399]'
+                            ? 'bg-gradient-to-t from-emerald-400 to-amber-300 shadow-[0_0_14px_rgba(52,211,153,0.85)]'
                             : 'bg-slate-700/80'
                         }`}
                       />
@@ -2055,7 +2104,7 @@ export function BinaryBlitzGame({
                       >
                         <span
                           className={`mx-auto mb-2 block h-1.5 w-10 rounded-full ${
-                            isOn ? 'bg-amber-300 shadow-[0_0_8px_#FACC15]' : 'bg-slate-600'
+                            isOn ? 'bg-amber-300 shadow-[0_0_8px_rgba(250,204,21,0.85)]' : 'bg-slate-600'
                           }`}
                         />
                         <span className="block font-mono text-xs sm:text-sm font-extrabold opacity-90">

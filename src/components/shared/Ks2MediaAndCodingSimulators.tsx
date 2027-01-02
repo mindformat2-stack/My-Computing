@@ -16,10 +16,53 @@ import {
   RotateCcw,
   RotateCw,
   Sliders,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { magicSoundFx } from '../../utils/magicSoundFx';
+
+/** Shared compact Ultra-HD Cinematic Sci-Fi Studio Hero Banner for KS2 media & coding simulators. */
+function Ks2SciFiLabBanner({
+  src,
+  alt,
+  title,
+  subtitle,
+}: {
+  src: string;
+  alt: string;
+  title: string;
+  subtitle: string;
+}) {
+  return (
+    <div className="relative h-28 sm:h-36 w-full overflow-hidden rounded-2xl border border-blue-400/40 dark:border-blue-500/40 bg-slate-950 shadow-md ring-1 ring-amber-400/20">
+      <img
+        src={src}
+        alt={alt}
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/92 via-blue-950/75 to-slate-950/40"
+      />
+      <div className="relative z-10 flex h-full flex-col justify-end p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-extrabold tracking-wide text-slate-950 shadow-sm">
+            <Sparkles className="h-3.5 w-3.5" />
+            LIVE SCI-FI LAB
+          </span>
+        </div>
+        <h4 className="mt-1.5 font-display text-sm sm:text-base font-extrabold text-white drop-shadow-xs">
+          {title}
+        </h4>
+        <p className="text-xs font-medium text-blue-100 line-clamp-1">
+          {subtitle}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 /* ============================================================================
  * 1. Y3 U5 — DESKTOP PUBLISHING MAGAZINE STUDIO (REPLACES CANVA / PUBLISHER)
@@ -40,10 +83,16 @@ export function InteractiveDesktopPublishingLab() {
         : 'font-mono font-bold';
 
   return (
-    <div className="space-y-4 rounded-2xl border-2 border-red-200 bg-strand-media-tint/35 p-4">
+    <div className="liquid-glass-card space-y-4 rounded-2xl border border-blue-200/80 dark:border-blue-500/35 bg-white/95 dark:bg-slate-900/90 p-4 shadow-md">
+      <Ks2SciFiLabBanner
+        src="/assets/posters/hero-computing-lab.jpg"
+        alt="Desktop Publishing Poster Studio Sci-Fi Lab"
+        title="Desktop Publishing Poster Studio"
+        subtitle="Combine typography, page orientation, and colour accents to design publication-ready posters."
+      />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-strand-media-deep">
-          <FileText className="h-4 w-4 text-strand-media" />
+        <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-amber-300">
+          <FileText className="h-4 w-4 text-blue-700 dark:text-amber-400" />
           <span>Desktop Publishing Poster Studio (No Canva / Publisher Needed)</span>
         </div>
         <div className="flex gap-1.5">
@@ -213,10 +262,16 @@ export function InteractivePhotoEditorLab() {
     : `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturate}%) hue-rotate(${hueRotate}deg)`;
 
   return (
-    <div className="space-y-4 rounded-2xl border-2 border-red-200 bg-strand-media-tint/35 p-4">
+    <div className="liquid-glass-card space-y-4 rounded-2xl border border-blue-200/80 dark:border-blue-500/35 bg-white/95 dark:bg-slate-900/90 p-4 shadow-md">
+      <Ks2SciFiLabBanner
+        src="/assets/games/cover-pixel-forge.jpg"
+        alt="Non-Destructive Photo Editing Sci-Fi Lab"
+        title="Non-Destructive Photo Editing Lab"
+        subtitle="Adjust brightness, contrast, saturation, and rotation while comparing against the original image."
+      />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-strand-media-deep">
-          <ImageIcon className="h-4 w-4 text-strand-media" />
+        <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-amber-300">
+          <ImageIcon className="h-4 w-4 text-blue-700 dark:text-amber-400" />
           <span>Non-Destructive Photo Editing Lab (No Paint.NET / Photopea Needed)</span>
         </div>
         <div className="flex gap-1.5">
@@ -406,10 +461,16 @@ export function InteractiveVectorCanvasLab() {
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border-2 border-strand-media/30 bg-strand-media-tint/45 p-4">
+    <div className="liquid-glass-card space-y-3 rounded-2xl border border-blue-200/80 dark:border-blue-500/35 bg-white/95 dark:bg-slate-900/90 p-4 shadow-md">
+      <Ks2SciFiLabBanner
+        src="/assets/posters/hero-computing-lab.jpg"
+        alt="Vector Drawing and Layer Stack Sci-Fi Lab"
+        title="Interactive Vector Drawing & Layer Stack Studio"
+        subtitle="Build crisp scalable shapes, reorder Z-index layers, and adjust coordinates with precision."
+      />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-strand-media-deep">
-          <Layers className="h-4 w-4 text-strand-systems" />
+        <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-amber-300">
+          <Layers className="h-4 w-4 text-blue-700 dark:text-amber-400" />
           <span>Interactive Vector Drawing &amp; Layer Stack Studio</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -589,10 +650,16 @@ export function Interactive3dCadLab() {
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border-2 border-blue-200 bg-strand-systems-tint/40 p-4">
+    <div className="liquid-glass-card space-y-3 rounded-2xl border border-blue-200/80 dark:border-blue-500/35 bg-white/95 dark:bg-slate-900/90 p-4 shadow-md">
+      <Ks2SciFiLabBanner
+        src="/assets/posters/hero-computing-lab.jpg"
+        alt="3D CAD Workplane Designer Sci-Fi Lab"
+        title="3D CAD Workplane Designer"
+        subtitle="Extrude solid geometry, carve boolean holes, and test real-world engineering dimensions in millimetres."
+      />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-strand-systems-deep">
-          <Box className="h-4 w-4 text-strand-systems" />
+        <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-amber-300">
+          <Box className="h-4 w-4 text-blue-700 dark:text-amber-400" />
           <span>3D CAD Workplane Designer (Solid + Hole + Group · No Tinkercad Required)</span>
         </div>
         <div className="flex gap-1.5">
@@ -783,10 +850,16 @@ export function InteractiveScratchMusicLab() {
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50/35 p-4">
+    <div className="liquid-glass-card space-y-3 rounded-2xl border border-blue-200/80 dark:border-blue-500/35 bg-white/95 dark:bg-slate-900/90 p-4 shadow-md">
+      <Ks2SciFiLabBanner
+        src="/assets/games/arena-bug-buster-hd.jpg"
+        alt="Scratch Sound Sequence Studio Sci-Fi Lab"
+        title="Scratch Sound Sequence Studio"
+        subtitle="Reorder audio synth blocks and trigger the Green Flag to test sequential execution."
+      />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-950">
-          <Music className="h-4 w-4 text-strand-programming" />
+        <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-amber-300">
+          <Music className="h-4 w-4 text-blue-700 dark:text-amber-400" />
           <span>Scratch Sound Sequence Studio (Live Audio Synth)</span>
         </div>
         <button type="button" onClick={runSequence} className="studio-btn-primary text-xs px-3.5 py-1.5">
@@ -796,7 +869,7 @@ export function InteractiveScratchMusicLab() {
       </div>
 
       <div className="space-y-1.5">
-        <div className="rounded-xl bg-amber-400 px-3 py-1.5 font-mono text-xs font-extrabold text-amber-950 inline-block">
+        <div className="rounded-xl bg-amber-400 px-3 py-1.5 font-mono text-xs font-extrabold text-slate-950 inline-block">
           when ⚑ green flag clicked
         </div>
         {sequence.map((blk, idx) => (
@@ -866,10 +939,16 @@ export function InteractiveEventsMazeLab() {
   ];
 
   return (
-    <div className="space-y-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50/35 p-4">
+    <div className="liquid-glass-card space-y-3 rounded-2xl border border-blue-200/80 dark:border-blue-500/35 bg-white/95 dark:bg-slate-900/90 p-4 shadow-md">
+      <Ks2SciFiLabBanner
+        src="/assets/games/arena-bug-buster-hd.jpg"
+        alt="Scratch Events and Pen Maze Sci-Fi Lab"
+        title="Scratch Events & Pen Maze Studio"
+        subtitle="Trigger directional events, toggle pen trails, and navigate the rover to the golden star."
+      />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-950">
-          <Compass className="h-4 w-4 text-strand-programming" />
+        <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-amber-300">
+          <Compass className="h-4 w-4 text-blue-700 dark:text-amber-400" />
           <span>Scratch Events &amp; Pen Maze Studio</span>
         </div>
         {reachedGoal && (
@@ -984,10 +1063,16 @@ export function InteractiveLoopGameLab() {
   }, [running, loopType, repeatCount]);
 
   return (
-    <div className="space-y-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50/35 p-4">
+    <div className="liquid-glass-card space-y-3 rounded-2xl border border-blue-200/80 dark:border-blue-500/35 bg-white/95 dark:bg-slate-900/90 p-4 shadow-md">
+      <Ks2SciFiLabBanner
+        src="/assets/games/arena-bug-buster-hd.jpg"
+        alt="Count-Controlled vs Infinite Loop Game Sci-Fi Lab"
+        title="Count-Controlled vs Infinite Loop Lab"
+        subtitle="Compare finite repeat counters against forever loops in real time."
+      />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-950">
-          <Gamepad2 className="h-4 w-4 text-strand-programming" />
+        <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-amber-300">
+          <Gamepad2 className="h-4 w-4 text-blue-700 dark:text-amber-400" />
           <span>Count-Controlled vs Infinite Loop Game Lab</span>
         </div>
         <div className="flex gap-1.5">
@@ -1086,9 +1171,15 @@ export function InteractiveSelectionQuizLab() {
   const isTrue = answerInput.trim().toLowerCase() === 'doha';
 
   return (
-    <div className="space-y-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50/35 p-4">
-      <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-950">
-        <GitBranch className="h-4 w-4 text-strand-programming" />
+    <div className="liquid-glass-card space-y-3 rounded-2xl border border-blue-200/80 dark:border-blue-500/35 bg-white/95 dark:bg-slate-900/90 p-4 shadow-md">
+      <Ks2SciFiLabBanner
+        src="/assets/games/arena-bug-buster-hd.jpg"
+        alt="IF THEN ELSE Quiz Logic Sci-Fi Lab"
+        title="IF / THEN / ELSE Selection Logic Lab"
+        subtitle="Test boolean conditions live and watch signals route down the TRUE or FALSE branch."
+      />
+      <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-amber-300">
+        <GitBranch className="h-4 w-4 text-blue-700 dark:text-amber-400" />
         <span>Interactive IF / THEN / ELSE Quiz Logic Wire Tester</span>
       </div>
 
@@ -1145,10 +1236,16 @@ export function InteractiveVariablesGameLab() {
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border-2 border-strand-programming/30 bg-strand-programming-tint/45 p-4">
+    <div className="liquid-glass-card space-y-3 rounded-2xl border border-blue-200/80 dark:border-blue-500/35 bg-white/95 dark:bg-slate-900/90 p-4 shadow-md">
+      <Ks2SciFiLabBanner
+        src="/assets/games/arena-bug-buster-hd.jpg"
+        alt="Multi-Variable Watch Table and Bug Tracer Sci-Fi Lab"
+        title="Multi-Variable Watch Table & Bug Tracer"
+        subtitle="Track live score and lives variables and diagnose missing initialisation bugs."
+      />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-strand-programming-deep">
-          <Sliders className="h-4 w-4 text-strand-systems" />
+        <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-amber-300">
+          <Sliders className="h-4 w-4 text-blue-700 dark:text-amber-400" />
           <span>Multi-Variable Watch Table &amp; Initialisation Bug Lab</span>
         </div>
         <label className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-950">
@@ -1326,13 +1423,21 @@ export function InteractiveBitmapRgbZoomerLab() {
   const activeRgb = hexToRgb(activePixelHex);
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-amber-400/40 bg-slate-950 p-4 text-white shadow-xl space-y-4">
+    <div className="relative overflow-hidden rounded-2xl border border-blue-400/40 bg-slate-950 p-4 text-white shadow-xl ring-1 ring-amber-400/20 space-y-4">
       <img
-        src="/assets/cinema-sims/sim_cinema_media_pixels_1798841884017.jpg"
+        src="/assets/games/cover-pixel-forge.jpg"
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
       />
+      <div className="relative z-10">
+        <Ks2SciFiLabBanner
+          src="/assets/games/cover-pixel-forge.jpg"
+          alt="Bitmap RGB Pixel Zoomer Optical Sci-Fi Lab"
+          title="Bitmap RGB Pixel Zoomer & Binary Inspector"
+          subtitle="Paint 8×8 or 16×16 bitmaps, sample colours with the eyedropper, and inspect live 24-bit RGB binary."
+        />
+      </div>
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs font-extrabold uppercase tracking-wider text-amber-300">

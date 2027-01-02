@@ -347,9 +347,9 @@ export function buildPixelForgeTokenSet(
 type FacingDir = 'up' | 'down' | 'left' | 'right';
 
 /**
- * Graceful 2D fallback SVG sprite for Cyber Rover when WebGL is unavailable.
+ * Photorealistic 3D sci-fi Cyber Rover sprite inside a glowing Royal Blue & Warm Gold plasma halo.
  */
-function CyberRoverSvg({ dir }: { dir: FacingDir }) {
+function CyberRoverSprite({ dir }: { dir: FacingDir }) {
   const rotate =
     dir === 'right'
       ? 'rotate(90deg)'
@@ -359,40 +359,33 @@ function CyberRoverSvg({ dir }: { dir: FacingDir }) {
           ? 'rotate(-90deg)'
           : 'rotate(0deg)';
   return (
-    <svg
-      viewBox="0 0 64 64"
-      className="h-10 w-10 sm:h-12 sm:w-12 drop-shadow-[0_0_12px_rgba(56,189,248,0.85)] transition-transform duration-150"
+    <div
+      className="relative h-10 w-10 sm:h-12 sm:w-12 rounded-full border-2 border-blue-400 bg-blue-950/90 ring-2 ring-amber-400/75 shadow-lg shadow-blue-500/50 overflow-hidden transition-transform duration-150"
       style={{ transform: rotate }}
-      aria-hidden="true"
     >
-      <rect x="6" y="14" width="9" height="16" rx="3" fill="#0F172A" stroke="#38BDF8" strokeWidth="1.5" />
-      <rect x="49" y="14" width="9" height="16" rx="3" fill="#0F172A" stroke="#38BDF8" strokeWidth="1.5" />
-      <rect x="6" y="36" width="9" height="16" rx="3" fill="#0F172A" stroke="#38BDF8" strokeWidth="1.5" />
-      <rect x="49" y="36" width="9" height="16" rx="3" fill="#0F172A" stroke="#38BDF8" strokeWidth="1.5" />
-      <path d="M16 14 L32 6 L48 14 L46 52 L18 52 Z" fill="#1E3A8A" stroke="#7DD3FC" strokeWidth="2.5" />
-      <path d="M22 20 L32 14 L42 20 L40 34 L24 34 Z" fill="#38BDF8" fillOpacity="0.85" />
-      <circle cx="24" cy="12" r="2.6" fill="#FEF08A" />
-      <circle cx="40" cy="12" r="2.6" fill="#FEF08A" />
-      <rect x="26" y="52" width="12" height="6" rx="2" fill="#34D399" />
-    </svg>
+      <img
+        src="/assets/extracted-characters/prop-pixel-forge-cyber-rover.jpg"
+        alt="Cyber Rover"
+        draggable={false}
+        className="h-full w-full object-cover"
+      />
+    </div>
   );
 }
 
-function GlitchDroneSvg() {
+/**
+ * Photorealistic 3D sci-fi Glitch Drone sprite inside a glowing Crimson plasma halo.
+ */
+function GlitchDroneSprite() {
   return (
-    <svg
-      viewBox="0 0 64 64"
-      className="h-10 w-10 sm:h-11 sm:w-11 arcade-hover-bob drop-shadow-[0_0_12px_rgba(244,63,94,0.9)]"
-      aria-hidden="true"
-    >
-      <circle cx="14" cy="16" r="8" fill="#4C0519" stroke="#FB7185" strokeWidth="2" />
-      <circle cx="50" cy="16" r="8" fill="#4C0519" stroke="#FB7185" strokeWidth="2" />
-      <circle cx="14" cy="48" r="8" fill="#4C0519" stroke="#FB7185" strokeWidth="2" />
-      <circle cx="50" cy="48" r="8" fill="#4C0519" stroke="#FB7185" strokeWidth="2" />
-      <polygon points="32,12 48,32 32,52 16,32" fill="#9F1239" stroke="#FDA4AF" strokeWidth="2.5" />
-      <circle cx="32" cy="32" r="7" fill="#FEF08A" />
-      <circle cx="32" cy="32" r="3" fill="#9F1239" />
-    </svg>
+    <div className="relative h-10 w-10 sm:h-11 sm:w-11 rounded-full border-2 border-red-400 bg-red-950/90 ring-2 ring-red-500/75 shadow-lg shadow-red-600/50 overflow-hidden arcade-hover-bob">
+      <img
+        src="/assets/extracted-characters/prop-pixel-forge-glitch-drone.jpg"
+        alt="Glitch Drone"
+        draggable={false}
+        className="h-full w-full object-cover"
+      />
+    </div>
   );
 }
 
@@ -810,10 +803,18 @@ export function PixelForgeRacerGame({
 
   const activeRule = rulePool[ruleIdx];
 
-  // 2D Fallback Grid (only rendered if WebGL is unavailable on device)
+  // 2D Tactical Fallback Arena (rendered if WebGL is unavailable on device)
   const fallback2DGrid = (
-    <div className="flex h-full w-full items-center justify-center p-4 bg-arcade-stage">
-      <div className="w-full max-w-[520px] aspect-square grid grid-cols-6 gap-1.5 rounded-2xl border border-emerald-400/35 bg-slate-900/90 p-2.5">
+    <div className="relative flex h-full w-full items-center justify-center overflow-hidden p-4 bg-slate-950">
+      <img
+        src="/assets/games/cover-pixel-forge.jpg"
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+      />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-slate-950/45" />
+      <div className="relative z-10 w-full max-w-[520px] aspect-square grid grid-cols-6 gap-1.5 rounded-2xl border border-blue-400/45 bg-slate-950/60 p-2.5 shadow-2xl">
         {Array.from({ length: GRID_SIZE * GRID_SIZE }).map((_, idx) => {
           const x = idx % GRID_SIZE;
           const y = Math.floor(idx / GRID_SIZE);
@@ -827,21 +828,21 @@ export function PixelForgeRacerGame({
               onClick={() => handleTileTap(x, y)}
               className={`relative flex flex-col items-center justify-center rounded-xl border transition-all ${
                 isRover
-                  ? 'border-blue-300 bg-blue-900/80 shadow-[0_0_16px_rgba(56,189,248,0.65)]'
+                  ? 'border-amber-400 bg-blue-900/75 ring-2 ring-blue-400/60 shadow-lg shadow-blue-500/40'
                   : drone
-                    ? 'border-red-400 bg-red-950/90'
+                    ? 'border-red-400 bg-red-950/80 ring-2 ring-red-500/50 shadow-lg shadow-red-600/40'
                     : token
-                      ? `${COLOR_STYLE[token.color].border} ${COLOR_STYLE[token.color].bg}`
-                      : 'border-slate-700/80 bg-slate-950/75 hover:border-emerald-400/50'
+                      ? `${COLOR_STYLE[token.color].border} ${COLOR_STYLE[token.color].bg} shadow-md`
+                      : 'border-blue-400/25 bg-slate-950/65 hover:border-amber-400/60 hover:bg-blue-950/60'
               }`}
             >
-              <span className="pointer-events-none select-none absolute top-0.5 left-1 font-mono text-xs font-bold text-white/65">
+              <span className="pointer-events-none select-none absolute top-0.5 left-1 font-mono text-xs font-bold text-white/75">
                 {x},{y}
               </span>
               {isRover ? (
-                <CyberRoverSvg dir={roverDir} />
+                <CyberRoverSprite dir={roverDir} />
               ) : drone ? (
-                <GlitchDroneSvg />
+                <GlitchDroneSprite />
               ) : token ? (
                 <span className="font-mono text-lg font-black text-white">{token.num}</span>
               ) : null}
@@ -983,22 +984,35 @@ export function PixelForgeRacerGame({
 
       {/* Full-Viewport HD 3D Arena Stage */}
       <section
-        className={`relative flex-1 min-h-[440px] h-[clamp(440px,calc(100dvh-205px),760px)] overflow-hidden rounded-2xl border-2 bg-arcade-stage text-white shadow-2xl transition-colors ${
-          hitFlash ? 'border-red-500' : 'border-emerald-400/45'
+        className={`relative flex-1 min-h-[440px] h-[clamp(440px,calc(100dvh-205px),760px)] overflow-hidden rounded-2xl border-2 bg-slate-950 text-white shadow-2xl transition-colors ${
+          hitFlash ? 'border-red-500' : 'border-blue-400/50'
         }`}
       >
-        <PixelForge3DViewport
-          gridSize={GRID_SIZE}
-          rover={rover}
-          roverDir={roverDir}
-          tokens={tokens}
-          drones={drones}
-          cameraMode={cameraMode}
-          hitFlash={hitFlash}
-          burstEvent={burstEvent}
-          onTileTap={handleTileTap}
-          fallback2D={fallback2DGrid}
+        <img
+          src="/assets/games/cover-pixel-forge.jpg"
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover"
         />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 bg-slate-950/45"
+        />
+        <div className="relative z-10 h-full w-full">
+          <PixelForge3DViewport
+            gridSize={GRID_SIZE}
+            rover={rover}
+            roverDir={roverDir}
+            tokens={tokens}
+            drones={drones}
+            cameraMode={cameraMode}
+            hitFlash={hitFlash}
+            burstEvent={burstEvent}
+            onTileTap={handleTileTap}
+            fallback2D={fallback2DGrid}
+          />
+        </div>
 
         <RetinaParticleCanvas burstEvent={burstEvent} />
         <FloatingScorePopups popups={popups} />

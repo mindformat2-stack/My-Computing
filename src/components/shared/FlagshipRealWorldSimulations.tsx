@@ -37,7 +37,7 @@ function CinemaStageShell({
 }) {
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border border-blue-200/80 dark:border-slate-700 bg-slate-950 text-white ${className}`}
+      className={`relative overflow-hidden rounded-2xl border border-blue-400/40 dark:border-blue-500/40 bg-slate-950 text-white shadow-lg ring-1 ring-amber-400/15 ${className}`}
     >
       <img
         src={backdrop.src}
@@ -51,10 +51,54 @@ function CinemaStageShell({
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-slate-950/72 via-slate-950/50 to-slate-950/82"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-slate-950/80 via-blue-950/60 to-slate-950/88"
       />
       <div className="relative z-10 p-4 flex flex-col justify-between gap-3 h-full">
         {children}
+      </div>
+    </div>
+  );
+}
+
+/** Compact Ultra-HD Cinematic Sci-Fi Studio Hero Banner for each flagship simulator. */
+function SciFiLabHeroBanner({
+  src,
+  alt,
+  title,
+  subtitle,
+  badge = 'LIVE SCI-FI LAB',
+}: {
+  src: string;
+  alt: string;
+  title: string;
+  subtitle: string;
+  badge?: string;
+}) {
+  return (
+    <div className="relative h-28 sm:h-36 w-full overflow-hidden rounded-2xl border border-blue-400/40 dark:border-blue-500/40 bg-slate-950 shadow-md ring-1 ring-amber-400/20">
+      <img
+        src={src}
+        alt={alt}
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/92 via-blue-950/75 to-slate-950/40"
+      />
+      <div className="relative z-10 flex h-full flex-col justify-end p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-extrabold tracking-wide text-slate-950 shadow-sm">
+            <Sparkles className="h-3.5 w-3.5" />
+            {badge}
+          </span>
+        </div>
+        <h4 className="mt-1.5 font-display text-sm sm:text-base font-extrabold text-white drop-shadow-xs">
+          {title}
+        </h4>
+        <p className="text-xs font-medium text-blue-100 line-clamp-1">
+          {subtitle}
+        </p>
       </div>
     </div>
   );
@@ -567,9 +611,16 @@ function PacketRoutingWifiSimulator({
   const deliveredCount = packets.filter((p) => p.status === 'delivered').length;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
-      {/* Zone 1: Interactive Real-World Cinematic Network Stage (60%+) */}
-      <CinemaStageShell backdrop={backdrop} className="md:col-span-7">
+    <div className="space-y-4">
+      <SciFiLabHeroBanner
+        src="/assets/games/cover-packet-dash.jpg"
+        alt="Packet Routing and Network Tracer Sci-Fi Lab"
+        title="Packet Routing & Network Tracer"
+        subtitle="Split live messages into numbered packets, test Wi-Fi vs Fibre-Optic speed, and watch TCP retransmission."
+      />
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+        {/* Zone 1: Interactive Real-World Cinematic Network Stage (60%+) */}
+        <CinemaStageShell backdrop={backdrop} className="md:col-span-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950/70 px-2.5 py-1 text-xs font-extrabold text-amber-300 backdrop-blur-sm">
             <Wifi className="h-4 w-4" />
@@ -770,6 +821,7 @@ function PacketRoutingWifiSimulator({
             <span>Reset</span>
           </button>
         </div>
+        </div>
       </div>
     </div>
   );
@@ -853,9 +905,16 @@ function CodeVariableTraceLab({
   };
 
   return (
-    <div
-      className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch"
-      onKeyDown={(e) => {
+    <div className="space-y-4">
+      <SciFiLabHeroBanner
+        src="/assets/games/arena-bug-buster-hd.jpg"
+        alt="Code and Variable Trace Sci-Fi Lab"
+        title="Live Code & Variable Trace Lab"
+        subtitle="Step through REPEAT loops and IF/ELSE branches while tracking live memory variables."
+      />
+      <div
+        className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch"
+        onKeyDown={(e) => {
         const tag = (e.target as HTMLElement | null)?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
         if (e.key === 'ArrowRight' && !isPlaying && stepIndex < totalSteps) {
@@ -1047,6 +1106,7 @@ function CodeVariableTraceLab({
             <span>Reset</span>
           </button>
         </div>
+        </div>
       </div>
     </div>
   );
@@ -1105,6 +1165,12 @@ function SmartSensorAndBranchingLab({
 
   return (
     <div className="space-y-4">
+      <SciFiLabHeroBanner
+        src="/assets/unit-visuals/y6-u6.jpg"
+        alt="Smart Classroom Sensors and Branching Database Sci-Fi Lab"
+        title="Smart Classroom Sensors & Branching Lab"
+        subtitle="Calibrate live sunlight, temperature, and moisture probes or classify specimens with Yes/No decision trees."
+      />
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
@@ -1555,6 +1621,24 @@ function PixelRgbAndPhishingLab({
 
   return (
     <div className="space-y-4">
+      <SciFiLabHeroBanner
+        src={subTab === 'phishing' ? '/assets/games/cover-logic-quest.jpg' : '/assets/games/cover-pixel-forge.jpg'}
+        alt={
+          subTab === 'phishing'
+            ? 'Phishing and Cyber-Shield Detective Sci-Fi Lab'
+            : 'Bitmap RGB Pixel Zoomer and Media Sci-Fi Lab'
+        }
+        title={
+          subTab === 'phishing'
+            ? 'Phishing & Cyber-Shield Detective Lab'
+            : 'Bitmap RGB Pixel Mixer & Optical Media Lab'
+        }
+        subtitle={
+          subTab === 'phishing'
+            ? 'Lock all three security keys to arm the hexagonal shield and deflect suspicious messages.'
+            : 'Mix 8-bit Red, Green, and Blue light values to paint crisp bitmap mosaics and inspect binary colour codes.'
+        }
+      />
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
