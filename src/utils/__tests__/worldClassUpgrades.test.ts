@@ -44,7 +44,7 @@ describe('World-Class Structural & UX Upgrade Suite', () => {
     assert.equal(fs.existsSync(path.join(ROOT, 'public/apple-touch-icon.png')), true);
 
     const swSource = readProjectFile('public/sw.js');
-    assert.ok(swSource.includes('mycomputing-shell-v10'));
+    assert.ok(swSource.includes('mycomputing-shell-v11'));
     assert.ok(swSource.includes('/offline.html'));
     assert.equal(fs.existsSync(path.join(ROOT, 'public/offline.html')), true);
     assert.ok(swSource.includes("startsWith('/api/')"));

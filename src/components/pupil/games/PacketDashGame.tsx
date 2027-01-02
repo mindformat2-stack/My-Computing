@@ -98,10 +98,28 @@ export function PacketDashGame({
   });
 
   const reducedMotionRef = useRef(false);
+  const assetsRef = useRef<{
+    arena: HTMLImageElement | null;
+    ship: HTMLImageElement | null;
+    malware: HTMLImageElement | null;
+  }>({ arena: null, ship: null, malware: null });
+
   useEffect(() => {
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       reducedMotionRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
+    if (typeof Image === 'undefined') return;
+    const loadImg = (src: string, key: 'arena' | 'ship' | 'malware') => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => {
+        assetsRef.current[key] = img;
+      };
+      img.src = src;
+    };
+    loadImg('/assets/games/cover-packet-dash.jpg', 'arena');
+    loadImg('/assets/extracted-characters/prop-packet-dash-router-core.jpg', 'ship');
+    loadImg('/assets/extracted-characters/prop-pixel-forge-glitch-drone.jpg', 'malware');
   }, []);
 
   const laneToNormX = (lane: LaneIdx) => (lane + 0.5) / 3;
@@ -423,16 +441,26 @@ export function PacketDashGame({
         ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
       }
 
-      // Deep Navy -> Royal Blue Space Highway Background
-      const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#060B18');
-      bg.addColorStop(0.55, '#0F172A');
-      bg.addColorStop(1, '#1E3A8A');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
+      // Ultra-HD Cinematic Sci-Fi Fibre-Optic Highway Backdrop
+      const arenaImg = assetsRef.current.arena;
+      if (arenaImg && arenaImg.complete && arenaImg.naturalWidth > 0) {
+        const scale = Math.max(w / arenaImg.naturalWidth, h / arenaImg.naturalHeight);
+        const dw = arenaImg.naturalWidth * scale;
+        const dh = arenaImg.naturalHeight * scale;
+        ctx.drawImage(arenaImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        ctx.fillStyle = 'rgba(6, 11, 24, 0.48)';
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#060B18');
+        bg.addColorStop(0.55, '#0F172A');
+        bg.addColorStop(1, '#1E3A8A');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+      }
 
       // Scrolling horizontal fibre-optic speed lines
-      ctx.strokeStyle = 'rgba(96, 165, 250, 0.14)';
+      ctx.strokeStyle = 'rgba(96, 165, 250, 0.18)';
       ctx.lineWidth = 1;
       for (let y = s.gridOffset; y < h; y += 44) {
         ctx.beginPath();
@@ -447,15 +475,14 @@ export function PacketDashGame({
         const isCurrent = s.targetLane === i && s.running;
         if (isCurrent) {
           const laneGlow = ctx.createLinearGradient(lx, 0, lx, h);
-          laneGlow.addColorStop(0, 'rgba(37, 84, 212, 0.04)');
-          laneGlow.addColorStop(1, 'rgba(245, 158, 11, 0.18)');
+          laneGlow.addColorStop(0, 'rgba(37, 84, 212, 0.06)');
+          laneGlow.addColorStop(1, 'rgba(245, 158, 11, 0.22)');
           ctx.fillStyle = laneGlow;
           ctx.fillRect(lx + 2, 0, laneW - 4, h);
         }
 
-        // Lane divider rails
         if (i > 0) {
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
           ctx.setLineDash([10, 10]);
           ctx.beginPath();
           ctx.moveTo(lx, 0);
@@ -464,118 +491,108 @@ export function PacketDashGame({
           ctx.setLineDash([]);
         }
 
-        // Top port label pill
-        ctx.fillStyle = isCurrent ? 'rgba(245, 158, 11, 0.92)' : 'rgba(15, 23, 42, 0.72)';
+        ctx.fillStyle = isCurrent ? 'rgba(245, 158, 11, 0.94)' : 'rgba(15, 23, 42, 0.8)';
         const pillW = Math.min(laneW - 16, 140);
         const pillX = lx + (laneW - pillW) / 2;
         ctx.beginPath();
         ctx.roundRect(pillX, 10, pillW, 24, 12);
         ctx.fill();
-        ctx.fillStyle = isCurrent ? '#0F172A' : '#CBD5E1';
+        ctx.fillStyle = isCurrent ? '#0F172A' : '#E2E8F0';
         ctx.font = '700 11px "IBM Plex Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(LANE_LABELS[i], lx + laneW / 2, 22);
       }
 
-      // Render Packets
+      // Render Packets & 3D Malware Drones
+      const malwareImg = assetsRef.current.malware;
       for (const p of s.packets) {
         const px = laneToNormX(p.lane) * w;
-        const r = p.kind === 'gold' ? 20 : 18;
+        const r = p.kind === 'malware' ? 23 : p.kind === 'gold' ? 20 : 18;
         const glow = p.kind === 'malware' ? '#EF4444' : p.kind === 'gold' ? '#F59E0B' : '#38BDF8';
 
-        // Outer neon halo
         ctx.save();
         ctx.shadowColor = glow;
-        ctx.shadowBlur = 18;
-        ctx.fillStyle =
-          p.kind === 'malware'
-            ? '#DC2626'
-            : p.kind === 'gold'
-              ? '#F59E0B'
-              : '#2563EB';
-        ctx.beginPath();
-        if (p.kind === 'malware') {
-          // Spiky virus polygon
-          for (let k = 0; k < 8; k++) {
-            const a = (k * Math.PI) / 4 + p.pulse * 0.4;
-            const rad = k % 2 === 0 ? r + 4 : r - 5;
-            const vx = px + Math.cos(a) * rad;
-            const vy = p.y + Math.sin(a) * rad;
-            if (k === 0) ctx.moveTo(vx, vy);
-            else ctx.lineTo(vx, vy);
-          }
-          ctx.closePath();
-        } else {
+        ctx.shadowBlur = 20;
+        if (p.kind === 'malware' && malwareImg && malwareImg.complete && malwareImg.naturalWidth > 0) {
+          ctx.beginPath();
           ctx.arc(px, p.y, r, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.save();
+          ctx.clip();
+          ctx.drawImage(malwareImg, px - r, p.y - r, r * 2, r * 2);
+          ctx.restore();
+          ctx.strokeStyle = '#EF4444';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = p.kind === 'malware' ? '#DC2626' : p.kind === 'gold' ? '#F59E0B' : '#2563EB';
+          ctx.beginPath();
+          ctx.arc(px, p.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = p.kind === 'gold' ? '#0F172A' : '#FFFFFF';
+          ctx.font = '800 10px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(p.label, px, p.y);
         }
-        ctx.fill();
-
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 2;
-        ctx.stroke();
         ctx.restore();
-
-        // Packet label
-        ctx.fillStyle = p.kind === 'gold' ? '#0F172A' : '#FFFFFF';
-        ctx.font = '800 10px "IBM Plex Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(p.label, px, p.y);
       }
 
-      // Render Player Router Core Ship
+      // Render Photorealistic 3D Quantum Router Core Ship
       const shipX = s.shipXNorm * w;
+      const shipImg = assetsRef.current.ship;
       ctx.save();
-      // Engine thruster flame
-      const flameH = 14 + Math.sin(now * 0.03) * 5;
-      const flameGrad = ctx.createLinearGradient(shipX, shipY + 18, shipX, shipY + 18 + flameH);
+      const flameH = 16 + Math.sin(now * 0.03) * 6;
+      const flameGrad = ctx.createLinearGradient(shipX, shipY + 22, shipX, shipY + 22 + flameH);
       flameGrad.addColorStop(0, '#FBBF24');
       flameGrad.addColorStop(1, 'rgba(37, 84, 212, 0)');
       ctx.fillStyle = flameGrad;
       ctx.beginPath();
-      ctx.moveTo(shipX - 10, shipY + 18);
-      ctx.lineTo(shipX + 10, shipY + 18);
-      ctx.lineTo(shipX, shipY + 20 + flameH);
+      ctx.moveTo(shipX - 11, shipY + 22);
+      ctx.lineTo(shipX + 11, shipY + 22);
+      ctx.lineTo(shipX, shipY + 24 + flameH);
       ctx.closePath();
       ctx.fill();
 
-      // Active Firewall Shield Dome
       if (s.shieldTimer > 0) {
         ctx.strokeStyle = '#FBBF24';
         ctx.lineWidth = 3.5;
         ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
         ctx.shadowColor = '#F59E0B';
-        ctx.shadowBlur = 22;
+        ctx.shadowBlur = 24;
         ctx.beginPath();
-        ctx.arc(shipX, shipY, 38, 0, Math.PI * 2);
+        ctx.arc(shipX, shipY, 40, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
 
-      // Hexagonal Royal Blue & Warm Gold Router Core
+      const sr = 28;
       ctx.shadowColor = '#38BDF8';
-      ctx.shadowBlur = 16;
-      ctx.fillStyle = '#1E3A8A';
-      ctx.strokeStyle = '#F59E0B';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      for (let k = 0; k < 6; k++) {
-        const a = (Math.PI / 3) * k - Math.PI / 6;
-        const vx = shipX + Math.cos(a) * 24;
-        const vy = shipY + Math.sin(a) * 24;
-        if (k === 0) ctx.moveTo(vx, vy);
-        else ctx.lineTo(vx, vy);
+      ctx.shadowBlur = 20;
+      if (shipImg && shipImg.complete && shipImg.naturalWidth > 0) {
+        ctx.beginPath();
+        ctx.arc(shipX, shipY, sr, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.save();
+        ctx.clip();
+        ctx.drawImage(shipImg, shipX - sr, shipY - sr, sr * 2, sr * 2);
+        ctx.restore();
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#1E3A8A';
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(shipX, shipY, sr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
       }
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Glowing core centre
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.arc(shipX, shipY, 7, 0, Math.PI * 2);
-      ctx.fill();
       ctx.restore();
 
       // Render Particles

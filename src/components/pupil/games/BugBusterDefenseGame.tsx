@@ -108,10 +108,30 @@ export function BugBusterDefenseGame({
   });
 
   const reducedMotionRef = useRef(false);
+  const assetsRef = useRef<{
+    arena: HTMLImageElement | null;
+    turret: HTMLImageElement | null;
+    bug: HTMLImageElement | null;
+    boss: HTMLImageElement | null;
+  }>({ arena: null, turret: null, bug: null, boss: null });
+
   useEffect(() => {
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       reducedMotionRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
+    if (typeof Image === 'undefined') return;
+    const loadImg = (src: string, key: 'arena' | 'turret' | 'bug' | 'boss') => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => {
+        assetsRef.current[key] = img;
+      };
+      img.src = src;
+    };
+    loadImg('/assets/games/arena-bug-buster-hd.jpg', 'arena');
+    loadImg('/assets/extracted-characters/prop-bug-buster-laser-turret.jpg', 'turret');
+    loadImg('/assets/extracted-characters/game-bug-buster-glitch-bug.jpg', 'bug');
+    loadImg('/assets/extracted-characters/prop-pixel-forge-glitch-drone.jpg', 'boss');
   }, []);
 
   const spawnExplosion = (x: number, y: number, color: string, count = 16) => {
@@ -450,37 +470,31 @@ export function BugBusterDefenseGame({
         ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m);
       }
 
-      // Circuit-Board Deep Navy -> Royal Blue Backdrop
-      const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#060B18');
-      bg.addColorStop(0.65, '#0F172A');
-      bg.addColorStop(1, '#1E3A8A');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
-
-      // Subtle glowing PCB circuit grid
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.1)';
-      ctx.lineWidth = 1;
-      for (let x = 36; x < w; x += 48) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
-        ctx.stroke();
-      }
-      for (let y = 36; y < h; y += 48) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
+      // Ultra-HD Cinematic Sci-Fi Quantum Motherboard Backdrop
+      const arenaImg = assetsRef.current.arena;
+      if (arenaImg && arenaImg.complete && arenaImg.naturalWidth > 0) {
+        const scale = Math.max(w / arenaImg.naturalWidth, h / arenaImg.naturalHeight);
+        const dw = arenaImg.naturalWidth * scale;
+        const dh = arenaImg.naturalHeight * scale;
+        ctx.drawImage(arenaImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        ctx.fillStyle = 'rgba(6, 11, 24, 0.42)';
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#060B18');
+        bg.addColorStop(0.65, '#0F172A');
+        bg.addColorStop(1, '#1E3A8A');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
       }
 
       // Glowing Defence Shield Line
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([8, 8]);
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([10, 8]);
       ctx.beginPath();
-      ctx.moveTo(0, turretY - 12);
-      ctx.lineTo(w, turretY - 12);
+      ctx.moveTo(0, turretY - 16);
+      ctx.lineTo(w, turretY - 16);
       ctx.stroke();
       ctx.setLineDash([]);
 
@@ -489,89 +503,113 @@ export function BugBusterDefenseGame({
         ctx.save();
         ctx.globalAlpha = s.empRingAlpha;
         ctx.strokeStyle = '#F59E0B';
-        ctx.lineWidth = 6;
+        ctx.lineWidth = 7;
+        ctx.shadowColor = '#F59E0B';
+        ctx.shadowBlur = 24;
         ctx.beginPath();
         ctx.arc(s.turretX, turretY, s.empRingRadius, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
 
-      // Render Plasma Bolts
+      // Render Plasma Bolts with Volumetric Glow
       for (const b of s.bolts) {
         ctx.save();
         ctx.shadowColor = b.color;
-        ctx.shadowBlur = 14;
+        ctx.shadowBlur = 18;
         ctx.strokeStyle = b.color;
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 5;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(b.x, b.y);
-        ctx.lineTo(b.x - b.vx * 0.025, b.y - b.vy * 0.025);
+        ctx.lineTo(b.x - b.vx * 0.03, b.y - b.vy * 0.03);
+        ctx.stroke();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2;
         ctx.stroke();
         ctx.restore();
       }
 
-      // Render Animated Neon Glitch Bugs
+      // Render Photorealistic 3D Sci-Fi Glitch Bugs & Boss Drones
       for (const bug of s.bugs) {
-        const fill =
+        const ringColor =
           bug.tier === 'boss'
             ? '#F59E0B'
             : bug.tier === 'armour'
-              ? '#E04E32'
+              ? '#EF4444'
               : bug.tier === 'volt'
                 ? '#38BDF8'
                 : '#34D399';
-        ctx.save();
-        ctx.shadowColor = fill;
-        ctx.shadowBlur = 16;
-        ctx.fillStyle = fill;
-        ctx.beginPath();
-        ctx.arc(bug.x, bug.y, bug.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        const sprite = bug.tier === 'boss' || bug.tier === 'armour' ? assetsRef.current.boss : assetsRef.current.bug;
+        const drawR = bug.radius + 5;
 
-        // Cute glowing cyber-bug eyes
-        ctx.fillStyle = '#0F172A';
-        ctx.beginPath();
-        ctx.arc(bug.x - bug.radius * 0.32, bug.y - 2, 3.2, 0, Math.PI * 2);
-        ctx.arc(bug.x + bug.radius * 0.32, bug.y - 2, 3.2, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.save();
+        ctx.shadowColor = ringColor;
+        ctx.shadowBlur = 20;
+        if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+          ctx.beginPath();
+          ctx.arc(bug.x, bug.y, drawR, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.save();
+          ctx.clip();
+          ctx.drawImage(sprite, bug.x - drawR, bug.y - drawR, drawR * 2, drawR * 2);
+          ctx.restore();
+          ctx.strokeStyle = ringColor;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = ringColor;
+          ctx.beginPath();
+          ctx.arc(bug.x, bug.y, drawR, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         // Multi-HP bar above tough bugs
         if (bug.maxHp > 1) {
-          const bw = bug.radius * 2;
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-          ctx.fillRect(bug.x - bw / 2, bug.y - bug.radius - 10, bw, 5);
+          const bw = drawR * 2;
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+          ctx.fillRect(bug.x - bw / 2, bug.y - drawR - 10, bw, 5);
           ctx.fillStyle = '#FBBF24';
-          ctx.fillRect(bug.x - bw / 2, bug.y - bug.radius - 10, bw * (bug.hp / bug.maxHp), 5);
+          ctx.fillRect(bug.x - bw / 2, bug.y - drawR - 10, bw * (bug.hp / bug.maxHp), 5);
         }
         ctx.restore();
       }
 
-      // Render Aiming Cyber-Turret
+      // Render Photorealistic 3D Sci-Fi Plasma Turret
       const angle = Math.atan2(Math.min(turretY - 30, s.aimY) - turretY, s.aimX - s.turretX);
+      const turretImg = assetsRef.current.turret;
       ctx.save();
       ctx.translate(s.turretX, turretY);
       ctx.rotate(angle + Math.PI / 2);
-      // Cannon barrel
-      ctx.fillStyle = '#F59E0B';
-      ctx.fillRect(-5, -30, 10, 26);
-      // Turret dome
+
+      // Glowing twin energy barrels
       ctx.shadowColor = '#38BDF8';
-      ctx.shadowBlur = 16;
-      ctx.fillStyle = '#1E3A8A';
-      ctx.strokeStyle = '#F59E0B';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, 0, 20, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.arc(0, 0, 6, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#F59E0B';
+      ctx.fillRect(-4, -36, 8, 18);
+
+      const tr = 28;
+      if (turretImg && turretImg.complete && turretImg.naturalWidth > 0) {
+        ctx.beginPath();
+        ctx.arc(0, 0, tr, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.save();
+        ctx.clip();
+        ctx.drawImage(turretImg, -tr, -tr, tr * 2, tr * 2);
+        ctx.restore();
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#1E3A8A';
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, tr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
 
       // Particles & Floating Labels
