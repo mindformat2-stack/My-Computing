@@ -800,7 +800,7 @@ export function LabSeatingPlanPanel({
                                 aria-label={`Hardware fault menu for ${pcLabel}`}
                                 className={`inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors ${
                                   pcFault
-                                    ? 'border-amber-600 bg-amber-500 text-white'
+                                    ? 'border-amber-600 bg-amber-500 text-slate-950'
                                     : 'border-ink-primary/14 bg-white text-ink-secondary hover:border-amber-500 hover:text-amber-700'
                                 }`}
                               >

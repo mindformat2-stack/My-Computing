@@ -846,7 +846,7 @@ export function InteractiveVisualAidsDeck({
                 aria-pressed={isSelectedIsolated}
                 className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors whitespace-nowrap ${
                   isSelectedIsolated
-                    ? 'border-amber-600 bg-amber-500 text-white'
+                    ? 'border-amber-600 bg-amber-500 text-slate-950'
                     : 'border-slate-300 dark:border-slate-700 bg-surface text-ink-primary hover:border-amber-500'
                 }`}
               >

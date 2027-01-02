@@ -2828,6 +2828,27 @@ select:not(.no-glass):focus {
   box-shadow: 0 4px 14px -6px rgba(2, 6, 23, 0.65);
 }
 
+[data-color-mode='dark'] .house-placeholder-frame,
+.dark .house-placeholder-frame {
+  color: #f8fafc;
+  background: linear-gradient(
+    155deg,
+    rgba(15, 23, 42, 0.88) 0%,
+    rgba(13, 21, 38, 0.82) 100%
+  );
+  box-shadow:
+    0 16px 36px -14px rgba(2, 6, 23, 0.78),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Light-mode solid strand button/badge WCAG AA safeguards (>= 4.5:1 with text-white) */
+.bg-strand-programming.text-white {
+  background-color: #0b6650;
+}
+.bg-strand-media.text-white {
+  background-color: #b2361f;
+}
+
 [data-color-mode='dark'] .house-placeholder-empty,
 .dark .house-placeholder-empty {
   color: #cbd5e1;

@@ -646,7 +646,7 @@ export function HeatmapTab({
                   id: 'amber',
                   label: 'Partner',
                   dot: 'bg-amber-400',
-                  active: 'bg-amber-500 text-white shadow-xs',
+                  active: 'bg-amber-500 text-slate-950 shadow-xs',
                 },
                 {
                   id: 'red',
