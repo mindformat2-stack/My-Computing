@@ -484,7 +484,7 @@
   }
 
   .studio-btn-primary {
-    min-height: 44px;
+    min-height: 48px;
     background: linear-gradient(
       180deg,
       rgba(59, 108, 232, 0.94) 0%,
@@ -493,15 +493,17 @@
     );
     backdrop-filter: blur(14px) saturate(175%);
     -webkit-backdrop-filter: blur(14px) saturate(175%);
+    border-bottom-width: 4px;
+    border-bottom-color: rgba(23, 37, 84, 0.72);
     box-shadow:
       0 8px 20px -8px rgba(30, 58, 138, 0.48),
       inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
       inset 0 -1px 0 rgba(255, 255, 255, 0.14);
-    @apply relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-2xl border border-white/30 px-4 py-2 text-sm font-bold text-white whitespace-nowrap transition-all duration-150 hover:-translate-y-[1px] hover:brightness-105 hover:shadow-lg active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0;
+    @apply relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-2xl border border-white/30 px-4 py-2 text-sm font-bold text-white whitespace-nowrap transition-all duration-150 hover:-translate-y-[1px] hover:brightness-105 hover:shadow-lg active:translate-y-[1px] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0;
   }
 
   .studio-btn-secondary {
-    min-height: 44px;
+    min-height: 48px;
     background: linear-gradient(
       180deg,
       rgba(255, 255, 255, 0.88) 0%,
@@ -510,11 +512,13 @@
     backdrop-filter: blur(14px) saturate(170%);
     -webkit-backdrop-filter: blur(14px) saturate(170%);
     border: 1px solid rgba(15, 23, 42, 0.14);
+    border-bottom-width: 4px;
+    border-bottom-color: rgba(15, 23, 42, 0.22);
     box-shadow:
       0 6px 16px -8px rgba(15, 23, 42, 0.16),
       inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
       inset 0 -1px 0 rgba(15, 23, 42, 0.05);
-    @apply relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2 text-sm font-bold text-ink-primary whitespace-nowrap transition-all duration-150 hover:-translate-y-[1px] hover:border-strand-systems/55 hover:bg-white/95 hover:text-house-royal active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0;
+    @apply relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2 text-sm font-bold text-ink-primary whitespace-nowrap transition-all duration-150 hover:-translate-y-[1px] hover:border-strand-systems/55 hover:bg-white/95 hover:text-house-royal active:translate-y-[1px] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0;
   }
 
   .studio-btn-accent {
@@ -2182,8 +2186,10 @@ select:not(.no-glass):focus {
    Daylight Liquid Glass Bento Design System (2026 Modern ↔ Classic Switcher)
    ========================================================================== */
 [data-design-theme='modern'] .studio-btn-primary {
-  min-height: var(--studio-btn-h-md);
+  min-height: 48px;
   border: 1px solid rgba(255, 255, 255, 0.34);
+  border-bottom-width: 4px;
+  border-bottom-color: rgba(23, 37, 84, 0.72);
   border-radius: 14px;
   background: linear-gradient(145deg, #2b5fe8 0%, #1d46b8 100%);
   color: #ffffff;
@@ -2201,9 +2207,16 @@ select:not(.no-glass):focus {
     inset 0 1px 0 rgba(255, 255, 255, 0.58);
 }
 
+[data-design-theme='modern'] .studio-btn-primary:active:not(:disabled),
+[data-design-theme='modern'] .studio-btn-secondary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
 [data-design-theme='modern'] .studio-btn-secondary {
-  min-height: var(--studio-btn-h-md);
+  min-height: 48px;
   border: 1px solid rgba(17, 24, 39, 0.11);
+  border-bottom-width: 4px;
+  border-bottom-color: rgba(15, 23, 42, 0.2);
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.78);
   backdrop-filter: blur(16px) saturate(180%);
@@ -2375,6 +2388,7 @@ select:not(.no-glass):focus {
 [data-color-mode='dark'] [data-design-theme='modern'] .lesson-frame-ink {
   border-color: rgba(148, 163, 184, 0.2);
   background-color: rgba(13, 21, 38, 0.78);
+  background-image: linear-gradient(155deg, rgba(15, 23, 42, 0.88) 0%, rgba(13, 21, 38, 0.82) 100%) !important;
   backdrop-filter: blur(24px) saturate(185%);
   -webkit-backdrop-filter: blur(24px) saturate(185%);
   box-shadow:
@@ -2692,6 +2706,7 @@ select:not(.no-glass):focus {
 [data-color-mode='dark'] [data-home-mode='true'],
 [data-color-mode='dark'] .pathway-3d-deck {
   background-color: rgba(13, 21, 38, 0.84) !important;
+  background-image: linear-gradient(155deg, rgba(15, 23, 42, 0.88) 0%, rgba(13, 21, 38, 0.82) 100%) !important;
   border-color: rgba(148, 163, 184, 0.22) !important;
   color: #f8fafc;
   box-shadow:

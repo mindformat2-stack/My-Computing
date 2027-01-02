@@ -23,6 +23,20 @@ function getHintSteps(unitStrand: string, unitTitle: string): HintStepItem[] {
   ];
 }
 
+function getOfflineHintFallback(unitStrand: string, unitTitle: string): string {
+  const strandKey = resolveUnitStrandKey({ strand: unitStrand, title: unitTitle });
+  if (strandKey === 'systems') {
+    return 'Check how each device, router, or connection links together one step at a time, or raise your hand for your teacher.';
+  }
+  if (strandKey === 'media') {
+    return 'Check your layout, layers, or timeline carefully and review one detail at a time, or raise your hand for your teacher.';
+  }
+  if (strandKey === 'data') {
+    return 'Check your fields, sorting rules, or formula carefully one value at a time, or raise your hand for your teacher.';
+  }
+  return 'Check your instructions and blocks carefully, test one step at a time, or raise your hand for your teacher.';
+}
+
 const QUICK_STUCK_PROMPTS = [
   "My steps aren't working as expected",
   'How do I start?',
@@ -97,15 +111,11 @@ export function PupilHintDrawer({
         hintStep: stepNumber,
       });
       const resolvedHint = typeof result === 'string' ? result : result?.hint;
-      setHintText(
-        resolvedHint ||
-          'Check your blocks carefully and test one step at a time, or raise your hand for your teacher.'
-      );
+      const fallbackHint = getOfflineHintFallback(unitStrand, unitTitle);
+      setHintText(resolvedHint || fallbackHint);
       magicSoundFx.playHintShimmer();
     } catch {
-      setHintText(
-        'Check your blocks carefully and test one step at a time, or raise your hand for your teacher.'
-      );
+      setHintText(getOfflineHintFallback(unitStrand, unitTitle));
       magicSoundFx.playGentleMiss();
     } finally {
       setLoading(false);

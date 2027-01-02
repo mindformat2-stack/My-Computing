@@ -154,6 +154,26 @@ export function LiveLessonControlStrip({
   const [selectedNudgePreset, setSelectedNudgePreset] = useState<string>(NUDGE_PRESETS[0]);
   const [nudgeCooldowns, setNudgeCooldowns] = useState<Record<string, number>>({});
   const [starCooldowns, setStarCooldowns] = useState<Record<string, number>>({});
+  const effectiveNudgeCooldowns = useMemo(() => {
+    const merged: Record<string, number> = { ...nudgeCooldowns };
+    const persisted = db.settings.schedule.livePupilNudges ?? {};
+    for (const [code, entry] of Object.entries(persisted)) {
+      if (typeof entry?.sentAtMs === 'number') {
+        merged[code] = Math.max(merged[code] ?? 0, entry.sentAtMs);
+      }
+    }
+    return merged;
+  }, [nudgeCooldowns, db.settings.schedule.livePupilNudges]);
+  const effectiveStarCooldowns = useMemo(() => {
+    const merged: Record<string, number> = { ...starCooldowns };
+    const persisted = db.settings.schedule.liveStarAwards ?? {};
+    for (const [code, entry] of Object.entries(persisted)) {
+      if (typeof entry?.awardedAtMs === 'number') {
+        merged[code] = Math.max(merged[code] ?? 0, entry.awardedAtMs);
+      }
+    }
+    return merged;
+  }, [starCooldowns, db.settings.schedule.liveStarAwards]);
   const [tickMs, setTickMs] = useState<number>(() => Date.now());
   const spotlightTimerCleanupRef = useRef<(() => void) | null>(null);
 
@@ -537,7 +557,7 @@ export function LiveLessonControlStrip({
     const res = dataService.sendLivePupilNudge(
       studentCode,
       message,
-      nudgeCooldowns
+      effectiveNudgeCooldowns
     );
     setNudgeCooldowns(res.cooldownMap);
     if (res.sent) {
@@ -554,7 +574,7 @@ export function LiveLessonControlStrip({
     const res = dataService.awardLivePupilStarXp(
       studentCode,
       'Brilliant Computing effort!',
-      starCooldowns
+      effectiveStarCooldowns
     );
     setStarCooldowns(res.state.lastAwardedAtByStudent);
     if (res.awarded) {
@@ -985,8 +1005,8 @@ export function LiveLessonControlStrip({
           ) : (
             <ul className="grid max-h-72 grid-cols-1 md:grid-cols-2 gap-2 overflow-y-auto pr-1">
               {classMetrics.sortedQueuePupils.map((pupil) => {
-                const nudgeCd = getNudgeCooldownStatus(nudgeCooldowns, pupil.studentCode, tickMs);
-                const starCd = getStarAwardCooldownStatus(starCooldowns, pupil.studentCode, tickMs);
+                const nudgeCd = getNudgeCooldownStatus(effectiveNudgeCooldowns, pupil.studentCode, tickMs);
+                const starCd = getStarAwardCooldownStatus(effectiveStarCooldowns, pupil.studentCode, tickMs);
                 return (
                   <li
                     key={pupil.studentCode}

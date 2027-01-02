@@ -6,7 +6,7 @@ rules_version = '2';
 // Collection: /schools/{schoolId}
 //   Document ID: Teacher Firebase Auth UID (alphanumeric, _, -)
 //   Fields: ownerUid (string, immutable), schoolName (string <= 160),
-//     teacherName (string <= 120), teacherPin (string 4..6),
+//     teacherName (string <= 120), teacherPin ('server-managed'),
 //     schedule (bounded ScheduleSettings map), teacherProfile (bounded map),
 //     createdAt (timestamp, immutable), updatedAt (timestamp)
 //
@@ -2364,7 +2364,7 @@ service cloud.firestore {
             : docKey == 'governorBriefings'
               ? (isSchoolAdmin(schoolId) || (isSchoolStaff(schoolId) && staffRole(schoolId) == 'slt'))
               : docKey == 'sendPassports'
-                ? (isActiveTeacherOrAdmin(schoolId) || (isSchoolStaff(schoolId) && staffRole(schoolId) == 'slt'))
+                ? (isSchoolAdmin(schoolId) || (isSchoolStaff(schoolId) && staffRole(schoolId) == 'slt'))
                 : isSchoolOwner(schoolId)
         );
       }

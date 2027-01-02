@@ -157,28 +157,47 @@ export function readPupilAutoSaveRecord(
 
 /**
  * Flushes queued offline pupil checkpoints once connectivity returns, invoking an optional replay callback.
+ * Only removes queued records that replay without throwing or returning false.
  */
 export function flushPupilOfflineQueue(
   storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null | undefined,
   studentCode: string,
-  onReplayItem?: (item: PupilAutoSaveRecord) => void
+  onReplayItem?: (item: PupilAutoSaveRecord) => boolean | void
 ): PupilAutoSaveRecord[] {
   if (!storage) return [];
+  const qKey = buildPupilOfflineQueueKey(studentCode);
   try {
-    const qKey = buildPupilOfflineQueueKey(studentCode);
     const raw = storage.getItem(qKey);
     if (!raw) return [];
     const items = JSON.parse(raw) as PupilAutoSaveRecord[];
-    storage.removeItem(qKey);
-    if (Array.isArray(items)) {
-      if (onReplayItem) {
-        for (const item of items) {
-          onReplayItem(item);
-        }
-      }
+    if (!Array.isArray(items) || items.length === 0) {
+      storage.removeItem(qKey);
+      return [];
+    }
+    if (!onReplayItem) {
+      storage.removeItem(qKey);
       return items;
     }
-    return [];
+    const succeeded: PupilAutoSaveRecord[] = [];
+    const failed: PupilAutoSaveRecord[] = [];
+    for (const item of items) {
+      try {
+        const res = onReplayItem(item);
+        if (res === false) {
+          failed.push(item);
+        } else {
+          succeeded.push(item);
+        }
+      } catch {
+        failed.push(item);
+      }
+    }
+    if (failed.length === 0) {
+      storage.removeItem(qKey);
+    } else {
+      storage.setItem(qKey, JSON.stringify(failed));
+    }
+    return succeeded;
   } catch {
     return [];
   }

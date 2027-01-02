@@ -139,6 +139,8 @@ export type ReportCommentTone = 'warm-encouraging' | 'formal-british' | 'concise
 
 export interface GeneratedPupilReportComment {
   studentCode: string;
+  admissionNumber?: string;
+  upn?: string;
   studentName: string;
   className: string;
   yearGroup: YearGroup;
@@ -258,6 +260,8 @@ export function generateTermReportCommentForPupil(
 
   return {
     studentCode: student.code,
+    ...(student.admissionNumber ? { admissionNumber: student.admissionNumber } : {}),
+    ...(student.upn ? { upn: student.upn } : {}),
     studentName: student.displayName,
     className: student.className,
     yearGroup: student.yearGroup,
@@ -301,8 +305,8 @@ export function buildSimsReportCommentsCsv(rows: readonly GeneratedPupilReportCo
     rows.map((r) => {
       const { forename, surname } = splitArabicAwareName({ displayName: r.studentName });
       return [
-        r.studentCode,
-        '',
+        r.admissionNumber ?? '',
+        r.upn ?? '',
         surname,
         forename,
         r.studentCode,

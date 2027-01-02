@@ -15,6 +15,7 @@ import {
 import { useMemo, useState } from 'react';
 import { dataService } from '../../services/dataService';
 import type { Student } from '../../types/afl';
+import { magicSoundFx } from '../../utils/magicSoundFx';
 import { FourStrandBar, HouseStyleIcon } from '../shared/SchoolBrandMark';
 
 type LogicGateType = 'AND' | 'OR' | 'NOT';
@@ -526,8 +527,10 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
                   if (item.phish) {
                     setLock1Solved(true);
                     setLock1Feedback('Correct! Urgent prize offers asking for passwords from weird addresses are phishing traps.');
+                    magicSoundFx.playSpellMatch(2);
                   } else {
                     setLock1Feedback('Look closer — real teachers never ask for passwords or promise urgent free coins!');
+                    magicSoundFx.playGentleMiss();
                   }
                 }}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-800 hover:border-strand-systems hover:bg-strand-systems-tint/50"

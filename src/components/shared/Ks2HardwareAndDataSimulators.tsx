@@ -18,6 +18,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { magicSoundFx } from '../../utils/magicSoundFx';
 import { PrismSelect } from './PrismSelect';
 
 /* ============================================================================
@@ -291,6 +292,12 @@ export function InteractiveDataLoggerLab() {
     const nextHour = 8 + samples.length;
     const tLabel = `${String(nextHour % 24).padStart(2, '0')}:00`;
     setSamples((prev) => [...prev.slice(-7), { t: tLabel, v: val, note }]);
+    const highThreshold = sensor === 'temp' ? 34 : 78;
+    if (val >= highThreshold) {
+      magicSoundFx.playGentleMiss();
+    } else {
+      magicSoundFx.playToggle(true);
+    }
   };
 
   const stats = useMemo(() => {
@@ -1072,7 +1079,17 @@ export function InteractivePacketReassemblyLab() {
         </div>
         <button
           type="button"
-          onClick={() => setReassembled((v) => !v)}
+          onClick={() => {
+            setReassembled((v) => {
+              const next = !v;
+              if (next) {
+                magicSoundFx.playSpellMatch(2);
+              } else {
+                magicSoundFx.playToggle(false);
+              }
+              return next;
+            });
+          }}
           className="studio-btn-primary text-xs px-3 py-1.5"
         >
           <Play className="h-3.5 w-3.5" />

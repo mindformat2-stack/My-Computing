@@ -1158,9 +1158,7 @@ class AfLDataService {
       const allowedExtendedKeys: string[] =
         staffRole === 'slt'
           ? [...BASE_EXTENDED_DOC_KEYS, 'governorBriefings', 'sendPassports']
-          : staffRole === 'teacher'
-            ? [...BASE_EXTENDED_DOC_KEYS, 'sendPassports']
-            : [...BASE_EXTENDED_DOC_KEYS];
+          : [...BASE_EXTENDED_DOC_KEYS];
       const extQuery = isFullAdminRole
         ? query(collection(firestoreDb, extPath), where('ownerUid', '==', uid), limit(40))
         : query(
@@ -1707,6 +1705,14 @@ class AfLDataService {
     }
   }
 
+  private canWriteSchoolExtendedSendPassports(): boolean {
+    if (!this.activeScopedClassesKey) {
+      return this.currentUser?.email?.trim().toLowerCase() === 'mind.format2@gmail.com';
+    }
+    const role = this.activeScopedClassesKey.split('::')[0];
+    return role === 'super_admin' || role === 'admin';
+  }
+
   private syncExtendedScheduleDoc(
     docKey:
       | 'teacherTimetables'
@@ -2121,7 +2127,11 @@ class AfLDataService {
         updateFields: { docKey: 'agentActionLogs', payload: db.settings.schedule.agentActionLogs },
       });
     }
-    if (db.settings.schedule.sendPassports && Object.keys(db.settings.schedule.sendPassports).length > 0) {
+    if (
+      this.canWriteSchoolExtendedSendPassports() &&
+      db.settings.schedule.sendPassports &&
+      Object.keys(db.settings.schedule.sendPassports).length > 0
+    ) {
       entries.push({
         subName: 'schoolExtendedDocs',
         rawId: 'sendPassports',
@@ -2967,12 +2977,19 @@ class AfLDataService {
     cooldownMap: Readonly<Record<string, number>> = {}
   ): SendPupilNudgeResult {
     const nowMs = Date.now();
-    const result = computePupilNudge(cooldownMap, studentCode, message, nowMs);
-    if (!result.sent || !result.notification) return result;
     const db = this.load();
+    const mergedCooldowns: Record<string, number> = { ...cooldownMap };
+    const persistedNudges = db.settings.schedule.livePupilNudges ?? {};
+    for (const [code, entry] of Object.entries(persistedNudges)) {
+      if (typeof entry?.sentAtMs === 'number') {
+        mergedCooldowns[code] = Math.max(mergedCooldowns[code] ?? 0, entry.sentAtMs);
+      }
+    }
+    const result = computePupilNudge(mergedCooldowns, studentCode, message, nowMs);
+    if (!result.sent || !result.notification) return result;
     this.updateScheduleSettings({
       livePupilNudges: {
-        ...(db.settings.schedule.livePupilNudges ?? {}),
+        ...persistedNudges,
         [studentCode]: result.notification,
       },
     });
@@ -2985,12 +3002,20 @@ class AfLDataService {
     lastAwardedAtByStudent: Readonly<Record<string, number>> = {}
   ): AwardPupilStarXpResult {
     const nowMs = Date.now();
+    const db = this.load();
+    const mergedCooldowns: Record<string, number> = { ...lastAwardedAtByStudent };
+    const persistedAwards = db.settings.schedule.liveStarAwards ?? {};
+    for (const [code, entry] of Object.entries(persistedAwards)) {
+      if (typeof entry?.awardedAtMs === 'number') {
+        mergedCooldowns[code] = Math.max(mergedCooldowns[code] ?? 0, entry.awardedAtMs);
+      }
+    }
     const prevGam = this.getPupilGamification(studentCode);
     const currentXp = prevGam.activityXpBonus ?? 0;
     const result = computeStarAwardXp(
       {
         xpByStudent: { [studentCode]: currentXp },
-        lastAwardedAtByStudent: { ...lastAwardedAtByStudent },
+        lastAwardedAtByStudent: mergedCooldowns,
       },
       studentCode,
       reason,
@@ -11307,7 +11332,9 @@ class AfLDataService {
         schedule: { ...db.settings.schedule, sendPassports: nextMap },
       },
     });
-    this.syncExtendedScheduleDoc('sendPassports', nextMap);
+    if (this.canWriteSchoolExtendedSendPassports()) {
+      this.syncExtendedScheduleDoc('sendPassports', nextMap);
+    }
     const uid = this.schoolUid();
     if (this.isCloudActive() && uid) {
       const targetStudent = nextStudents.find((s) => s.code === passport.studentCode);
@@ -11349,7 +11376,9 @@ class AfLDataService {
     const nextMap = { ...(db.settings.schedule.sendPassports ?? {}) };
     delete nextMap[studentCode];
     this.persistSchedule({ ...db.settings.schedule, sendPassports: nextMap });
-    this.syncExtendedScheduleDoc('sendPassports', nextMap);
+    if (this.canWriteSchoolExtendedSendPassports()) {
+      this.syncExtendedScheduleDoc('sendPassports', nextMap);
+    }
     const uid = this.schoolUid();
     if (this.isCloudActive() && uid) {
       void deleteDoc(doc(firestoreDb, 'schools', uid, 'sendPassports', studentCode)).catch(() => {});

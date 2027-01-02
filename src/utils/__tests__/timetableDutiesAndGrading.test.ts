@@ -423,6 +423,53 @@ describe('Wave 5 — Concurrency, Balanced MCQs & Focused UX', () => {
     assert.ok(portalSrc.includes('My Passport'));
     assert.ok(portalSrc.includes('My Passport & Portfolio'));
   });
+
+  it('emits admissionNumber (AdNo) and upn (UPN) in buildSimsReportCommentsCsv with safe empty fallback', async () => {
+    const { buildSimsReportCommentsCsv } = await import('../schoolIntelligenceEngine');
+    const csv = buildSimsReportCommentsCsv([
+      {
+        studentCode: 'NIS001',
+        admissionNumber: 'ADM-4021',
+        upn: 'Q123456789012',
+        studentName: 'Tariq Al-Mansoori',
+        className: '4A',
+        yearGroup: 'Year 4',
+        attainmentBand: 'Expected',
+        achievementCode: 'P',
+        achievementLabel: 'Proficient',
+        achievementDescriptor: 'Proficient - Secure understanding',
+        effortCode: 1,
+        effortLabel: 'Outstanding',
+        greenPct: 85,
+        quizAvgPct: 88,
+        termMarkOutOf25: 21,
+        comment: 'Strong Computing progress.',
+        targetNextStep: 'Keep explaining reasoning.',
+      },
+      {
+        studentCode: 'NIS002',
+        studentName: 'Hana Yusuf',
+        className: '4A',
+        yearGroup: 'Year 4',
+        attainmentBand: 'Expected',
+        achievementCode: 'P',
+        achievementLabel: 'Proficient',
+        achievementDescriptor: 'Proficient - Secure understanding',
+        effortCode: 2,
+        effortLabel: 'Good',
+        greenPct: 80,
+        quizAvgPct: 82,
+        termMarkOutOf25: 20,
+        comment: 'Consistent lab effort.',
+        targetNextStep: 'Test loops carefully.',
+      },
+    ]);
+    const lines = csv.replace(/^\uFEFF/, '').split(/\r?\n/);
+    assert.match(lines[0], /^"AdNo","UPN","Surname","Forename","Student Code"/);
+    assert.match(lines[1], /^"ADM-4021","Q123456789012",/);
+    assert.match(lines[2], /^"","",/);
+    assert.ok(lines[2].includes(',"NIS002",'));
+  });
 });
 
 

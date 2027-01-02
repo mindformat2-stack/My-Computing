@@ -352,7 +352,18 @@ export function LessonPresentationDeck({
   const [voiceLoading, setVoiceLoading] = useState(false);
   const [voicePlaying, setVoicePlaying] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
-  const [deckMuted, setDeckMuted] = useState(false);
+  const [deckMuted, setDeckMuted] = useState(() => magicSoundFx.isMuted());
+
+  useEffect(() => {
+    return magicSoundFx.subscribe(() => {
+      const nextMuted = magicSoundFx.isMuted();
+      setDeckMuted(nextMuted);
+      if (nextMuted) {
+        stopAiStudioAudio();
+        setVoicePlaying(false);
+      }
+    });
+  }, []);
 
   // Embedded teacher slide viewer state + X-Frame-Options timeout fallback
   const [activeEmbedResId, setActiveEmbedResId] = useState<string | null>(null);
@@ -481,6 +492,7 @@ export function LessonPresentationDeck({
 
   const handleNarrateSlide = async () => {
     if (deckMuted) {
+      magicSoundFx.setMuted(false);
       setDeckMuted(false);
     }
     if (voicePlaying) {
@@ -745,6 +757,7 @@ export function LessonPresentationDeck({
             onClick={() => {
               const next = !deckMuted;
               setDeckMuted(next);
+              magicSoundFx.setMuted(next);
               if (next) {
                 stopAiStudioAudio();
                 setVoicePlaying(false);

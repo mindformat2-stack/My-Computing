@@ -596,4 +596,102 @@ describe('6. Role-Scoped Global Quick-Search (Pupil Portal)', () => {
     assert.match(rules, /data\.teacherPin is string && data\.teacherPin == 'server-managed'/);
     assert.match(rules, /match \/sendPassports\/\{studentCode\}[\s\S]{0,260}canAccessStudentByCode/);
   });
+
+  it('Post-audit fixes: dark liquid glass, 48px buttons, KCSIE sendPassports admin/SLT, offline queue preservation, persistent cooldowns, mute sync, and strand-aware hints', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const read = (p: string) => fs.readFileSync(path.resolve(process.cwd(), p), 'utf8');
+
+    // 1. Dark liquid glass gradient override & symmetric 48px studio buttons
+    const css = read('src/index.css');
+    assert.match(
+      css,
+      /\[data-color-mode='dark'\]\s+\.liquid-glass,[\s\S]{0,1600}background-image:\s*linear-gradient\(155deg,\s*rgba\(15,\s*23,\s*42,\s*0\.88\)/
+    );
+    assert.match(
+      css,
+      /\[data-color-mode='dark'\]\s+\[data-design-theme='modern'\]\s+\.liquid-glass-pro,[\s\S]{0,1600}background-image:\s*linear-gradient\(155deg,\s*rgba\(15,\s*23,\s*42,\s*0\.88\)/
+    );
+    assert.match(css, /\.studio-btn-primary\s*\{\s*min-height:\s*48px;/);
+    assert.match(css, /\.studio-btn-secondary\s*\{\s*min-height:\s*48px;/);
+
+    // 2. KCSIE sendPassports restricted strictly to admin/SLT on schoolExtendedDocs
+    const rules = read('firestore.rules');
+    assert.match(
+      rules,
+      /docKey == 'sendPassports'\s*\?\s*\(isSchoolAdmin\(schoolId\)\s*\|\|\s*\(isSchoolStaff\(schoolId\) && staffRole\(schoolId\) == 'slt'\)\)/
+    );
+    assert.doesNotMatch(rules, /teacherPin \(string 4\.\.6\)/);
+    const ds = read('src/services/dataService.ts');
+    assert.match(ds, /canWriteSchoolExtendedSendPassports/);
+    assert.doesNotMatch(ds, /staffRole === 'teacher'\s*\?\s*\[\.\.\.BASE_EXTENDED_DOC_KEYS,\s*'sendPassports'\]/);
+
+    // 3. SharedLabSafetyBanner stays mounted during Extra Time with hideCountdown
+    const portal = read('src/components/pupil/PupilPortal.tsx');
+    assert.match(portal, /\{!isHomeMode && \(\s*<SharedLabSafetyBanner\s+hideCountdown=/);
+    const rag = read('src/components/pupil/RagControls.tsx');
+    assert.match(rag, /hideCountdown = false/);
+
+    // 4. Offline auto-save queue preserves failed records instead of dropping them
+    const {
+      persistPupilAutoSaveAction,
+      flushPupilOfflineQueue,
+      buildPupilOfflineQueueKey,
+    } = await import('../pupilAutoSaveState');
+    const store = new Map<string, string>();
+    const storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = {
+      getItem: (k) => store.get(k) ?? null,
+      setItem: (k, v) => {
+        store.set(k, v);
+      },
+      removeItem: (k) => {
+        store.delete(k);
+      },
+    };
+    persistPupilAutoSaveAction(storage, {
+      studentCode: 'DEMO1',
+      lessonId: 'l1',
+      action: 'rag-rating',
+      stage: 3,
+      isOnline: false,
+    });
+    persistPupilAutoSaveAction(storage, {
+      studentCode: 'DEMO1',
+      lessonId: 'l1',
+      action: 'quiz-answer',
+      stage: 4,
+      isOnline: false,
+    });
+    const succeeded = flushPupilOfflineQueue(storage, 'DEMO1', (item) => {
+      if (item.lastAction === 'quiz-answer') throw new Error('Network still flaky');
+      return true;
+    });
+    assert.equal(succeeded.length, 1);
+    assert.equal(succeeded[0].lastAction, 'rag-rating');
+    const remaining = JSON.parse(store.get(buildPupilOfflineQueueKey('DEMO1')) || '[]');
+    assert.equal(remaining.length, 1);
+    assert.equal(remaining[0].lastAction, 'quiz-answer');
+
+    // 5. RTL arrow key inversion in SequencedLessonJourney
+    const journey = read('src/components/pupil/SequencedLessonJourney.tsx');
+    assert.match(journey, /const isRtl = .*document\.documentElement\.dir === 'rtl'/);
+
+    // 6. Mute sync & lab Web Audio cues
+    assert.match(read('src/components/shared/LessonPresentationDeck.tsx'), /magicSoundFx\.subscribe/);
+    assert.match(read('src/components/shared/InteractiveVocabularyExplorer.tsx'), /magicSoundFx\.subscribe/);
+    assert.match(read('src/components/shared/Ks2HardwareAndDataSimulators.tsx'), /magicSoundFx\.play/);
+    assert.match(read('src/components/pupil/BinaryAndCyberLabs.tsx'), /magicSoundFx\.play/);
+
+    // 7. Persistent Nudge/Star cooldowns derived from schedule timestamps
+    const strip = read('src/components/teacher/LiveLessonControlStrip.tsx');
+    assert.match(strip, /effectiveNudgeCooldowns/);
+    assert.match(strip, /effectiveStarCooldowns/);
+    assert.match(ds, /persistedNudges = db\.settings\.schedule\.livePupilNudges/);
+    assert.match(ds, /persistedAwards = db\.settings\.schedule\.liveStarAwards/);
+
+    // 8. Strand-aware offline hint fallback
+    const hintDrawer = read('src/components/PupilHintDrawer.tsx');
+    assert.match(hintDrawer, /function getOfflineHintFallback/);
+    assert.match(hintDrawer, /device, router, or connection/);
+  });
 });

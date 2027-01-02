@@ -2794,9 +2794,10 @@ export function PupilPortal({
           isModern ? 'pb-32 lg:pb-16' : 'pb-12'
         }`}
       >
-        {/* Shared ICT Lab Safety Banner + 15-Minute Auto-Signout Countdown */}
-        {!isHomeMode && !accessibilityPrefs.extraTimeNoPressure && (
+        {/* Shared ICT Lab Safety Banner + 15-Minute Auto-Signout (clock hidden during Extra Time) */}
+        {!isHomeMode && (
           <SharedLabSafetyBanner
+            hideCountdown={Boolean(accessibilityPrefs.extraTimeNoPressure)}
             onExpire={() =>
               onLockLogout(
                 'Your session locked automatically after 15 minutes of inactivity to protect your work.'

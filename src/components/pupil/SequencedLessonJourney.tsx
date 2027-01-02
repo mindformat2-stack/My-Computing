@@ -417,14 +417,42 @@ export function SequencedLessonJourney({
     if (typeof window === 'undefined') return;
     const handleOnline = () => {
       setIsOffline(false);
+      const storage = typeof window !== 'undefined' ? window.localStorage : null;
       flushPupilOfflineQueue(
-        typeof window !== 'undefined' ? window.localStorage : null,
+        storage,
         student.code,
         (item) => {
-          dataService.savePupilJourneyStep(student.code, item.lessonId, item.stage);
+          try {
+            if (item.lastAction === 'stage-change') {
+              dataService.savePupilJourneyStep(student.code, item.lessonId, item.stage);
+            } else if (
+              item.lastAction === 'rag-rating' ||
+              item.lastAction === 'quiz-answer' ||
+              item.lastAction === 'simulation-save' ||
+              item.lastAction === 'hint-reveal' ||
+              item.lastAction === 'stretch-complete'
+            ) {
+              dataService.savePupilJourneyStep(student.code, item.lessonId, item.stage);
+              void dataService.flushDirtyOfflineChanges();
+            }
+            return true;
+          } catch {
+            return false;
+          }
         }
       );
-      setAutoSavePill(resolvePupilAutoSavePill(true, 0));
+      void dataService.flushDirtyOfflineChanges();
+      const remainingRaw = storage?.getItem(`mycomputing_pupil_offline_queue_v1::${student.code}`);
+      let remainingCount = 0;
+      if (remainingRaw) {
+        try {
+          const parsedRemaining = JSON.parse(remainingRaw);
+          remainingCount = Array.isArray(parsedRemaining) ? parsedRemaining.length : 0;
+        } catch {
+          remainingCount = 0;
+        }
+      }
+      setAutoSavePill(resolvePupilAutoSavePill(remainingCount === 0, remainingCount));
       try {
         const queuedRaw = window.localStorage.getItem(offlineStepStorageKey);
         if (queuedRaw) {
@@ -613,10 +641,13 @@ export function SequencedLessonJourney({
       ) {
         return;
       }
-      if (e.key === 'ArrowLeft' && currentStep > 1 && !isTeacherHeld) {
+      const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+      const backKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+      const forwardKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+      if (e.key === backKey && currentStep > 1 && !isTeacherHeld) {
         e.preventDefault();
         goToStep(currentStep - 1);
-      } else if (e.key === 'ArrowRight' && currentStep < maxAllowedStep && !isTeacherHeld) {
+      } else if (e.key === forwardKey && currentStep < maxAllowedStep && !isTeacherHeld) {
         if (currentStep === 3 && !proofBuilt && !proofTested) return;
         e.preventDefault();
         goToStep(currentStep + 1, currentStep);

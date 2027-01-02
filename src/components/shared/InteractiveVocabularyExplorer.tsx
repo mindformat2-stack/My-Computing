@@ -125,6 +125,11 @@ export function InteractiveVocabularyExplorer({
   const [mastered, setMastered] = useState<string[]>(() => loadMasteredTerms(unit.id));
   const [burstKey, setBurstKey] = useState(0);
   const [muted, setMuted] = useState(magicSoundFx.isMuted());
+  useEffect(() => {
+    return magicSoundFx.subscribe(() => {
+      setMuted(magicSoundFx.isMuted());
+    });
+  }, []);
   const [domArabicEnabled, setDomArabicEnabled] = useState<boolean>(() =>
     typeof document !== 'undefined'
       ? Boolean(document.querySelector('[data-arabic-glossary="true"]'))
