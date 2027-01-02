@@ -1,181 +1,9 @@
-import {
-  ArrowLeft,
-  Flame,
-  Heart,
-  HelpCircle,
-  Network,
-  Pause,
-  Play,
-  RotateCcw,
-  ShieldAlert,
-  Star,
-  Trophy,
-  Zap,
-} from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Shield, Sparkles, Star, Trophy, Zap } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { dataService } from '../../../services/dataService';
 import type { Student } from '../../../types/afl';
 import { magicSoundFx } from '../../../utils/magicSoundFx';
-import { CelebrationBurst } from '../../shared/MotionPrimitives';
-import { CinematicVfxCanvas } from '../CinematicVfxCanvas';
-import {
-  FloatingScorePopups,
-  GameOverlayCard,
-  GameTelemetryBar,
-  type HowToPlayGuide,
-  type ScorePopupItem,
-} from './GameTelemetryBar';
-
-function playArcadeCue(
-  name: 'playArcadeCombo' | 'playArcadePowerUp' | 'playArcadeImpact' | 'playArcadeVictory' | 'playArcadeTick',
-  ...args: number[]
-) {
-  const fn = (magicSoundFx as unknown as Record<string, ((...a: number[]) => void) | undefined>)[name];
-  fn?.(...args);
-}
-
-interface PacketParticle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  radius: number;
-  color: string;
-  alpha: number;
-  decay: number;
-}
-
-function RetinaParticleCanvas({
-  burstNonce,
-  colors = ['#F59E0B', '#38BDF8', '#34D399', '#1E3A8A'],
-}: {
-  burstNonce: number;
-  colors?: string[];
-}) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const particlesRef = useRef<PacketParticle[]>([]);
-  const rafRef = useRef<number | null>(null);
-  const colorsRef = useRef(colors);
-  colorsRef.current = colors;
-
-  useEffect(() => {
-    if (burstNonce <= 0) return;
-    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      return;
-    }
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const w = canvas.clientWidth || 600;
-    const h = canvas.clientHeight || 360;
-    const cx = w * (0.48 + Math.random() * 0.36);
-    const cy = h * (0.22 + Math.random() * 0.56);
-    const palette = colorsRef.current;
-    for (let i = 0; i < 16; i++) {
-      const angle = (Math.PI * 2 * i) / 16 + Math.random() * 0.3;
-      const speed = 1.5 + Math.random() * 3.5;
-      particlesRef.current.push({
-        x: cx,
-        y: cy,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        radius: 2 + Math.random() * 2.8,
-        color: palette[i % palette.length],
-        alpha: 1,
-        decay: 0.03 + Math.random() * 0.02,
-      });
-    }
-    if (particlesRef.current.length > 96) {
-      particlesRef.current = particlesRef.current.slice(-96);
-    }
-  }, [burstNonce]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const syncSize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = canvas.clientWidth || 1;
-      const h = canvas.clientHeight || 1;
-      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-    };
-
-    syncSize();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncSize) : null;
-    ro?.observe(canvas);
-
-    let active = true;
-    const render = () => {
-      if (!active) return;
-      const w = canvas.clientWidth || 1;
-      const h = canvas.clientHeight || 1;
-      ctx.clearRect(0, 0, w, h);
-
-      const next: PacketParticle[] = [];
-      for (const p of particlesRef.current) {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.alpha -= p.decay;
-        if (p.alpha > 0.02) {
-          ctx.globalAlpha = Math.max(0, p.alpha);
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-          ctx.fill();
-          next.push(p);
-        }
-      }
-      ctx.globalAlpha = 1;
-      particlesRef.current = next;
-      rafRef.current = requestAnimationFrame(render);
-    };
-
-    rafRef.current = requestAnimationFrame(render);
-    return () => {
-      active = false;
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-      ro?.disconnect();
-    };
-  }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-20 h-full w-full"
-    />
-  );
-}
-
-const PACKET_DASH_HOW_TO_PLAY: HowToPlayGuide = {
-  goal: 'Route 28 live data packets to their matching destination servers (Web, Media, Code) while stopping red VIRUS packets.',
-  controls: [
-    'Keys 1, 2, 3 (or Tap Port): Switch Route',
-    'Spacebar (or Tap CORE): Firewall Trap',
-    'Tap Red VIRUS Packet: Instant Zap',
-    'P or Esc: Pause Anytime',
-  ],
-  tip: 'Keep your eyes on the central Quantum Router Core — switch lanes just before each packet crosses the junction!',
-};
-
-type PacketKind = 'web' | 'media' | 'code' | 'malware';
-type LaneIdx = 0 | 1 | 2;
-
-interface LivePacket {
-  id: number;
-  kind: PacketKind;
-  x: number; // 0..100 (% across arena)
-  sourceLane: LaneIdx;
-  targetPort: LaneIdx;
-  routed: boolean;
-  speed: number;
-}
+import { GameTelemetryBar } from './GameTelemetryBar';
 
 interface PacketDashGameProps {
   student: Student;
@@ -184,913 +12,830 @@ interface PacketDashGameProps {
   onBack: () => void;
 }
 
-const PORT_META: Record<
-  Exclude<PacketKind, 'malware'>,
-  { label: string; short: string; color: string; bg: string; border: string; glow: string }
-> = {
-  web: {
-    label: 'Web Server',
-    short: 'WEB',
-    color: '#38BDF8',
-    bg: 'bg-blue-600/30',
-    border: 'border-blue-400',
-    glow: 'shadow-[0_0_20px_rgba(56,189,248,0.55)]',
-  },
-  media: {
-    label: 'Media Cloud',
-    short: 'MEDIA',
-    color: '#FB7185',
-    bg: 'bg-strand-media/30',
-    border: 'border-red-400',
-    glow: 'shadow-[0_0_20px_rgba(251,113,133,0.55)]',
-  },
-  code: {
-    label: 'Code Lab',
-    short: 'CODE',
-    color: '#34D399',
-    bg: 'bg-emerald-600/30',
-    border: 'border-emerald-400',
-    glow: 'shadow-[0_0_20px_rgba(52,211,153,0.55)]',
-  },
-};
+type LaneIdx = 0 | 1 | 2;
+type PacketKind = 'safe' | 'gold' | 'malware';
 
-const KIND_TO_PORT: Record<Exclude<PacketKind, 'malware'>, LaneIdx> = {
-  web: 0,
-  media: 1,
-  code: 2,
-};
-
-const JUNCTION_X = 52;
-const PORT_X = 88;
-const MAX_WAVES = 3;
-
-function QuantumRouterCoreSvg({
-  firewallArmed,
-  activeColor,
-}: {
-  firewallArmed: boolean;
-  activeColor: string;
-}) {
-  const accent = firewallArmed ? '#FB7185' : activeColor;
-  return (
-    <svg viewBox="0 0 64 64" className="h-11 w-11 shrink-0" aria-hidden="true">
-      <circle
-        cx="32"
-        cy="32"
-        r="27"
-        fill="rgba(6,11,24,0.85)"
-        stroke={accent}
-        strokeWidth="2"
-        strokeDasharray="6 4"
-        className="arcade-slow-spin origin-center"
-      />
-      <polygon
-        points="32,10 50,21 50,43 32,54 14,43 14,21"
-        fill={firewallArmed ? 'rgba(224,78,50,0.3)' : 'rgba(15,23,42,0.92)'}
-        stroke={accent}
-        strokeWidth="2.2"
-      />
-      <circle cx="32" cy="32" r="9" fill={accent} fillOpacity="0.28" stroke={accent} strokeWidth="2" />
-      <circle cx="32" cy="32" r="4" fill="#FFFFFF" />
-    </svg>
-  );
+interface CanvasPacket {
+  id: number;
+  lane: LaneIdx;
+  y: number;
+  speed: number;
+  kind: PacketKind;
+  label: string;
+  pulse: number;
 }
+
+interface CanvasParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  size: number;
+  color: string;
+}
+
+interface CanvasFloatText {
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  life: number;
+  maxLife: number;
+}
+
+const LANE_LABELS = ['Port 80 · HTTP', 'Port 443 · HTTPS', 'Port 53 · DNS'] as const;
+const SAFE_LABELS = ['IMG', 'TXT', 'HTML', 'CSS', 'JSON', 'PNG'];
+const MALWARE_LABELS = ['VIRUS', 'TROJAN', 'PHISH', 'WORM'];
+const MAX_LIVES = 4;
 
 export function PacketDashGame({
   student,
   bestScore = 0,
-  mainTotalScore = 0,
   onBack,
 }: PacketDashGameProps) {
-  const isUpperKs2 = student.yearGroup === 'Year 5' || student.yearGroup === 'Year 6';
-  const [started, setStarted] = useState(false);
-  const [running, setRunning] = useState(false);
-  const [paused, setPaused] = useState(false);
-  const [gameOver, setGameOver] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [phase, setPhase] = useState<'ready' | 'playing' | 'paused' | 'gameover'>('ready');
   const [score, setScore] = useState(0);
+  const [highScore, setHighScore] = useState(bestScore);
+  const [lives, setLives] = useState(MAX_LIVES);
+  const [wave, setWave] = useState(1);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [xpEarned, setXpEarned] = useState(0);
-  const [correctActions, setCorrectActions] = useState(0);
-  const [totalActions, setTotalActions] = useState(0);
-  const [shields, setShields] = useState(4);
-  const [wave, setWave] = useState(1);
-  const [delivered, setDelivered] = useState(0);
-  const [blockedMalware, setBlockedMalware] = useState(0);
-  const [activePort, setActivePort] = useState<LaneIdx>(0);
-  const [firewallArmed, setFirewallArmed] = useState(false);
-  const [packets, setPackets] = useState<LivePacket[]>([]);
-  const [statusNote, setStatusNote] = useState(
-    'Tap a destination port (or press 1, 2, 3) to steer packets — press Space to arm the Firewall Trap!'
-  );
-  const [vfxBurst, setVfxBurst] = useState(0);
-  const [showHowToPlay, setShowHowToPlay] = useState(false);
-  const [confettiKey, setConfettiKey] = useState(0);
-  const [hitFlash, setHitFlash] = useState(false);
-  const [popups, setPopups] = useState<ScorePopupItem[]>([]);
+  const [catches, setCatches] = useState(0);
+  const [misses, setMisses] = useState(0);
+  const [shieldCooldownPct, setShieldCooldownPct] = useState(100);
+  const [shieldActive, setShieldActive] = useState(false);
 
-  const runningRef = useRef(false);
-  const activePortRef = useRef<LaneIdx>(0);
-  const firewallArmedRef = useRef(false);
-  const packetsRef = useRef<LivePacket[]>([]);
-  const scoreRef = useRef(0);
-  const streakRef = useRef(0);
-  const shieldsRef = useRef(4);
-  const waveRef = useRef(1);
-  const deliveredRef = useRef(0);
-  const blockedRef = useRef(0);
-  const nextIdRef = useRef(1);
-  const popupIdRef = useRef(1);
-  const spawnTimerRef = useRef(0);
-  const rafRef = useRef<number | null>(null);
-  const lastTimeRef = useRef(0);
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  // Mutable 60fps simulation state
+  const simRef = useRef({
+    running: false,
+    paused: false,
+    targetLane: 1 as LaneIdx,
+    shipXNorm: 0.5, // 0..1 smooth interpolated X
+    packets: [] as CanvasPacket[],
+    particles: [] as CanvasParticle[],
+    floats: [] as CanvasFloatText[],
+    nextId: 1,
+    spawnTimer: 0,
+    gridOffset: 0,
+    shieldTimer: 0,
+    shieldCooldown: 0,
+    shakeTimer: 0,
+    waveBannerTimer: 0,
+    waveBannerText: '',
+    score: 0,
+    lives: MAX_LIVES,
+    wave: 1,
+    streak: 0,
+    bestStreak: 0,
+    xpEarned: 0,
+    catches: 0,
+    misses: 0,
+    lastTime: 0,
+  });
 
+  const reducedMotionRef = useRef(false);
   useEffect(() => {
-    const el = stageRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const measure = () => {
-      setStageSize({ w: el.clientWidth, h: el.clientHeight });
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      reducedMotionRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
   }, []);
 
-  const liveBest = Math.max(bestScore, score);
-  const comboMultiplier = Math.min(5, Math.max(1, streak));
-  const accuracyPct = totalActions > 0 ? Math.min(100, Math.round((correctActions / totalActions) * 100)) : 100;
-  const activePortMeta =
-    activePort === 0 ? PORT_META.web : activePort === 1 ? PORT_META.media : PORT_META.code;
+  const laneToNormX = (lane: LaneIdx) => (lane + 0.5) / 3;
 
-  const pushPopup = useCallback(
-    (text: string, x: number, y: number, tone: ScorePopupItem['tone'] = 'emerald') => {
-      const id = popupIdRef.current++;
-      setPopups((prev) => [...prev.slice(-5), { id, text, x, y, tone }]);
-      window.setTimeout(() => {
-        setPopups((prev) => prev.filter((item) => item.id !== id));
-      }, 850);
-    },
-    []
-  );
+  const spawnBurst = (x: number, y: number, color: string, count = 18) => {
+    if (reducedMotionRef.current) return;
+    const s = simRef.current;
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const spd = 70 + Math.random() * 190;
+      s.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 0.55 + Math.random() * 0.25,
+        maxLife: 0.8,
+        size: 2.5 + Math.random() * 3.5,
+        color,
+      });
+    }
+  };
 
-  const saveScore = useCallback(
-    (finalScore: number, won: boolean) => {
-      const coins = Math.max(12, Math.round(finalScore / 10));
-      dataService.recordMiniGameReward(
-        student.code,
-        'packetDash',
-        finalScore,
-        coins,
-        finalScore >= 200 ? 1 : 0
-      );
-      if (won) {
-        setConfettiKey((k) => k + 1);
-        magicSoundFx.playVictoryFanfare();
-        playArcadeCue('playArcadeVictory');
-      } else {
-        playArcadeCue('playArcadeImpact');
-      }
-    },
-    [student.code]
-  );
+  const pushFloat = (x: number, y: number, text: string, color: string) => {
+    simRef.current.floats.push({ x, y, text, color, life: 0.95, maxLife: 0.95 });
+  };
 
-  const selectPort = useCallback((port: LaneIdx) => {
-    activePortRef.current = port;
-    firewallArmedRef.current = false;
-    setActivePort(port);
-    setFirewallArmed(false);
-    magicSoundFx.playTap();
-  }, []);
+  const finishGame = useCallback((finalScore: number, finalBestStreak: number) => {
+    simRef.current.running = false;
+    setPhase('gameover');
+    setHighScore((prev) => Math.max(prev, finalScore));
+    magicSoundFx.playArcadeVictory?.();
+    if (finalScore > 0) {
+      dataService.recordMiniGameReward(student.code, 'packetDash', finalScore, Math.min(25, Math.floor(finalScore / 20)));
+    }
+    setBestStreak(finalBestStreak);
+  }, [student.code]);
 
-  const toggleFirewall = useCallback(() => {
-    const next = !firewallArmedRef.current;
-    firewallArmedRef.current = next;
-    setFirewallArmed(next);
-    magicSoundFx.playToggle(next);
-  }, []);
+  const startGame = useCallback(() => {
+    const s = simRef.current;
+    s.running = true;
+    s.paused = false;
+    s.targetLane = 1;
+    s.shipXNorm = 0.5;
+    s.packets = [];
+    s.particles = [];
+    s.floats = [];
+    s.spawnTimer = 0.35;
+    s.shieldTimer = 0;
+    s.shieldCooldown = 0;
+    s.shakeTimer = 0;
+    s.waveBannerTimer = 1.6;
+    s.waveBannerText = 'WAVE 1 · FIBRE HIGHWAY';
+    s.score = 0;
+    s.lives = MAX_LIVES;
+    s.wave = 1;
+    s.streak = 0;
+    s.bestStreak = 0;
+    s.xpEarned = 0;
+    s.catches = 0;
+    s.misses = 0;
+    s.lastTime = performance.now();
 
-  const togglePause = useCallback(() => {
-    if (!started || gameOver) return;
-    setPaused((prev) => {
-      const next = !prev;
-      setRunning(!next);
-      return next;
-    });
-  }, [started, gameOver]);
-
-  const zapPacketDirectly = useCallback(
-    (packetId: number) => {
-      if (!runningRef.current) return;
-      const target = packetsRef.current.find((p) => p.id === packetId);
-      if (!target) return;
-      const yPct = (target.routed ? target.targetPort : target.sourceLane) === 0 ? 22 : (target.routed ? target.targetPort : target.sourceLane) === 1 ? 50 : 78;
-      if (target.kind === 'malware') {
-        packetsRef.current = packetsRef.current.filter((p) => p.id !== packetId);
-        setPackets([...packetsRef.current]);
-        const nextStreak = streakRef.current + 1;
-        const mult = Math.min(5, Math.max(1, nextStreak));
-        const gain = 40 + mult * 5;
-        const xpGain = 25;
-        streakRef.current = nextStreak;
-        scoreRef.current += gain;
-        blockedRef.current += 1;
-        setStreak(nextStreak);
-        setBestStreak((b) => Math.max(b, nextStreak));
-        setXpEarned((xp) => xp + xpGain);
-        setCorrectActions((c) => c + 1);
-        setTotalActions((t) => t + 1);
-        setScore(scoreRef.current);
-        setBlockedMalware(blockedRef.current);
-        setVfxBurst((b) => b + 1);
-        pushPopup(`+${xpGain} XP · ×${mult}`, target.x, yPct, 'amber');
-        setStatusNote(`Malware zapped! +${gain} pts, +${xpGain} XP (Combo ×${mult})`);
-        magicSoundFx.playMalwareZap();
-        playArcadeCue('playArcadeCombo', mult);
-      } else {
-        setTotalActions((t) => t + 1);
-        setStatusNote('Careful! Only zap red Malware — guide valid packets to their matching port!');
-        magicSoundFx.playGentleMiss();
-        playArcadeCue('playArcadeImpact');
-      }
-    },
-    [pushPopup]
-  );
-
-  const startOrRestart = useCallback(() => {
-    magicSoundFx.playWaveClear();
-    playArcadeCue('playArcadePowerUp');
-    packetsRef.current = [];
-    scoreRef.current = 0;
-    streakRef.current = 0;
-    shieldsRef.current = 4;
-    waveRef.current = 1;
-    deliveredRef.current = 0;
-    blockedRef.current = 0;
-    spawnTimerRef.current = 0.25;
-    activePortRef.current = 0;
-    firewallArmedRef.current = false;
-
-    setPackets([]);
     setScore(0);
+    setLives(MAX_LIVES);
+    setWave(1);
     setStreak(0);
     setBestStreak(0);
     setXpEarned(0);
-    setCorrectActions(0);
-    setTotalActions(0);
-    setShields(4);
-    setWave(1);
-    setDelivered(0);
-    setBlockedMalware(0);
-    setActivePort(0);
-    setFirewallArmed(false);
-    setGameOver(false);
-    setHitFlash(false);
-    setStarted(true);
-    setPaused(false);
-    setRunning(true);
-    runningRef.current = true;
-    setStatusNote('Wave 1 Active! Switch the router to match incoming packets.');
+    setCatches(0);
+    setMisses(0);
+    setShieldActive(false);
+    setShieldCooldownPct(100);
+    setPhase('playing');
+    magicSoundFx.playArcadePowerUp?.();
   }, []);
 
-  // Keyboard shortcuts including universal Pause (P / Esc)
+  const moveLane = useCallback((delta: -1 | 1) => {
+    const s = simRef.current;
+    if (!s.running || s.paused) return;
+    const next = Math.max(0, Math.min(2, s.targetLane + delta)) as LaneIdx;
+    if (next !== s.targetLane) {
+      s.targetLane = next;
+      magicSoundFx.playArcadeTick?.();
+    }
+  }, []);
+
+  const setLaneDirect = useCallback((lane: LaneIdx) => {
+    const s = simRef.current;
+    if (!s.running || s.paused) return;
+    if (lane !== s.targetLane) {
+      s.targetLane = lane;
+      magicSoundFx.playArcadeTick?.();
+    }
+  }, []);
+
+  const triggerFirewallShield = useCallback(() => {
+    const s = simRef.current;
+    if (!s.running || s.paused || s.shieldCooldown > 0 || s.shieldTimer > 0) return;
+    s.shieldTimer = 1.8;
+    s.shieldCooldown = 4.5;
+    setShieldActive(true);
+    setShieldCooldownPct(0);
+    magicSoundFx.playArcadePowerUp?.();
+  }, []);
+
+  // Keyboard controls
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && started && !gameOver) {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (phase !== 'playing') return;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         e.preventDefault();
-        togglePause();
-        return;
-      }
-      if (!runningRef.current) return;
-      if (e.key === '1') {
+        moveLane(-1);
+      } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
         e.preventDefault();
-        selectPort(0);
+        moveLane(1);
+      } else if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        e.preventDefault();
+        triggerFirewallShield();
+      } else if (e.key === '1') {
+        setLaneDirect(0);
       } else if (e.key === '2') {
-        e.preventDefault();
-        selectPort(1);
+        setLaneDirect(1);
       } else if (e.key === '3') {
-        e.preventDefault();
-        selectPort(2);
-      } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
-        e.preventDefault();
-        selectPort(((activePortRef.current + 2) % 3) as LaneIdx);
-      } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
-        e.preventDefault();
-        selectPort(((activePortRef.current + 1) % 3) as LaneIdx);
-      } else if (e.code === 'Space' || e.key === '0') {
-        e.preventDefault();
-        toggleFirewall();
+        setLaneDirect(2);
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [gameOver, selectPort, started, toggleFirewall, togglePause]);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [phase, moveLane, setLaneDirect, triggerFirewallShield]);
 
-  // Real-time 60fps requestAnimationFrame loop
+  // Main 60fps Canvas Loop
   useEffect(() => {
-    if (!running || gameOver || paused) {
-      runningRef.current = false;
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-      return;
-    }
-    runningRef.current = true;
-    lastTimeRef.current = performance.now();
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-    const tick = (now: number) => {
-      if (!runningRef.current) return;
-      const dt = Math.min(0.06, Math.max(0.004, (now - lastTimeRef.current) / 1000));
-      lastTimeRef.current = now;
+    let rafId = 0;
 
-      const curWave = waveRef.current;
-      const spawnInterval = Math.max(
-        isUpperKs2 ? 1.05 : 1.35,
-        (isUpperKs2 ? 2.1 : 2.55) - (curWave - 1) * 0.42
-      );
-      spawnTimerRef.current -= dt;
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth || 720;
+      const h = canvas.clientHeight || 405;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+    };
+    resize();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    ro?.observe(canvas);
 
-      const nextList = packetsRef.current.map((p) => ({ ...p }));
+    const drawFrame = (now: number) => {
+      const s = simRef.current;
+      const dt = Math.min(0.05, Math.max(0.001, (now - (s.lastTime || now)) / 1000));
+      s.lastTime = now;
 
-      if (spawnTimerRef.current <= 0) {
-        spawnTimerRef.current = spawnInterval;
-        const pool: PacketKind[] =
-          curWave === 1
-            ? ['web', 'media', 'code', 'web', 'media']
-            : ['web', 'media', 'code', 'malware', 'web', 'media', 'code'];
-        const kind = pool[Math.floor(Math.random() * pool.length)];
-        const sourceLane = Math.floor(Math.random() * 3) as LaneIdx;
-        const baseSpeed = isUpperKs2 ? 18 : 14;
-        nextList.push({
-          id: nextIdRef.current++,
-          kind,
-          x: 6,
-          sourceLane,
-          targetPort: sourceLane,
-          routed: false,
-          speed: baseSpeed + (curWave - 1) * 4.5 + Math.random() * 2.5,
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.width / dpr;
+      const h = canvas.height / dpr;
+      const shipY = h - 62;
+      const laneW = w / 3;
+
+      // Update simulation when playing
+      if (s.running && !s.paused) {
+        const targetXNorm = laneToNormX(s.targetLane);
+        s.shipXNorm += (targetXNorm - s.shipXNorm) * Math.min(1, dt * 16);
+        s.gridOffset = (s.gridOffset + dt * (150 + s.wave * 38)) % 44;
+
+        if (s.shieldTimer > 0) {
+          s.shieldTimer = Math.max(0, s.shieldTimer - dt);
+          if (s.shieldTimer === 0) setShieldActive(false);
+        }
+        if (s.shieldCooldown > 0) {
+          s.shieldCooldown = Math.max(0, s.shieldCooldown - dt);
+          setShieldCooldownPct(Math.round(((4.5 - s.shieldCooldown) / 4.5) * 100));
+        }
+        if (s.shakeTimer > 0) s.shakeTimer = Math.max(0, s.shakeTimer - dt);
+        if (s.waveBannerTimer > 0) s.waveBannerTimer = Math.max(0, s.waveBannerTimer - dt);
+
+        // Spawn packets
+        s.spawnTimer -= dt;
+        if (s.spawnTimer <= 0) {
+          const lane = Math.floor(Math.random() * 3) as LaneIdx;
+          const r = Math.random();
+          const malwareChance = Math.min(0.42, 0.24 + s.wave * 0.04);
+          const kind: PacketKind = r < malwareChance ? 'malware' : r > 0.86 ? 'gold' : 'safe';
+          const label =
+            kind === 'malware'
+              ? MALWARE_LABELS[Math.floor(Math.random() * MALWARE_LABELS.length)]
+              : kind === 'gold'
+                ? 'STAR'
+                : SAFE_LABELS[Math.floor(Math.random() * SAFE_LABELS.length)];
+          s.packets.push({
+            id: s.nextId++,
+            lane,
+            y: -30,
+            speed: (165 + s.wave * 34 + Math.random() * 35),
+            kind,
+            label,
+            pulse: Math.random() * Math.PI * 2,
+          });
+          s.spawnTimer = Math.max(0.42, 1.08 - s.wave * 0.11);
+        }
+
+        // Update packets & collisions
+        const shipX = s.shipXNorm * w;
+        const remaining: CanvasPacket[] = [];
+        for (const p of s.packets) {
+          p.y += p.speed * dt;
+          p.pulse += dt * 6;
+          const px = laneToNormX(p.lane) * w;
+          const distY = Math.abs(p.y - shipY);
+          const distX = Math.abs(px - shipX);
+
+          if (distY < 34 && distX < laneW * 0.38) {
+            if (p.kind === 'malware') {
+              if (s.shieldTimer > 0) {
+                const mult = Math.min(5, 1 + Math.floor(s.streak / 3));
+                const pts = 40 * mult;
+                s.score += pts;
+                s.streak += 1;
+                s.bestStreak = Math.max(s.bestStreak, s.streak);
+                s.xpEarned += 15;
+                s.catches += 1;
+                setScore(s.score);
+                setStreak(s.streak);
+                setBestStreak(s.bestStreak);
+                setXpEarned(s.xpEarned);
+                setCatches(s.catches);
+                spawnBurst(px, p.y, '#F59E0B', 24);
+                pushFloat(px, p.y - 12, `BLOCKED +${pts}`, '#FBBF24');
+                magicSoundFx.playArcadeCombo?.(s.streak);
+              } else {
+                s.lives = Math.max(0, s.lives - 1);
+                s.streak = 0;
+                s.misses += 1;
+                s.shakeTimer = 0.28;
+                setLives(s.lives);
+                setStreak(0);
+                setMisses(s.misses);
+                spawnBurst(px, p.y, '#EF4444', 22);
+                pushFloat(px, p.y - 12, 'MALWARE HIT!', '#F87171');
+                magicSoundFx.playArcadeImpact?.();
+                if (s.lives <= 0) {
+                  finishGame(s.score, s.bestStreak);
+                }
+              }
+            } else {
+              s.streak += 1;
+              s.bestStreak = Math.max(s.bestStreak, s.streak);
+              const mult = Math.min(5, 1 + Math.floor(s.streak / 3));
+              const base = p.kind === 'gold' ? 50 : 15;
+              const pts = base * mult;
+              s.score += pts;
+              s.xpEarned += p.kind === 'gold' ? 20 : 8;
+              s.catches += 1;
+
+              const nextWave = Math.min(5, 1 + Math.floor(s.catches / 10));
+              if (nextWave > s.wave) {
+                s.wave = nextWave;
+                s.waveBannerTimer = 1.8;
+                s.waveBannerText = `WAVE ${nextWave} · TURBO SPEED!`;
+                setWave(nextWave);
+                magicSoundFx.playArcadeVictory?.();
+              } else if (p.kind === 'gold') {
+                magicSoundFx.playArcadePowerUp?.();
+              } else {
+                magicSoundFx.playArcadeCombo?.(s.streak);
+              }
+
+              setScore(s.score);
+              setStreak(s.streak);
+              setBestStreak(s.bestStreak);
+              setXpEarned(s.xpEarned);
+              setCatches(s.catches);
+              spawnBurst(px, p.y, p.kind === 'gold' ? '#F59E0B' : '#38BDF8', p.kind === 'gold' ? 26 : 16);
+              pushFloat(px, p.y - 10, `+${pts}${mult > 1 ? ` ×${mult}` : ''}`, p.kind === 'gold' ? '#FBBF24' : '#7DD3FC');
+            }
+            continue;
+          }
+
+          if (p.y > h + 36) {
+            if (p.kind === 'safe') {
+              s.streak = 0;
+              s.misses += 1;
+              setStreak(0);
+              setMisses(s.misses);
+            }
+            continue;
+          }
+          remaining.push(p);
+        }
+        s.packets = remaining;
+
+        // Update particles
+        s.particles = s.particles.filter((pt) => {
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          return pt.life > 0;
+        });
+
+        // Update floating texts
+        s.floats = s.floats.filter((fl) => {
+          fl.y -= 48 * dt;
+          fl.life -= dt;
+          return fl.life > 0;
         });
       }
 
-      const survivors: LivePacket[] = [];
-      let didHit = false;
+      // --- RENDER 60FPS ARCADE SCENE ---
+      ctx.save();
+      ctx.scale(dpr, dpr);
 
-      for (const p of nextList) {
-        const prevX = p.x;
-        p.x += p.speed * dt;
+      if (s.shakeTimer > 0 && !reducedMotionRef.current) {
+        const mag = s.shakeTimer * 18;
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
 
-        if (!p.routed && prevX < JUNCTION_X && p.x >= JUNCTION_X) {
-          p.routed = true;
-          if (firewallArmedRef.current) {
-            if (p.kind === 'malware') {
-              const nextStreak = streakRef.current + 1;
-              const mult = Math.min(5, Math.max(1, nextStreak));
-              const pts = 45 + mult * 5;
-              const xpGain = 25;
-              streakRef.current = nextStreak;
-              scoreRef.current += pts;
-              blockedRef.current += 1;
-              setStreak(nextStreak);
-              setBestStreak((b) => Math.max(b, nextStreak));
-              setXpEarned((xp) => xp + xpGain);
-              setCorrectActions((c) => c + 1);
-              setTotalActions((t) => t + 1);
-              setScore(scoreRef.current);
-              setBlockedMalware(blockedRef.current);
-              setVfxBurst((b) => b + 1);
-              pushPopup(`+${xpGain} XP · ×${mult}`, JUNCTION_X, 50, 'amber');
-              setStatusNote(`Firewall Trap blocked Malware! +${xpGain} XP (Combo ×${mult})`);
-              magicSoundFx.playMalwareZap();
-              playArcadeCue('playArcadeCombo', mult);
-              continue;
-            } else {
-              streakRef.current = 0;
-              shieldsRef.current = Math.max(0, shieldsRef.current - 1);
-              setStreak(0);
-              setTotalActions((t) => t + 1);
-              setShields(shieldsRef.current);
-              didHit = true;
-              pushPopup('-1 SHIELD', JUNCTION_X, 50, 'rose');
-              setStatusNote('Oops! Firewall Trap burned a safe packet — switch it OFF for valid traffic.');
-              magicSoundFx.playShieldHit();
-              playArcadeCue('playArcadeImpact');
-              continue;
-            }
-          }
-          p.targetPort = activePortRef.current;
+      // Deep Navy -> Royal Blue Space Highway Background
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#060B18');
+      bg.addColorStop(0.55, '#0F172A');
+      bg.addColorStop(1, '#1E3A8A');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Scrolling horizontal fibre-optic speed lines
+      ctx.strokeStyle = 'rgba(96, 165, 250, 0.14)';
+      ctx.lineWidth = 1;
+      for (let y = s.gridOffset; y < h; y += 44) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      // 3 Glowing Highway Lanes
+      for (let i = 0; i < 3; i++) {
+        const lx = i * laneW;
+        const isCurrent = s.targetLane === i && s.running;
+        if (isCurrent) {
+          const laneGlow = ctx.createLinearGradient(lx, 0, lx, h);
+          laneGlow.addColorStop(0, 'rgba(37, 84, 212, 0.04)');
+          laneGlow.addColorStop(1, 'rgba(245, 158, 11, 0.18)');
+          ctx.fillStyle = laneGlow;
+          ctx.fillRect(lx + 2, 0, laneW - 4, h);
         }
 
-        if (p.x >= PORT_X) {
-          const laneY = p.targetPort === 0 ? 22 : p.targetPort === 1 ? 50 : 78;
-          if (p.kind === 'malware') {
-            streakRef.current = 0;
-            shieldsRef.current = Math.max(0, shieldsRef.current - 1);
-            setStreak(0);
-            setTotalActions((t) => t + 1);
-            setShields(shieldsRef.current);
-            didHit = true;
-            pushPopup('BREACH -1', PORT_X - 6, laneY, 'rose');
-            setStatusNote('Malware breached the Server! Tap red Malware or arm the Firewall Trap!');
-            magicSoundFx.playShieldHit();
-            playArcadeCue('playArcadeImpact');
-          } else {
-            const expectedPort = KIND_TO_PORT[p.kind];
-            if (p.targetPort === expectedPort) {
-              const nextStreak = streakRef.current + 1;
-              const mult = Math.min(5, Math.max(1, nextStreak));
-              const pts = 25 + mult * 5;
-              const xpGain = mult >= 3 ? 25 : 10;
-              streakRef.current = nextStreak;
-              scoreRef.current += pts;
-              deliveredRef.current += 1;
-              setStreak(nextStreak);
-              setBestStreak((b) => Math.max(b, nextStreak));
-              setXpEarned((xp) => xp + xpGain);
-              setCorrectActions((c) => c + 1);
-              setTotalActions((t) => t + 1);
-              setScore(scoreRef.current);
-              setDelivered(deliveredRef.current);
-              setVfxBurst((b) => b + 1);
-              pushPopup(mult >= 2 ? `+${xpGain} XP · ×${mult}` : `+${xpGain} XP`, PORT_X - 6, laneY, mult >= 3 ? 'amber' : 'emerald');
-              if (nextStreak >= 3) magicSoundFx.playComboRise(nextStreak);
-              else magicSoundFx.playPacketRoute();
-              playArcadeCue('playArcadeCombo', mult);
-              setStatusNote(`Routed ${PORT_META[p.kind].short} packet cleanly! +${pts} pts (+${xpGain} XP)`);
-            } else {
-              streakRef.current = 0;
-              shieldsRef.current = Math.max(0, shieldsRef.current - 1);
-              setStreak(0);
-              setTotalActions((t) => t + 1);
-              setShields(shieldsRef.current);
-              didHit = true;
-              pushPopup('WRONG PORT', PORT_X - 6, laneY, 'rose');
-              setStatusNote(`Wrong port! ${PORT_META[p.kind].short} needed ${PORT_META[p.kind].label}.`);
-              magicSoundFx.playShieldHit();
-              playArcadeCue('playArcadeImpact');
-            }
-          }
-          continue;
+        // Lane divider rails
+        if (i > 0) {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.setLineDash([10, 10]);
+          ctx.beginPath();
+          ctx.moveTo(lx, 0);
+          ctx.lineTo(lx, h);
+          ctx.stroke();
+          ctx.setLineDash([]);
         }
 
-        survivors.push(p);
+        // Top port label pill
+        ctx.fillStyle = isCurrent ? 'rgba(245, 158, 11, 0.92)' : 'rgba(15, 23, 42, 0.72)';
+        const pillW = Math.min(laneW - 16, 140);
+        const pillX = lx + (laneW - pillW) / 2;
+        ctx.beginPath();
+        ctx.roundRect(pillX, 10, pillW, 24, 12);
+        ctx.fill();
+        ctx.fillStyle = isCurrent ? '#0F172A' : '#CBD5E1';
+        ctx.font = '700 11px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(LANE_LABELS[i], lx + laneW / 2, 22);
       }
 
-      if (didHit) {
-        setHitFlash(true);
-        window.setTimeout(() => setHitFlash(false), 260);
+      // Render Packets
+      for (const p of s.packets) {
+        const px = laneToNormX(p.lane) * w;
+        const r = p.kind === 'gold' ? 20 : 18;
+        const glow = p.kind === 'malware' ? '#EF4444' : p.kind === 'gold' ? '#F59E0B' : '#38BDF8';
+
+        // Outer neon halo
+        ctx.save();
+        ctx.shadowColor = glow;
+        ctx.shadowBlur = 18;
+        ctx.fillStyle =
+          p.kind === 'malware'
+            ? '#DC2626'
+            : p.kind === 'gold'
+              ? '#F59E0B'
+              : '#2563EB';
+        ctx.beginPath();
+        if (p.kind === 'malware') {
+          // Spiky virus polygon
+          for (let k = 0; k < 8; k++) {
+            const a = (k * Math.PI) / 4 + p.pulse * 0.4;
+            const rad = k % 2 === 0 ? r + 4 : r - 5;
+            const vx = px + Math.cos(a) * rad;
+            const vy = p.y + Math.sin(a) * rad;
+            if (k === 0) ctx.moveTo(vx, vy);
+            else ctx.lineTo(vx, vy);
+          }
+          ctx.closePath();
+        } else {
+          ctx.arc(px, p.y, r, 0, Math.PI * 2);
+        }
+        ctx.fill();
+
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+
+        // Packet label
+        ctx.fillStyle = p.kind === 'gold' ? '#0F172A' : '#FFFFFF';
+        ctx.font = '800 10px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.label, px, p.y);
       }
 
-      const totalCleared = deliveredRef.current + blockedRef.current;
-      const nextWave = totalCleared >= 18 ? 3 : totalCleared >= 8 ? 2 : 1;
-      if (nextWave > waveRef.current && nextWave <= MAX_WAVES) {
-        waveRef.current = nextWave;
-        setWave(nextWave);
-        setStatusNote(`Wave ${nextWave}! Traffic speed increased — stay sharp!`);
-        magicSoundFx.playWaveClear();
+      // Render Player Router Core Ship
+      const shipX = s.shipXNorm * w;
+      ctx.save();
+      // Engine thruster flame
+      const flameH = 14 + Math.sin(now * 0.03) * 5;
+      const flameGrad = ctx.createLinearGradient(shipX, shipY + 18, shipX, shipY + 18 + flameH);
+      flameGrad.addColorStop(0, '#FBBF24');
+      flameGrad.addColorStop(1, 'rgba(37, 84, 212, 0)');
+      ctx.fillStyle = flameGrad;
+      ctx.beginPath();
+      ctx.moveTo(shipX - 10, shipY + 18);
+      ctx.lineTo(shipX + 10, shipY + 18);
+      ctx.lineTo(shipX, shipY + 20 + flameH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Active Firewall Shield Dome
+      if (s.shieldTimer > 0) {
+        ctx.strokeStyle = '#FBBF24';
+        ctx.lineWidth = 3.5;
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+        ctx.shadowColor = '#F59E0B';
+        ctx.shadowBlur = 22;
+        ctx.beginPath();
+        ctx.arc(shipX, shipY, 38, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
       }
 
-      if (shieldsRef.current <= 0) {
-        packetsRef.current = [];
-        setPackets([]);
-        setRunning(false);
-        setGameOver(true);
-        runningRef.current = false;
-        saveScore(scoreRef.current, false);
-        return;
+      // Hexagonal Royal Blue & Warm Gold Router Core
+      ctx.shadowColor = '#38BDF8';
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = '#1E3A8A';
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (Math.PI / 3) * k - Math.PI / 6;
+        const vx = shipX + Math.cos(a) * 24;
+        const vy = shipY + Math.sin(a) * 24;
+        if (k === 0) ctx.moveTo(vx, vy);
+        else ctx.lineTo(vx, vy);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing core centre
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(shipX, shipY, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Render Particles
+      for (const pt of s.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
 
-      if (totalCleared >= 28) {
-        packetsRef.current = [];
-        setPackets([]);
-        setRunning(false);
-        setGameOver(true);
-        runningRef.current = false;
-        const finalWithBonus = scoreRef.current + shieldsRef.current * 25;
-        saveScore(finalWithBonus, true);
-        setScore(finalWithBonus);
-        setStatusNote('Network Secured! All 3 waves routed with zero meltdown.');
-        return;
+      // Render Floating Score Popups
+      for (const fl of s.floats) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, fl.life / fl.maxLife);
+        ctx.fillStyle = fl.color;
+        ctx.font = '900 14px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(fl.text, fl.x, fl.y);
+        ctx.restore();
       }
 
-      packetsRef.current = survivors;
-      setPackets(survivors);
-      rafRef.current = requestAnimationFrame(tick);
+      // Wave Banner
+      if (s.waveBannerTimer > 0 && s.running) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, s.waveBannerTimer);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(w / 2 - 140, h / 2 - 24, 280, 48, 24);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FBBF24';
+        ctx.font = '900 15px "Bricolage Grotesque", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(s.waveBannerText, w / 2, h / 2);
+        ctx.restore();
+      }
+
+      ctx.restore();
+      rafId = requestAnimationFrame(drawFrame);
     };
 
-    rafRef.current = requestAnimationFrame(tick);
+    rafId = requestAnimationFrame(drawFrame);
     return () => {
-      runningRef.current = false;
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      cancelAnimationFrame(rafId);
+      ro?.disconnect();
     };
-  }, [running, gameOver, paused, isUpperKs2, pushPopup, saveScore]);
+  }, [finishGame]);
+
+  const handleCanvasPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (phase !== 'playing') return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+    const lane = Math.min(2, Math.max(0, Math.floor(relX * 3))) as LaneIdx;
+    setLaneDirect(lane);
+  };
+
+  const comboMult = Math.min(5, 1 + Math.floor(streak / 3));
+  const totalAttempts = catches + misses;
+  const accuracyPct = totalAttempts > 0 ? Math.round((catches / totalAttempts) * 100) : 100;
+  const stars = score >= 600 ? 3 : score >= 250 ? 2 : score > 0 ? 1 : 0;
 
   return (
-    <div className="flex flex-1 flex-col gap-2.5 relative" data-custom-sfx="true">
-      <CelebrationBurst triggerKey={confettiKey} />
+    <div className="space-y-4">
+      {/* Top Arcade Cabinet Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onBack}
+          className="tactile-btn-secondary min-h-[48px] px-4 text-xs font-extrabold"
+        >
+          <ArrowLeft className="h-4 w-4 shrink-0" />
+          <span>Back to Arcade</span>
+        </button>
 
-      {/* Compact Cyber Network HUD */}
-      <section className="rounded-2xl border border-blue-400/40 bg-slate-900/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2 shadow-lg">
-        <div className="flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            onClick={onBack}
-            className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 text-xs font-extrabold text-white hover:bg-white/20 shrink-0"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Hub</span>
-          </button>
-          <span className="pointer-events-none select-none rounded-lg border border-blue-400/35 bg-blue-500/15 px-2.5 py-1 font-mono text-xs font-extrabold text-blue-300 shrink-0">
-            Wave {wave}/{MAX_WAVES}
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-900/90 px-3 py-1.5 font-mono text-xs font-extrabold text-amber-300 shadow-xs">
+            <Zap className="h-3.5 w-3.5" />
+            <span>Wave {wave} / 5</span>
           </span>
-        </div>
-
-        <GameTelemetryBar
-          compact
-          combo={comboMultiplier}
-          xpEarned={xpEarned}
-          items={[
-            {
-              label: 'Hearts',
-              tone: 'rose',
-              value: (
-                <span className="inline-flex items-center gap-0.5">
-                  {Array.from({ length: 4 }).map((_, i) => (
-                    <Heart
-                      key={i}
-                      className={`h-3.5 w-3.5 ${
-                        i < shields ? 'fill-red-500 text-red-400' : 'text-slate-700'
-                      }`}
-                    />
-                  ))}
-                </span>
-              ),
-            },
-            {
-              label: 'Score',
-              value: score,
-              tone: 'emerald',
-              icon:
-                streak >= 2 ? (
-                  <Flame className="h-3.5 w-3.5 text-amber-300" />
-                ) : (
-                  <Trophy className="h-3.5 w-3.5 text-amber-300" />
-                ),
-            },
-            {
-              label: 'Best',
-              value: liveBest,
-              tone: 'amber',
-            },
-            {
-              label: 'Total',
-              value: mainTotalScore,
-              tone: 'blue',
-              icon: <Star className="h-3.5 w-3.5 text-blue-300 fill-blue-300" />,
-              hideBelowSm: true,
-            },
-          ]}
-        />
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              if (started && !gameOver && !paused) togglePause();
-              setShowHowToPlay(true);
-            }}
-            className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25"
-          >
-            <HelpCircle className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">How to Play</span>
-          </button>
-          {started && !gameOver && (
+          {phase === 'playing' || phase === 'paused' ? (
             <button
               type="button"
               onClick={() => {
-                setShowHowToPlay(false);
-                togglePause();
+                const nextPaused = !simRef.current.paused;
+                simRef.current.paused = nextPaused;
+                setPhase(nextPaused ? 'paused' : 'playing');
               }}
-              className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 text-xs font-extrabold text-white hover:bg-white/20"
+              className="tactile-btn-secondary min-h-[48px] px-4 text-xs font-extrabold"
             >
-              {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
-              <span className="hidden sm:inline">{paused ? 'Resume' : 'Pause'}</span>
+              {phase === 'paused' ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+              <span>{phase === 'paused' ? 'Resume' : 'Pause'}</span>
             </button>
-          )}
+          ) : null}
         </div>
-      </section>
+      </div>
 
-      {/* Live Fibre-Optic Switchboard Arena */}
-      <section
-        className={`relative flex-1 flex flex-col overflow-hidden rounded-2xl border-2 bg-slate-950 p-3 sm:p-4 text-white shadow-2xl gap-3 transition-colors ${
-          hitFlash ? 'border-red-500' : 'border-blue-400/50'
-        }`}
-      >
-        <CinematicVfxCanvas
-          mode="crack"
-          burstNonce={vfxBurst}
-          colors={['#38BDF8', '#34D399', '#FB7185', '#F59E0B']}
-          className="pointer-events-none absolute inset-0 z-20"
+      {/* Supreme Liquid Glass Telemetry HUD */}
+      <GameTelemetryBar
+        combo={comboMult}
+        xpEarned={xpEarned}
+        accuracyPct={accuracyPct}
+        items={[
+          { label: 'Score', value: score.toLocaleString(), tone: 'blue' },
+          { label: 'Best', value: Math.max(highScore, score).toLocaleString(), tone: 'amber' },
+          { label: 'Shields', value: `${'❤️'.repeat(lives)}${'🖤'.repeat(Math.max(0, MAX_LIVES - lives))}`, tone: 'rose' },
+          { label: 'Streak', value: `${streak}`, tone: 'emerald' },
+        ]}
+      />
+
+      {/* Full-Canvas 60fps Interactive Arcade Arena */}
+      <div className="relative overflow-hidden rounded-3xl border-2 border-blue-900/40 dark:border-amber-400/35 bg-slate-950 shadow-2xl">
+        <canvas
+          ref={canvasRef}
+          onPointerDown={handleCanvasPointer}
+          className="block h-[380px] sm:h-[440px] w-full cursor-pointer touch-none"
+          aria-label="Packet Dash 60fps interactive arcade canvas"
         />
-        <RetinaParticleCanvas
-          burstNonce={vfxBurst}
-          colors={['#F59E0B', '#38BDF8', '#34D399', '#1E3A8A']}
-        />
 
-        {/* Status Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-500/30 bg-slate-900/85 px-3.5 py-2 text-xs font-bold">
-          <span className="text-blue-100 flex items-center gap-2">
-            <Network className="h-4 w-4 text-blue-300 shrink-0" />
-            {statusNote}
-          </span>
-          <span className="pointer-events-none select-none font-mono text-xs text-slate-300 tabular-nums">
-            Routed: {delivered} · Zapped: {blockedMalware} / 28
-          </span>
-        </div>
-
-        {/* Full-Height Interactive Switchboard Canvas */}
-        <div
-          ref={stageRef}
-          className="relative flex-1 min-h-[400px] h-[clamp(400px,calc(100dvh-265px),620px)] w-full overflow-hidden rounded-2xl border border-blue-400/35 bg-[radial-gradient(circle_at_30%_20%,rgba(37,84,212,0.28),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(15,139,109,0.25),transparent_55%),#020617] select-none"
-        >
-          <FloatingScorePopups popups={popups} />
-
-          {/* Animated SVG Fibre-Optic Conduits */}
-          <svg
-            viewBox="0 0 1000 360"
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-0 h-full w-full"
-            aria-hidden="true"
-          >
-            {[0, 1, 2].map((lane) => {
-              const y = lane === 0 ? 79 : lane === 1 ? 180 : 281;
-              const isSelectedPort = !firewallArmed && activePort === lane;
-              const portKey = lane === 0 ? 'web' : lane === 1 ? 'media' : 'code';
-              const meta = PORT_META[portKey];
-              return (
-                <g key={lane}>
-                  <line
-                    x1="0"
-                    y1={y}
-                    x2="520"
-                    y2={y}
-                    stroke="rgba(148,163,184,0.35)"
-                    strokeWidth="6"
-                  />
-                  <line
-                    x1="0"
-                    y1={y}
-                    x2="520"
-                    y2={y}
-                    stroke="#38BDF8"
-                    strokeOpacity="0.45"
-                    strokeWidth="2.5"
-                    strokeDasharray="10 14"
-                    className="arcade-fibre-flow"
-                  />
-                  <path
-                    d={`M 520 180 C 620 180, 620 ${y}, 880 ${y}`}
-                    fill="none"
-                    stroke={isSelectedPort ? meta.color : 'rgba(71,85,105,0.4)'}
-                    strokeWidth={isSelectedPort ? 7 : 4}
-                    strokeOpacity={isSelectedPort ? 0.9 : 0.6}
-                  />
-                  {isSelectedPort && (
-                    <path
-                      d={`M 520 180 C 620 180, 620 ${y}, 880 ${y}`}
-                      fill="none"
-                      stroke="#FFFFFF"
-                      strokeWidth="2.5"
-                      strokeDasharray="10 14"
-                      className="arcade-fibre-flow"
-                    />
-                  )}
-                </g>
-              );
-            })}
-          </svg>
-
-          {/* 3 Tappable Destination Server Ports */}
-          {[0, 1, 2].map((lane) => {
-            const topPct = lane === 0 ? 22 : lane === 1 ? 50 : 78;
-            const isSelectedPort = !firewallArmed && activePort === lane;
-            const portKey = lane === 0 ? 'web' : lane === 1 ? 'media' : 'code';
-            const meta = PORT_META[portKey];
-            return (
-              <button
-                key={lane}
-                type="button"
-                onClick={() => selectPort(lane as LaneIdx)}
-                style={{ top: `${topPct}%` }}
-                className={`absolute right-2 sm:right-3 -translate-y-1/2 flex h-16 w-24 sm:w-32 flex-col items-center justify-center rounded-2xl border-2 px-1.5 text-center transition-all ${
-                  isSelectedPort
-                    ? `${meta.border} ${meta.bg} ${meta.glow} scale-105 text-white`
-                    : 'border-slate-700 bg-slate-900/90 text-slate-300 hover:border-slate-400'
-                }`}
-              >
-                <span className="font-mono text-xs font-black opacity-80">KEY {lane + 1}</span>
-                <span className="font-display text-xs sm:text-sm font-black leading-tight">
-                  {meta.short}
-                </span>
-              </button>
-            );
-          })}
-
-          {/* Central Quantum Router Core Junction */}
-          <div
-            style={{ left: `${JUNCTION_X}%` }}
-            className={`absolute inset-y-4 -translate-x-1/2 w-16 sm:w-20 rounded-2xl border-2 flex flex-col items-center justify-center gap-1.5 z-10 transition-all ${
-              firewallArmed
-                ? 'border-red-400 bg-strand-media/35 shadow-[0_0_28px_rgba(244,63,94,0.6)]'
-                : 'border-amber-300/70 bg-slate-900/92 shadow-[0_0_22px_rgba(250,204,21,0.3)]'
-            }`}
-          >
+        {/* Ready Overlay */}
+        {phase === 'ready' && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 p-6 text-center backdrop-blur-md">
+            <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3 py-1 font-mono text-xs font-black text-slate-950">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>60FPS FIBRE-OPTIC ARCADE</span>
+            </span>
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
+              Packet Dash: Turbo Router
+            </h2>
+            <p className="mt-2 max-w-md text-xs sm:text-sm font-medium text-blue-100 leading-relaxed">
+              Glide across 3 network ports with <strong>Arrow Keys</strong> or <strong>Tap</strong>. Catch <strong>Blue Data</strong> &amp; <strong>Gold Stars</strong>, and trigger your <strong>Firewall Shield (Space)</strong> to smash Red Malware!
+            </p>
             <button
               type="button"
-              onClick={toggleFirewall}
-              className="flex h-full w-full flex-col items-center justify-center gap-1 px-1 text-center"
-              title="Toggle Firewall Trap (Spacebar)"
+              onClick={startGame}
+              className="mt-5 inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border-b-4 border-amber-700 bg-amber-400 px-8 text-base font-black text-slate-950 shadow-xl transition-all hover:bg-amber-300 active:border-b-0 active:translate-y-[3px]"
             >
-              <QuantumRouterCoreSvg
-                firewallArmed={firewallArmed}
-                activeColor={activePortMeta.color}
-              />
-              <span className="font-mono text-xs font-black leading-tight text-white">
-                {firewallArmed ? 'TRAP' : 'CORE'}
-              </span>
-              <span className="font-mono text-xs font-bold text-amber-200/90">[SPACE]</span>
+              <Play className="h-5 w-5 fill-slate-950" />
+              <span>Start Mission</span>
             </button>
           </div>
+        )}
 
-          {/* Live Moving Data Packets */}
-          {packets.map((p) => {
-            const drawLane = p.routed ? p.targetPort : p.sourceLane;
-            const topPct = drawLane === 0 ? 22 : drawLane === 1 ? 50 : 78;
-            const isMalware = p.kind === 'malware';
-            const meta = p.kind === 'malware' ? null : PORT_META[p.kind];
-            const useGpuTransform = stageSize.w > 0 && stageSize.h > 0;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => zapPacketDirectly(p.id)}
-                style={
-                  useGpuTransform
-                    ? {
-                        left: 0,
-                        top: 0,
-                        transform: `translate3d(${((p.x / 100) * stageSize.w).toFixed(1)}px, ${((topPct / 100) * stageSize.h).toFixed(1)}px, 0) translate(-50%, -50%)`,
-                        willChange: 'transform',
-                      }
-                    : {
-                        left: `${p.x}%`,
-                        top: `${topPct}%`,
-                      }
-                }
-                className={`absolute z-20 ${useGpuTransform ? '' : '-translate-x-1/2 -translate-y-1/2'} flex h-11 sm:h-12 min-w-[62px] items-center justify-center gap-1 rounded-xl border-2 px-2.5 font-mono text-xs font-black transition-transform active:scale-90 ${
-                  isMalware
-                    ? 'border-red-300 bg-gradient-to-br from-strand-media to-red-900 text-white shadow-[0_0_18px_rgba(244,63,94,0.85)] cursor-crosshair animate-pulse'
-                    : `${meta!.border} bg-slate-900/95 text-white ${meta!.glow}`
-                }`}
-                title={
-                  isMalware
-                    ? 'Tap to Zap Malware!'
-                    : `${meta!.short} Packet — Route to ${meta!.label}`
-                }
-              >
-                {isMalware ? (
-                  <ShieldAlert className="h-3.5 w-3.5" />
-                ) : (
-                  <Zap className="h-3.5 w-3.5" style={{ color: meta!.color }} />
-                )}
-                <span>{isMalware ? 'VIRUS' : meta!.short}</span>
-              </button>
-            );
-          })}
-
-          {/* Start / How to Play / Pause / Game Over Overlay */}
-          {(!started || paused || showHowToPlay || gameOver) && (
-            <GameOverlayCard
-              eyebrow={
-                showHowToPlay
-                  ? 'Game Guide'
-                  : gameOver
-                    ? shields > 0
-                      ? 'Network Secured'
-                      : 'Server Overloaded'
-                    : paused
-                      ? 'Game Paused'
-                      : 'Mission Briefing'
-              }
-              title={
-                showHowToPlay
-                  ? 'Packet Dash Arcade'
-                  : gameOver
-                    ? `Score: ${score} pts`
-                    : paused
-                      ? 'Router Standing By'
-                      : 'Packet Dash Arcade'
-              }
-              description={
-                showHowToPlay
-                  ? 'Act as the school network’s Quantum Router — guide good packets to their servers and zap incoming malware.'
-                  : gameOver
-                    ? `Routed ${delivered} valid packets and blocked ${blockedMalware} malware threats. Best score (${liveBest}) saved!`
-                    : paused
-                      ? 'Press P, Esc, or Resume to restart packet traffic through the Quantum Router Core.'
-                      : 'Guide live Web, Media, and Code packets to the right destination ports before they reach the junction!'
-              }
-              accent={gameOver ? (shields > 0 ? 'emerald' : 'rose') : paused ? 'amber' : 'blue'}
-              howToPlay={!gameOver && (!started || showHowToPlay) ? PACKET_DASH_HOW_TO_PLAY : undefined}
-              stats={
-                gameOver
-                  ? [
-                      { label: 'Final Score', value: score, tone: 'emerald' },
-                      { label: 'Best Streak', value: `×${Math.min(5, Math.max(1, bestStreak))}`, tone: 'amber' },
-                      { label: 'Accuracy', value: `${accuracyPct}%`, tone: 'blue' },
-                      { label: 'XP Earned', value: `+${xpEarned} XP`, tone: 'amber' },
-                    ]
-                  : undefined
-              }
+        {/* Paused Overlay */}
+        {phase === 'paused' && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 p-6 text-center backdrop-blur-md">
+            <h2 className="font-display text-2xl font-extrabold text-white">Mission Paused</h2>
+            <button
+              type="button"
+              onClick={() => {
+                simRef.current.paused = false;
+                setPhase('playing');
+              }}
+              className="mt-4 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border-b-4 border-amber-700 bg-amber-400 px-6 text-sm font-black text-slate-950 active:border-b-0 active:translate-y-[3px]"
             >
-              {showHowToPlay && started && !gameOver ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowHowToPlay(false);
-                    if (paused) togglePause();
-                  }}
-                  className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-emerald-700 bg-emerald-500 px-6 text-sm font-black text-slate-950 shadow-lg transition-all hover:bg-emerald-400 active:border-b-0 active:translate-y-[3px]"
-                >
-                  <Play className="h-4 w-4" />
-                  <span>Resume Routing</span>
-                </button>
-              ) : paused ? (
-                <button
-                  type="button"
-                  onClick={togglePause}
-                  className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-emerald-700 bg-emerald-500 px-6 text-sm font-black text-slate-950 shadow-lg transition-all hover:bg-emerald-400 active:border-b-0 active:translate-y-[3px]"
-                >
-                  <Play className="h-4 w-4" />
-                  <span>Resume Routing</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowHowToPlay(false);
-                    startOrRestart();
-                  }}
-                  className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-amber-600 bg-amber-400 px-6 text-sm font-black text-slate-950 shadow-lg transition-all hover:bg-amber-300 active:border-b-0 active:translate-y-[3px]"
-                >
-                  {gameOver ? <RotateCcw className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                  <span>{gameOver ? 'Play Again' : 'Start Routing'}</span>
-                </button>
-              )}
+              <Play className="h-4 w-4 fill-slate-950" />
+              <span>Resume Mission</span>
+            </button>
+          </div>
+        )}
+
+        {/* 3-Star Victory / Game Over Podium */}
+        {phase === 'gameover' && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/85 p-6 text-center backdrop-blur-md">
+            <div className="mb-2 flex items-center gap-2">
+              {[1, 2, 3].map((idx) => (
+                <Star
+                  key={idx}
+                  className={`h-9 w-9 ${idx <= stars ? 'fill-amber-400 text-amber-400 drop-shadow-md' : 'text-slate-600'}`}
+                />
+              ))}
+            </div>
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
+              Mission Complete!
+            </h2>
+            <div className="mt-4 grid grid-cols-3 gap-2.5 w-full max-w-sm">
+              <div className="rounded-2xl border border-white/15 bg-white/10 p-3">
+                <div className="text-xs font-bold text-blue-200">Score</div>
+                <div className="font-mono text-lg font-black text-white">{score}</div>
+              </div>
+              <div className="rounded-2xl border border-white/15 bg-white/10 p-3">
+                <div className="text-xs font-bold text-amber-200">Best Streak</div>
+                <div className="font-mono text-lg font-black text-amber-300">{bestStreak}</div>
+              </div>
+              <div className="rounded-2xl border border-white/15 bg-white/10 p-3">
+                <div className="text-xs font-bold text-emerald-200">XP Earned</div>
+                <div className="font-mono text-lg font-black text-emerald-300">+{xpEarned}</div>
+              </div>
+            </div>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={startGame}
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border-b-4 border-amber-700 bg-amber-400 px-6 text-sm font-black text-slate-950 hover:bg-amber-300 active:border-b-0 active:translate-y-[3px]"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>Play Again</span>
+              </button>
               <button
                 type="button"
                 onClick={onBack}
-                className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-blue-950 bg-blue-900 px-6 text-sm font-black text-white shadow-lg transition-all hover:bg-blue-800 active:border-b-0 active:translate-y-[3px]"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border-b-4 border-blue-950 bg-blue-900 px-6 text-sm font-extrabold text-white hover:bg-blue-800 active:border-b-0 active:translate-y-[3px]"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <Trophy className="h-4 w-4 text-amber-300" />
                 <span>Back to Arcade</span>
               </button>
-            </GameOverlayCard>
-          )}
-        </div>
+            </div>
+          </div>
+        )}
+      </div>
 
-        {/* Big Touch-Friendly Bottom Switch Deck */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {(['web', 'media', 'code'] as const).map((k, idx) => {
-            const meta = PORT_META[k];
-            const active = !firewallArmed && activePort === idx;
-            return (
-              <button
-                key={k}
-                type="button"
-                onClick={() => selectPort(idx as LaneIdx)}
-                className={`studio-btn-lg rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
-                  active
-                    ? `${meta.border} ${meta.bg} text-white scale-[1.02]`
-                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
-                }`}
-              >
-                {idx + 1}. {meta.label}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={toggleFirewall}
-            className={`studio-btn-lg rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
-              firewallArmed
-                ? 'border-red-400 bg-strand-media/40 text-white shadow-[0_0_16px_rgba(244,63,94,0.5)]'
-                : 'border-amber-400/60 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
-            }`}
-          >
-            {firewallArmed ? 'Firewall Trap: ON' : 'Firewall Trap (Space)'}
-          </button>
-        </div>
-      </section>
+      {/* Tactile On-Screen Arcade Controls (Desktop + Tablet + Mobile) */}
+      <div className="grid grid-cols-3 gap-2.5">
+        <button
+          type="button"
+          onClick={() => moveLane(-1)}
+          disabled={phase !== 'playing'}
+          className="tactile-btn-secondary min-h-[52px] text-sm font-extrabold disabled:opacity-50"
+        >
+          <ChevronLeft className="h-5 w-5" />
+          <span>Left Lane</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={triggerFirewallShield}
+          disabled={phase !== 'playing' || shieldCooldownPct < 100}
+          className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border-b-4 px-4 text-sm font-black transition-all active:border-b-0 active:translate-y-[3px] disabled:opacity-50 ${
+            shieldActive
+              ? 'border-emerald-800 bg-emerald-500 text-slate-950'
+              : shieldCooldownPct >= 100
+                ? 'border-amber-700 bg-amber-400 text-slate-950 hover:bg-amber-300'
+                : 'border-slate-700 bg-slate-800 text-slate-300'
+          }`}
+        >
+          <Shield className="h-5 w-5 shrink-0" />
+          <span>
+            {shieldActive
+              ? 'SHIELD ACTIVE!'
+              : shieldCooldownPct >= 100
+                ? 'Firewall Pulse'
+                : `Charging ${shieldCooldownPct}%`}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => moveLane(1)}
+          disabled={phase !== 'playing'}
+          className="tactile-btn-secondary min-h-[52px] text-sm font-extrabold disabled:opacity-50"
+        >
+          <span>Right Lane</span>
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      </div>
     </div>
   );
 }
