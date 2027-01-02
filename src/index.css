@@ -1828,11 +1828,26 @@ textarea::placeholder {
 .house-placeholder-frame {
   --placeholder-accent: #2554d4;
   --placeholder-accent-soft: rgba(37, 84, 212, 0.16);
+  position: relative;
+  isolation: isolate;
   font-family: var(--font-sans);
   color: #111827;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(248, 250, 252, 0.72) 55%,
+    rgba(239, 246, 255, 0.78) 100%
+  );
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
   border: 3px solid var(--placeholder-accent);
   border-top-width: 7px;
   border-radius: var(--year-radius, 1rem);
+  box-shadow:
+    0 14px 34px -14px var(--placeholder-accent-soft),
+    0 4px 12px -4px rgba(15, 23, 42, 0.08),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.06);
 }
 
 .house-placeholder-empty {
@@ -1842,17 +1857,18 @@ textarea::placeholder {
   color: #475467;
   background: linear-gradient(
     155deg,
-    rgba(255, 255, 255, 0.78) 0%,
-    rgba(247, 246, 242, 0.68) 100%
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(247, 246, 242, 0.66) 55%,
+    rgba(238, 243, 255, 0.72) 100%
   );
-  backdrop-filter: blur(14px) saturate(155%);
-  -webkit-backdrop-filter: blur(14px) saturate(155%);
-  border: 2px dashed rgba(37, 84, 212, 0.28);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border: 2px dashed rgba(37, 84, 212, 0.34);
   border-radius: var(--year-radius, 1rem);
   box-shadow:
-    0 6px 20px rgba(37, 84, 212, 0.08),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(17, 24, 39, 0.04);
+    0 12px 28px -12px rgba(37, 84, 212, 0.16),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(17, 24, 39, 0.05);
 }
 
 .house-placeholder-cobalt {
@@ -4365,20 +4381,88 @@ select:not(.no-glass):focus {
     inset 0 1.5px 0 rgba(255, 255, 255, 0.14);
 }
 
-/* Universal Liquid Glass Polish across all platform buttons (excluding transparent canvas triggers) */
+/* Supreme Liquid Glass Polish across all platform buttons (excluding transparent canvas triggers) */
 button:not([class*='bg-transparent']):not(.no-glass) {
-  backdrop-filter: blur(10px) saturate(160%);
-  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(195%);
+  -webkit-backdrop-filter: blur(18px) saturate(195%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    0 4px 12px -6px rgba(15, 23, 42, 0.16);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.1),
+    0 8px 20px -10px rgba(30, 58, 138, 0.24),
+    0 2px 6px -2px rgba(15, 23, 42, 0.1);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, filter 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+button:not([class*='bg-transparent']):not(.no-glass):hover:not(:disabled) {
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -1px 0 rgba(30, 58, 138, 0.14),
+    0 12px 26px -10px rgba(37, 84, 212, 0.32),
+    0 3px 8px -2px rgba(245, 158, 11, 0.14);
 }
 
 [data-color-mode='dark'] button:not([class*='bg-transparent']):not(.no-glass),
 .dark button:not([class*='bg-transparent']):not(.no-glass) {
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 2px 8px -4px rgba(2, 6, 23, 0.42);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(2, 6, 23, 0.45),
+    0 8px 22px -8px rgba(2, 6, 23, 0.72),
+    0 2px 8px -4px rgba(30, 58, 138, 0.32);
+}
+
+[data-color-mode='dark'] button:not([class*='bg-transparent']):not(.no-glass):hover:not(:disabled),
+.dark button:not([class*='bg-transparent']):not(.no-glass):hover:not(:disabled) {
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.24),
+    0 12px 28px -8px rgba(2, 6, 23, 0.82),
+    0 0 0 1px rgba(251, 191, 36, 0.22);
+}
+
+/* Supreme Liquid Glass across all input, textarea, and select placeholders */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):not(.no-glass),
+textarea:not(.no-glass),
+select:not(.no-glass),
+.studio-input {
+  background-image: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(248, 250, 252, 0.72) 100%
+  );
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    inset 0 2px 6px -4px rgba(15, 23, 42, 0.08),
+    0 4px 14px -8px rgba(30, 58, 138, 0.14);
+}
+
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):not(.no-glass):focus,
+textarea:not(.no-glass):focus,
+select:not(.no-glass):focus,
+.studio-input:focus {
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    0 0 0 3px rgba(37, 84, 212, 0.18),
+    0 8px 20px -10px rgba(30, 58, 138, 0.26);
+}
+
+[data-color-mode='dark'] input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):not(.no-glass),
+.dark input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):not(.no-glass),
+[data-color-mode='dark'] textarea:not(.no-glass),
+.dark textarea:not(.no-glass),
+[data-color-mode='dark'] select:not(.no-glass),
+.dark select:not(.no-glass),
+[data-color-mode='dark'] .studio-input,
+.dark .studio-input {
+  background-image: linear-gradient(
+    160deg,
+    rgba(15, 23, 42, 0.86) 0%,
+    rgba(13, 21, 38, 0.78) 100%
+  );
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(2, 6, 23, 0.45),
+    0 6px 18px -10px rgba(2, 6, 23, 0.65);
 }
 
 [data-high-contrast='true'] button,
@@ -4391,9 +4475,13 @@ button:not([class*='bg-transparent']):not(.no-glass) {
   animation: none !important;
 }
 
-[data-high-contrast='true'] button {
+[data-high-contrast='true'] button,
+[data-high-contrast='true'] input,
+[data-high-contrast='true'] textarea,
+[data-high-contrast='true'] select {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  background-image: none !important;
 }
 
 /* Layered Surface Elevation */
