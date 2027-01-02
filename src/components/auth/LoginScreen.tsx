@@ -738,41 +738,101 @@ export function LoginScreen({
 
         <main
           id="login-main-content"
-          className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center px-4 sm:px-6 py-3 sm:py-5"
+          className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-4 sm:px-6 py-4 sm:py-6"
         >
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full space-y-3.5 sm:space-y-4"
+            className="grid w-full grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-8"
           >
-            {/* Clean Modern Hero Identity */}
-            <div className="flex flex-col items-center text-center space-y-1.5">
-              <a
-                href="#/"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleGoHome();
-                }}
-                aria-label="MyComputing Home"
-                className="inline-flex rounded-2xl transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strand-systems"
-              >
-                <LogicPrismLogo
-                  variant="emblem"
-                  size="lg"
-                  className="h-12 w-12 sm:h-14 sm:w-14"
-                />
-              </a>
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-ink-primary leading-tight">
-                {SCHOOL_INFO.platformName}
-              </h1>
-              <p className="text-sm font-medium text-ink-secondary">
-                {SCHOOL_INFO.schoolName} · KS2 Computing Studio
-              </p>
-            </div>
+            {/* Left: Flagship Multimedia Computing Studio Showcase & 3D Mascot Roster */}
+            <section
+              aria-label="MyComputing Studio Showcase"
+              className="lg:col-span-6 space-y-4"
+            >
+              <div className="liquid-glass-card studio-card overflow-hidden p-3 sm:p-4 space-y-3.5">
+                <div className="relative overflow-hidden rounded-2xl border border-white/40 dark:border-slate-700/80 bg-slate-950 aspect-[16/9] shadow-lg">
+                  <img
+                    src="/assets/posters/hero-computing-lab.jpg"
+                    alt="MyComputing KS2 Innovation Studio with block coding, robotics, and 3D pixel art"
+                    className="h-full w-full object-cover object-center"
+                    loading="eager"
+                    decoding="async"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent" />
+                  <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-end justify-between gap-2 text-white">
+                    <div className="space-y-0.5 text-start">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/95 px-2.5 py-0.5 font-mono text-xs font-black text-slate-950 shadow-xs">
+                        Years 3–6 · KS2 Computing
+                      </span>
+                      <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-tight drop-shadow-xs">
+                        {SCHOOL_INFO.platformName} Studio
+                      </h1>
+                      <p className="text-xs sm:text-sm font-medium text-blue-100/95">
+                        {SCHOOL_INFO.schoolName} · Think · Code · Create
+                      </p>
+                    </div>
+                  </div>
+                </div>
 
-            {/* Single Focused Liquid Glass Auth Card */}
-            <div className="liquid-glass-card studio-card overflow-hidden p-4 sm:p-6 space-y-4">
+                {/* Live 3D Mascot Roster Preview Strip */}
+                <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-white/80 dark:bg-slate-900/80 px-3 py-2.5">
+                  <div className="flex items-center -space-x-2 rtl:space-x-reverse">
+                    {[
+                      { src: '/assets/extracted-characters/avatar-bitbot.jpg', name: 'BitBot' },
+                      { src: '/assets/extracted-characters/avatar-pixelina.jpg', name: 'Pixelina' },
+                      { src: '/assets/extracted-characters/avatar-novacoder.jpg', name: 'NovaCoder' },
+                      { src: '/assets/extracted-characters/avatar-gearbot.jpg', name: 'GearBot' },
+                      { src: '/assets/extracted-characters/avatar-sketchfox.jpg', name: 'SketchFox' },
+                    ].map((m) => (
+                      <img
+                        key={m.name}
+                        src={m.src}
+                        alt={m.name}
+                        title={m.name}
+                        className="h-10 w-10 rounded-full border-2 border-white dark:border-slate-900 object-cover shadow-xs ring-2 ring-amber-400/40"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ))}
+                  </div>
+                  <div className="min-w-0 text-end">
+                    <p className="text-xs font-extrabold text-ink-primary dark:text-slate-100 truncate">
+                      {loginLang === 'ar' ? '14 شخصية ثلاثية الأبعاد وتجارب تفاعلية' : '14 Interactive Guides & Live Labs'}
+                    </p>
+                    <p className="text-xs font-medium text-ink-secondary dark:text-slate-300 truncate">
+                      {loginLang === 'ar' ? 'محاكاة حقيقية · شرائح مصوّرة · تقييم فوري' : 'Real-world visuals · 5-stage lessons · AfL'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Right: Focused Liquid Glass Auth Card */}
+            <div className="lg:col-span-6 w-full max-w-lg mx-auto space-y-3.5">
+              <div className="flex items-center justify-center gap-2.5 lg:hidden">
+                <a
+                  href="#/"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleGoHome();
+                  }}
+                  aria-label="MyComputing Home"
+                  className="inline-flex rounded-2xl transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strand-systems"
+                >
+                  <LogicPrismLogo
+                    variant="emblem"
+                    size="md"
+                    className="h-11 w-11"
+                  />
+                </a>
+                <span className="font-display text-lg font-extrabold tracking-tight text-ink-primary">
+                  {SCHOOL_INFO.platformName}
+                </span>
+              </div>
+
+              <div className="liquid-glass-card studio-card overflow-hidden p-4 sm:p-6 space-y-4">
               <PrismSegmentedTabs
                 items={[
                   { id: 'student', label: 'Student', icon: KeyRound },
@@ -1157,8 +1217,9 @@ export function LoginScreen({
               </div>
             </div>
 
-            <div className="flex flex-col items-center gap-1 text-center">
-              <EducatorAttribution compact />
+              <div className="flex flex-col items-center gap-1 text-center">
+                <EducatorAttribution compact />
+              </div>
             </div>
           </motion.div>
         </main>

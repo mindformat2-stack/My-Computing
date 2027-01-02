@@ -1341,6 +1341,52 @@ export function SequencedLessonJourney({
                 </div>
               </div>
 
+              {/* Real-World Lesson Visual Scene Card (Always Visible in Stage 1) */}
+              {mediaBundle.heroImage && (
+                <div className="liquid-glass-card overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-700/80 p-3 sm:p-4 no-print">
+                  <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-4">
+                    <div className="md:col-span-5 relative overflow-hidden rounded-xl border border-slate-200/70 dark:border-slate-700 bg-slate-950 aspect-[16/9] shadow-sm">
+                      <img
+                        src={mediaBundle.heroImage}
+                        alt={mediaBundle.heroAlt}
+                        className="h-full w-full object-cover object-center"
+                        loading="eager"
+                        decoding="async"
+                      />
+                      <span className="absolute top-2 left-2 rounded-full bg-slate-950/80 px-2.5 py-0.5 font-mono text-xs font-bold text-amber-300 backdrop-blur-xs">
+                        Real-World Scene
+                      </span>
+                    </div>
+                    <div className="md:col-span-7 space-y-2 text-start">
+                      <p className="text-xs font-extrabold uppercase tracking-wide text-strand-systems dark:text-amber-300">
+                        {unit.title} · Visual Guide
+                      </p>
+                      <p className="text-sm font-bold text-ink-primary dark:text-slate-100 leading-snug">
+                        {mediaBundle.captionEn}
+                      </p>
+                      {student.profile?.accessibility?.arabicGlossary && mediaBundle.captionAr && (
+                        <p dir="rtl" lang="ar" className="font-arabic text-xs font-semibold text-ink-secondary dark:text-slate-300">
+                          {mediaBundle.captionAr}
+                        </p>
+                      )}
+                      <p className="text-xs text-ink-secondary dark:text-slate-300 leading-relaxed">
+                        {mediaBundle.realWorldContext}
+                      </p>
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setShowStep1Video((prev) => !prev)}
+                          className="tactile-pill inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-b-4 border-blue-950 bg-strand-systems-deep px-4 text-xs font-extrabold text-white hover:bg-blue-800 active:border-b-0 active:translate-y-[3px] transition-all duration-150"
+                        >
+                          <PlayCircle className="h-4 w-4 shrink-0 text-amber-300" />
+                          <span>{showStep1Video ? 'Hide Animated Explainer' : 'Watch 5-Chapter Animated Explainer'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {showStep1Video && (
                 <div className="no-print">
                   <LessonExplainerVideoPlayer
