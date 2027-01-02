@@ -47,11 +47,34 @@ import {
   type ScorePopupItem,
 } from './GameTelemetryBar';
 
+type ArcadeSoundExtras = {
+  playArcadeCombo?: (streak: number) => void;
+  playArcadeVictory?: () => void;
+};
+
+function playArcadeComboCue(streak: number): void {
+  const sfx = magicSoundFx as typeof magicSoundFx & ArcadeSoundExtras;
+  if (typeof sfx.playArcadeCombo === 'function') {
+    sfx.playArcadeCombo(streak);
+  } else {
+    magicSoundFx.playComboRise(streak);
+  }
+}
+
+function playArcadeVictoryCue(): void {
+  const sfx = magicSoundFx as typeof magicSoundFx & ArcadeSoundExtras;
+  if (typeof sfx.playArcadeVictory === 'function') {
+    sfx.playArcadeVictory();
+  } else {
+    magicSoundFx.playVictoryFanfare();
+  }
+}
+
 const MAZE_HOW_TO_PLAY: HowToPlayGuide = {
   goal: 'Guide your Oasis Rover around obstacles, collect glowing data crystals, and reach the emerald Oasis Warp Portal across all 3 stages.',
   controls: [
     'Build Sequence: Forward, Left, Right, Repeat 2×',
-    'RUN ALGORITHM: Execute Your Full Program',
+    'RUN ALGORITHM: Execute Your Full Programme',
     'Live Drive Strip: Step-by-Step Test Moves',
     'Tap Queued Block: Remove / Debug Step',
   ],
@@ -160,7 +183,7 @@ function MazeObstacleGraphic({ theme }: { theme: 'corniche' | 'mangrove' | 'quan
 
 function MazeCrystalGraphic() {
   return (
-    <svg viewBox="0 0 56 56" className="h-[78%] w-[78%] animate-bounce drop-shadow-[0_0_12px_rgba(250,204,21,0.9)]" style={{ animationDuration: '2.2s' }} aria-hidden="true">
+    <svg viewBox="0 0 56 56" className="h-[78%] w-[78%] animate-bounce motion-reduce:animate-none drop-shadow-[0_0_12px_rgba(250,204,21,0.9)]" style={{ animationDuration: '2.2s' }} aria-hidden="true">
       <defs>
         <linearGradient id="cryGold" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#FEF08A" />
@@ -187,7 +210,7 @@ function MazeGoalPortalGraphic() {
         </radialGradient>
       </defs>
       <circle cx="32" cy="32" r="27" fill="url(#portalGlow)" />
-      <circle cx="32" cy="32" r="22" fill="none" stroke="#FEF08A" strokeWidth="2.8" strokeDasharray="8 5" className="origin-center animate-spin" style={{ animationDuration: '7s' }} />
+      <circle cx="32" cy="32" r="22" fill="none" stroke="#FEF08A" strokeWidth="2.8" strokeDasharray="8 5" className="origin-center animate-spin motion-reduce:animate-none" style={{ animationDuration: '7s' }} />
       <circle cx="32" cy="32" r="14" fill="#0F8B6D" stroke="#FFFFFF" strokeWidth="2" />
       <polygon points="32,20 35.5,27.5 43.5,28.5 37.5,34 39,42 32,38 25,42 26.5,34 20.5,28.5 28.5,27.5" fill="#FDE047" />
     </svg>
@@ -286,7 +309,8 @@ export function AlgorithmMazeRunnerGame({
     'Build your rover algorithm and press Run Algorithm to reach the Oasis Portal!'
   );
   const [score, setScore] = useState(0);
-  const [lastEarned, setLastEarned] = useState<{ pts: number; crystals: number } | null>(null);
+  const [streak, setStreak] = useState(0);
+  const [lastEarned, setLastEarned] = useState<{ pts: number; crystals: number; xp: number; mult: number } | null>(null);
   const [started, setStarted] = useState(false);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [wonLevel, setWonLevel] = useState(false);
@@ -296,6 +320,7 @@ export function AlgorithmMazeRunnerGame({
 
   const timerRef = useRef<number | null>(null);
   const popupIdRef = useRef(1);
+  const multiplier = Math.min(5, Math.max(1, streak));
   const pushPopup = (text: string, x = 50, y = 40, tone: ScorePopupItem['tone'] = 'emerald') => {
     const id = popupIdRef.current++;
     setPopups((prev) => [...prev.slice(-4), { id, text, x, y, tone }]);
@@ -375,6 +400,7 @@ export function AlgorithmMazeRunnerGame({
     setWonLevel(false);
     setBumpFlash(false);
     let cur = { ...level.start };
+    let localStreak = streak;
     const found: string[] = [];
     const trail: string[] = [`${cur.x},${cur.y}`];
     setBot(cur);
@@ -390,6 +416,7 @@ export function AlgorithmMazeRunnerGame({
         clearRunTimer();
         setRunning(false);
         setActiveQueueIdx(null);
+        setStreak(0);
         magicSoundFx.playGentleMiss();
         setStatusMsg('Rover stopped short of the Oasis Portal — add more steps and run again!');
         return;
@@ -414,6 +441,7 @@ export function AlgorithmMazeRunnerGame({
           clearRunTimer();
           setRunning(false);
           setActiveQueueIdx(null);
+          setStreak(0);
           setBumpFlash(true);
           window.setTimeout(() => setBumpFlash(false), 500);
           magicSoundFx.playGentleMiss();
@@ -427,9 +455,13 @@ export function AlgorithmMazeRunnerGame({
         }
         if (level.crystals.includes(key) && !found.includes(key)) {
           found.push(key);
+          localStreak += 1;
+          const mult = Math.min(5, Math.max(1, localStreak));
+          setStreak(localStreak);
           setCollected([...found]);
           setVfxBurst((b) => b + 1);
-          magicSoundFx.playSpellMatch(found.length);
+          pushPopup(`+${40 * mult} XP · ×${mult}`, 50, 32, 'amber');
+          playArcadeComboCue(mult);
         } else {
           magicSoundFx.playTap();
         }
@@ -442,19 +474,23 @@ export function AlgorithmMazeRunnerGame({
         setRunning(false);
         setActiveQueueIdx(null);
         setWonLevel(true);
-        const earnedScore = 120 + found.length * 40 + Math.max(0, (16 - queue.length) * 5);
+        localStreak += 1;
+        const finalMult = Math.min(5, Math.max(1, localStreak));
+        setStreak(localStreak);
+        const baseScore = 120 + found.length * 40 + Math.max(0, (16 - queue.length) * 5);
+        const earnedScore = Math.round(baseScore * (1 + (finalMult - 1) * 0.15));
         const nextTotal = score + earnedScore;
         setScore(nextTotal);
         const rewardBonus = 25 + found.length * 10;
-        setLastEarned({ pts: earnedScore, crystals: found.length });
+        setLastEarned({ pts: earnedScore, crystals: found.length, xp: rewardBonus, mult: finalMult });
         setCompletedWorlds((prev) => (prev.includes(levelIdx) ? prev : [...prev, levelIdx]));
         dataService.recordMiniGameReward(student.code, 'mazeRunner', nextTotal, rewardBonus, 1);
         setConfettiKey((k) => k + 1);
         setVfxBurst((b) => b + 1);
-        pushPopup(`+${earnedScore} PORTAL!`, 50, 35, 'emerald');
-        magicSoundFx.playVictoryFanfare();
+        pushPopup(`+${earnedScore} PORTAL · ×${finalMult}!`, 50, 35, 'emerald');
+        playArcadeVictoryCue();
         setStatusMsg(
-          `Oasis Portal Reached! +${earnedScore} pts (${found.length}/${level.crystals.length} crystals collected).`
+          `Oasis Portal Reached! +${earnedScore} pts (${found.length}/${level.crystals.length} crystals · ×${finalMult} streak).`
         );
       }
     }, 280);
@@ -465,7 +501,7 @@ export function AlgorithmMazeRunnerGame({
       <CelebrationBurst triggerKey={confettiKey} />
 
       {/* Compact Oasis Tactical HUD + World Selector */}
-      <section className="rounded-2xl border border-emerald-400/35 bg-slate-950/95 text-white overflow-hidden">
+      <section className="rounded-2xl border-2 border-blue-900/70 bg-slate-900/95 text-white backdrop-blur-xl shadow-[0_12px_32px_rgba(15,23,42,0.5)] overflow-hidden">
         <div className="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <button
@@ -476,7 +512,7 @@ export function AlgorithmMazeRunnerGame({
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Hub</span>
             </button>
-            <span className={`rounded-lg border px-2 py-0.5 text-xs font-extrabold shrink-0 ${level.badgeClass}`}>
+            <span className={`pointer-events-none select-none rounded-lg border px-2 py-0.5 text-xs font-extrabold shrink-0 ${level.badgeClass}`}>
               {level.difficultyLabel}
             </span>
             <span className="hidden md:inline font-display text-sm font-extrabold text-white truncate">
@@ -487,6 +523,12 @@ export function AlgorithmMazeRunnerGame({
           <GameTelemetryBar
             compact
             items={[
+              {
+                label: 'Streak',
+                value: `×${multiplier}`,
+                tone: multiplier >= 2 ? 'amber' : 'blue',
+                icon: <Flame className="h-3.5 w-3.5 text-amber-500" />,
+              },
               {
                 label: 'Crystals',
                 value: `${collected.length}/${level.crystals.length}`,
@@ -518,7 +560,7 @@ export function AlgorithmMazeRunnerGame({
             <button
               type="button"
               onClick={() => setShowHowToPlay(true)}
-              className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25"
+              className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/20 px-2.5 text-xs font-extrabold text-amber-200 hover:bg-amber-500/30"
             >
               <HelpCircle className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">How to Play</span>
@@ -527,7 +569,7 @@ export function AlgorithmMazeRunnerGame({
         </div>
 
         {/* World Selector Strip */}
-        <div className="border-t border-white/10 bg-slate-900/75 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="border-t border-blue-900/45 bg-slate-900/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {MAZE_LEVELS.map((lv, idx) => {
               const active = idx === levelIdx;
@@ -540,7 +582,7 @@ export function AlgorithmMazeRunnerGame({
                   onClick={() => selectWorld(idx)}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-extrabold transition-all whitespace-nowrap ${
                     active
-                      ? 'bg-strand-systems text-white shadow-sm ring-1 ring-blue-300'
+                      ? 'bg-blue-900 text-white shadow-sm ring-1 ring-amber-500/70'
                       : 'bg-white/10 text-slate-200 hover:bg-white/20'
                   }`}
                 >
@@ -578,6 +620,7 @@ export function AlgorithmMazeRunnerGame({
                       const key = `${nx},${ny}`;
                       if (nx < 0 || nx > 5 || ny < 0 || ny > 5 || level.walls.includes(key)) {
                         setBumpFlash(true);
+                        setStreak(0);
                         window.setTimeout(() => setBumpFlash(false), 260);
                         magicSoundFx.playShieldHit();
                         setStatusMsg('Obstacle ahead! Turn left or right to steer around the wall.');
@@ -587,19 +630,26 @@ export function AlgorithmMazeRunnerGame({
                       if (level.crystals.includes(key)) {
                         setCollected((c) => {
                           if (c.includes(key)) return c;
-                          magicSoundFx.playComboRise(c.length + 1);
+                          const nextStreak = streak + 1;
+                          const nextMult = Math.min(5, Math.max(1, nextStreak));
+                          setStreak(nextStreak);
+                          pushPopup(`+${25 * nextMult} XP · ×${nextMult}`, 50, 32, 'amber');
+                          playArcadeComboCue(nextMult);
                           return [...c, key];
                         });
                       }
                       if (nx === level.goal.x && ny === level.goal.y) {
+                        const nextStreak = streak + 1;
+                        const finalMult = Math.min(5, Math.max(1, nextStreak));
+                        setStreak(nextStreak);
                         const pts = 120 + collected.length * 25;
                         setWonLevel(true);
                         setScore((s) => s + pts);
-                        setLastEarned({ pts, crystals: collected.length });
+                        setLastEarned({ pts, crystals: collected.length, xp: 20, mult: finalMult });
                         setCompletedWorlds((w) => (w.includes(levelIdx) ? w : [...w, levelIdx]));
                         setConfettiKey((k) => k + 1);
-                        pushPopup(`+${pts}`, 50, 35, 'emerald');
-                        magicSoundFx.playWaveClear();
+                        pushPopup(`+${pts} XP · ×${finalMult}`, 50, 35, 'emerald');
+                        playArcadeVictoryCue();
                         dataService.recordMiniGameReward(student.code, 'mazeRunner', score + pts, 20, 1);
                         setStatusMsg('Oasis Portal reached by live driving! Try Run Algorithm for a loop challenge!');
                       }
@@ -607,14 +657,14 @@ export function AlgorithmMazeRunnerGame({
                     });
                   }
                 }}
-                className="rounded-lg border border-blue-300/40 bg-strand-systems/20 px-2 py-1 text-xs font-extrabold text-blue-100 hover:bg-strand-systems/35 disabled:opacity-45"
+                className="rounded-lg border border-blue-300/40 bg-blue-900/45 px-2 py-1 text-xs font-extrabold text-blue-100 hover:bg-blue-900/70 disabled:opacity-45"
               >
                 {step.label}
               </button>
             ))}
           </div>
           <span className="text-xs font-semibold text-slate-300 flex items-center gap-1">
-            <Compass className="h-3.5 w-3.5 text-amber-300" />
+            <Compass className="h-3.5 w-3.5 text-amber-500" />
             Facing: <strong className="text-white">{DIR_DELTA[bot.dir].label}</strong>
           </span>
         </div>
@@ -794,57 +844,76 @@ export function AlgorithmMazeRunnerGame({
 
           {/* Cinematic Victory Overlay Inside Arena */}
           {wonLevel && lastEarned && (
-            <div className="relative z-30 mx-4 mb-4 rounded-2xl border-2 border-emerald-300 bg-slate-950/90 p-4 text-white backdrop-blur-md shadow-xl flex flex-wrap items-center justify-between gap-3">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-300">
-                  <Trophy className="h-4 w-4 text-amber-300" />
-                  <span>STAGE COMPLETE!</span>
+            <div className="relative z-30 mx-3 sm:mx-4 mb-4 rounded-2xl border-2 border-amber-500/80 bg-gradient-to-br from-slate-900/95 via-blue-900/90 to-slate-900/95 p-4 text-white backdrop-blur-xl shadow-[0_16px_40px_rgba(15,23,42,0.85)] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500 text-slate-950 shadow-sm">
+                    <Trophy className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <div className="font-display text-sm font-black tracking-wide text-amber-200">
+                      STAGE COMPLETE!
+                    </div>
+                    <p className="text-xs font-semibold text-slate-200">
+                      +{lastEarned.pts} Score · +{lastEarned.xp} XP · {lastEarned.crystals}/{level.crystals.length} Crystals
+                    </p>
+                  </div>
                 </div>
-                <p className="text-xs font-semibold text-slate-200">
-                  +{lastEarned.pts} Score · {lastEarned.crystals}/{level.crystals.length} Crystals Collected
-                </p>
+                <span className="pointer-events-none select-none rounded-full bg-amber-500 px-3 py-1 font-mono text-xs font-black text-slate-950">
+                  ×{lastEarned.mult} STREAK
+                </span>
               </div>
-              {levelIdx < MAZE_LEVELS.length - 1 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {levelIdx < MAZE_LEVELS.length - 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => selectWorld(levelIdx + 1)}
+                    className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-2 border-amber-500 border-b-4 border-b-amber-700 bg-amber-500 px-4 text-xs sm:text-sm font-black text-slate-950 hover:bg-amber-400 active:translate-y-[1px] active:border-b-2 transition-all whitespace-nowrap"
+                  >
+                    <span>Next Stage →</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => selectWorld(0)}
+                    className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-2 border-emerald-400 border-b-4 border-b-emerald-800 bg-emerald-500 px-4 text-xs sm:text-sm font-black text-slate-950 hover:bg-emerald-400 active:translate-y-[1px] active:border-b-2 transition-all whitespace-nowrap"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    <span>Play Again from Stage 1</span>
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => selectWorld(levelIdx + 1)}
-                  className="aaa-bevel-btn aaa-btn-gold px-4 py-2 text-xs whitespace-nowrap"
+                  onClick={() => resetLevel(levelIdx, false)}
+                  className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-2 border-white/25 border-b-4 border-b-slate-950 bg-white/10 px-4 text-xs sm:text-sm font-extrabold text-white hover:bg-white/20 active:translate-y-[1px] active:border-b-2 transition-all whitespace-nowrap"
                 >
-                  <span>Next Stage →</span>
+                  <RotateCcw className="h-4 w-4" />
+                  <span>Replay Stage</span>
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => selectWorld(0)}
-                  className="aaa-bevel-btn aaa-btn-green px-4 py-2 text-xs whitespace-nowrap"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Play Again from Stage 1</span>
-                </button>
-              )}
+              </div>
             </div>
           )}
 
           {/* Arena Status Ticker Bar */}
-          <div className="relative z-20 border-t border-white/15 bg-slate-950/85 px-4 py-2.5 text-center backdrop-blur-md">
+          <div className="relative z-20 border-t border-white/15 bg-slate-900/90 px-4 py-2.5 text-center backdrop-blur-md">
             <p className="text-xs font-bold text-amber-100">{statusMsg}</p>
           </div>
         </div>
 
         {/* RIGHT: Futuristic Rover Command Deck */}
-        <div className="lg:col-span-5 rounded-2xl border-2 border-slate-700 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 p-4 sm:p-5 text-white shadow-xl flex flex-col justify-between gap-4">
+        <div className="lg:col-span-5 rounded-2xl border-2 border-blue-900/75 bg-gradient-to-b from-slate-900 via-slate-900/95 to-blue-900/35 p-4 sm:p-5 text-white backdrop-blur-xl shadow-[0_14px_36px_rgba(15,23,42,0.55)] flex flex-col justify-between gap-4">
           <div className="space-y-4">
             {/* Mission Briefing Box */}
-            <div className="rounded-xl border border-blue-400/35 bg-arcade-surface/50 p-3 space-y-1">
-              <p className="text-xs font-extrabold text-blue-300">Mission Clue</p>
+            <div className="rounded-xl border border-blue-900/70 bg-blue-900/25 p-3 space-y-1">
+              <p className="text-xs font-extrabold text-amber-300">Mission Clue</p>
               <p className="text-xs leading-relaxed text-slate-200">{level.hint}</p>
             </div>
 
             {/* 1. Tactile AAA Command Controls */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-extrabold text-white">1. Build Your Rover Program</span>
-                <span className="font-mono text-xs font-bold text-amber-300 tabular-nums">
+                <span className="font-extrabold text-white">1. Build Your Rover Programme</span>
+                <span className="font-mono text-xs font-bold text-amber-500 tabular-nums">
                   {queue.length} / 20 blocks
                 </span>
               </div>
@@ -854,7 +923,7 @@ export function AlgorithmMazeRunnerGame({
                   type="button"
                   disabled={running || queue.length >= 20}
                   onClick={() => addCmd('FWD')}
-                  className="aaa-bevel-btn aaa-btn-blue py-3 text-xs justify-center disabled:opacity-45"
+                  className="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-blue-400/70 border-b-4 border-b-blue-950 bg-blue-900 px-3 py-2.5 text-xs font-extrabold text-white hover:bg-blue-800 active:translate-y-[1px] active:border-b-2 transition-all disabled:opacity-45"
                 >
                   <ArrowUp className="h-4 w-4 shrink-0" />
                   <span>Forward</span>
@@ -863,7 +932,7 @@ export function AlgorithmMazeRunnerGame({
                   type="button"
                   disabled={running || queue.length >= 20}
                   onClick={() => addCmd('REPEAT2')}
-                  className="aaa-bevel-btn aaa-btn-gold py-3 text-xs justify-center disabled:opacity-45"
+                  className="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-amber-300 border-b-4 border-b-amber-700 bg-amber-500 px-3 py-2.5 text-xs font-black text-slate-950 hover:bg-amber-400 active:translate-y-[1px] active:border-b-2 transition-all disabled:opacity-45"
                 >
                   <Repeat className="h-4 w-4 shrink-0" />
                   <span>Repeat 2×</span>
@@ -872,7 +941,7 @@ export function AlgorithmMazeRunnerGame({
                   type="button"
                   disabled={running || queue.length >= 20}
                   onClick={() => addCmd('LEFT')}
-                  className="tap-bouncy inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-blue-400/50 bg-slate-800/90 px-3 py-2.5 text-xs font-extrabold text-blue-100 hover:bg-slate-700 disabled:opacity-45"
+                  className="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-blue-400/50 border-b-4 border-b-slate-950 bg-slate-800/90 px-3 py-2.5 text-xs font-extrabold text-blue-100 hover:bg-slate-700 active:translate-y-[1px] active:border-b-2 transition-all disabled:opacity-45"
                 >
                   <ArrowLeft className="h-4 w-4 shrink-0" />
                   <span>Turn Left</span>
@@ -881,7 +950,7 @@ export function AlgorithmMazeRunnerGame({
                   type="button"
                   disabled={running || queue.length >= 20}
                   onClick={() => addCmd('RIGHT')}
-                  className="tap-bouncy inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-blue-400/50 bg-slate-800/90 px-3 py-2.5 text-xs font-extrabold text-blue-100 hover:bg-slate-700 disabled:opacity-45"
+                  className="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-blue-400/50 border-b-4 border-b-slate-950 bg-slate-800/90 px-3 py-2.5 text-xs font-extrabold text-blue-100 hover:bg-slate-700 active:translate-y-[1px] active:border-b-2 transition-all disabled:opacity-45"
                 >
                   <ArrowRight className="h-4 w-4 shrink-0" />
                   <span>Turn Right</span>
@@ -943,7 +1012,7 @@ export function AlgorithmMazeRunnerGame({
               type="button"
               disabled={running || queue.length === 0}
               onClick={runAlgorithm}
-              className="aaa-bevel-btn aaa-btn-green flex-1 py-3 text-xs sm:text-sm justify-center disabled:opacity-45"
+              className="min-h-[48px] flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 border-emerald-400 border-b-4 border-b-emerald-800 bg-emerald-500 px-4 text-xs sm:text-sm font-black text-slate-950 hover:bg-emerald-400 active:translate-y-[1px] active:border-b-2 transition-all disabled:opacity-45"
             >
               <Play className="h-4 w-4 fill-current shrink-0" />
               <span>{running ? 'ROVER RUNNING...' : 'RUN ALGORITHM'}</span>
@@ -955,7 +1024,7 @@ export function AlgorithmMazeRunnerGame({
                 magicSoundFx.playTap();
                 resetLevel(levelIdx, true);
               }}
-              className="tap-bouncy inline-flex items-center gap-1.5 rounded-xl border-2 border-white/20 bg-white/10 px-3.5 py-3 text-xs font-extrabold text-white hover:bg-white/20 disabled:opacity-45"
+              className="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-white/25 border-b-4 border-b-slate-950 bg-white/10 px-4 text-xs font-extrabold text-white hover:bg-white/20 active:translate-y-[1px] active:border-b-2 transition-all disabled:opacity-45"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Clear</span>
@@ -1070,9 +1139,11 @@ export function PhishOrSafeGame({
     );
     if (wonAll) {
       setConfettiKey((k) => k + 1);
-      magicSoundFx.playVictoryFanfare();
+      playArcadeVictoryCue();
     }
   };
+
+  const multiplier = Math.min(5, Math.max(1, streak));
 
   const handleChoice = (pickedPhish: boolean) => {
     if (!activePlay) return;
@@ -1081,7 +1152,8 @@ export function PhishOrSafeGame({
     const ok = pickedPhish === card.isPhish;
     const speedBonus = packetPos < 55 ? 15 : 0;
     const nextStreak = ok ? streak + 1 : 0;
-    const delta = ok ? 30 + streak * 10 + speedBonus : 0;
+    const nextMult = Math.min(5, Math.max(1, nextStreak));
+    const delta = ok ? (30 + speedBonus) * nextMult : 0;
     const nextScore = score + delta;
     const nextShields = ok ? shields : Math.max(0, shields - 1);
 
@@ -1090,20 +1162,24 @@ export function PhishOrSafeGame({
     setShields(nextShields);
     setPacketPos(0);
     setVfxBurst((b) => b + 1);
-    pushPopup(ok ? `+${delta}${speedBonus > 0 ? ' FAST!' : ''}` : 'BREACH -1', ok ? 'emerald' : 'rose');
+    pushPopup(
+      ok ? `+${delta} XP${nextMult > 1 ? ` · ×${nextMult}` : ''}${speedBonus > 0 ? ' FAST!' : ''}` : 'BREACH -1',
+      ok ? 'emerald' : 'rose'
+    );
     setFeedback({
       ok,
       text: `${
         ok
           ? speedBonus > 0
-            ? 'Fast Intercept! +15 speed bonus. '
-            : 'Shield Deflected! '
+            ? `Fast Intercept (×${nextMult})! +15 speed bonus. `
+            : `Shield Deflected (×${nextMult})! `
           : 'Firewall Breach! '
       }${card.tip}`,
     });
 
     if (ok) {
-      if (card.isPhish) magicSoundFx.playMalwareZap();
+      if (nextMult >= 2) playArcadeComboCue(nextMult);
+      else if (card.isPhish) magicSoundFx.playMalwareZap();
       else magicSoundFx.playPacketRoute();
     } else {
       magicSoundFx.playShieldHit();
@@ -1171,7 +1247,7 @@ export function PhishOrSafeGame({
       <CelebrationBurst triggerKey={confettiKey} />
 
       {/* Compact Cyber Command Top HUD */}
-      <section className="rounded-2xl border border-red-400/35 bg-slate-950/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2">
+      <section className="rounded-2xl border-2 border-blue-900/70 bg-slate-900/95 px-3 py-2 text-white backdrop-blur-xl shadow-[0_12px_32px_rgba(15,23,42,0.5)] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -1181,7 +1257,7 @@ export function PhishOrSafeGame({
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Hub</span>
           </button>
-          <span className="pointer-events-none select-none rounded-lg border border-red-400/40 bg-red-500/15 px-2.5 py-1 font-mono text-xs font-extrabold text-red-200 shrink-0">
+          <span className="pointer-events-none select-none rounded-lg border border-amber-500/50 bg-amber-500 px-2.5 py-1 font-mono text-xs font-black text-slate-950 shrink-0">
             {waveBadgeText(card.wave)}
           </span>
           <span className="hidden lg:inline pointer-events-none select-none font-mono text-xs font-bold text-slate-300">
@@ -1192,6 +1268,12 @@ export function PhishOrSafeGame({
         <GameTelemetryBar
           compact
           items={[
+            {
+              label: 'Streak',
+              value: `×${multiplier}`,
+              tone: multiplier >= 2 ? 'amber' : 'blue',
+              icon: <Flame className="h-3.5 w-3.5 text-amber-500" />,
+            },
             {
               label: 'Hearts',
               tone: 'rose',
@@ -1216,14 +1298,9 @@ export function PhishOrSafeGame({
             },
             {
               label: 'Score',
-              value: streak >= 2 ? `${score} (×${streak})` : score,
+              value: score,
               tone: 'emerald',
-              icon:
-                streak >= 2 ? (
-                  <Flame className="h-3.5 w-3.5 text-amber-300" />
-                ) : (
-                  <Trophy className="h-3.5 w-3.5 text-emerald-300" />
-                ),
+              icon: <Trophy className="h-3.5 w-3.5 text-emerald-300" />,
             },
             {
               label: 'Best',
@@ -1416,7 +1493,7 @@ export function PhishOrSafeGame({
                   <span className="whitespace-nowrap">INCOMING RADAR</span>
                   <span
                     className={`whitespace-nowrap ${
-                      packetPos > 70 ? 'text-red-300 animate-pulse' : 'text-amber-200'
+                      packetPos > 70 ? 'text-red-300 animate-pulse motion-reduce:animate-none' : 'text-amber-200'
                     }`}
                   >
                     {packetPos < 55 ? 'FAST INTERCEPT +15 BONUS' : 'APPROACHING FIREWALL!'}
@@ -1435,10 +1512,10 @@ export function PhishOrSafeGame({
               </div>
 
               {/* Expanded Incoming Message Inspector Card */}
-              <div className="rounded-2xl border-2 border-blue-400/50 bg-slate-900/92 p-4 sm:p-6 space-y-4 shadow-[0_12px_36px_rgba(2,6,23,0.75)]">
+              <div className="rounded-2xl border-2 border-blue-900/80 bg-slate-900/95 p-4 sm:p-6 space-y-4 backdrop-blur-xl shadow-[0_14px_38px_rgba(15,23,42,0.75)]">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-white/10 pb-3.5">
                   <div className="flex items-start sm:items-center gap-3 w-full sm:flex-1 sm:min-w-[200px]">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-300/60 bg-amber-500/20 text-amber-300">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/60 bg-amber-500/20 text-amber-300">
                       <ShieldAlert className="h-5 w-5" />
                     </div>
                     <div className="min-w-0 flex-1 space-y-0.5">
@@ -1450,7 +1527,7 @@ export function PhishOrSafeGame({
                       </p>
                     </div>
                   </div>
-                  <div className="w-full sm:w-auto sm:max-w-[48%] rounded-xl border border-blue-400/35 bg-blue-500/15 px-3 py-2 font-mono text-xs font-bold text-blue-200 leading-snug break-all">
+                  <div className="w-full sm:w-auto sm:max-w-[48%] rounded-xl border border-blue-400/35 bg-blue-900/35 px-3 py-2 font-mono text-xs font-bold text-blue-200 leading-snug break-all">
                     {card.urlOrTag}
                   </div>
                 </div>
@@ -1469,7 +1546,7 @@ export function PhishOrSafeGame({
                   <button
                     type="button"
                     onClick={() => handleChoice(true)}
-                    className="aaa-bevel-btn aaa-btn-red min-h-[52px] w-full px-4 py-3.5 text-sm sm:text-base inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                    className="min-h-[52px] w-full rounded-xl border-2 border-red-400 border-b-4 border-b-red-900 bg-red-600 px-4 py-3 text-sm sm:text-base font-black text-white hover:bg-red-500 active:translate-y-[1px] active:border-b-2 transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap"
                   >
                     <ShieldAlert className="h-5 w-5 shrink-0" />
                     <span>BLOCK PHISH! (← / 1)</span>
@@ -1477,7 +1554,7 @@ export function PhishOrSafeGame({
                   <button
                     type="button"
                     onClick={() => handleChoice(false)}
-                    className="aaa-bevel-btn aaa-btn-green min-h-[52px] w-full px-4 py-3.5 text-sm sm:text-base inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                    className="min-h-[52px] w-full rounded-xl border-2 border-emerald-400 border-b-4 border-b-emerald-800 bg-emerald-500 px-4 py-3 text-sm sm:text-base font-black text-slate-950 hover:bg-emerald-400 active:translate-y-[1px] active:border-b-2 transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap"
                   >
                     <ShieldCheck className="h-5 w-5 shrink-0" />
                     <span>ALLOW SAFE (→ / 2)</span>
@@ -1561,6 +1638,7 @@ export function BinaryBlitzGame({
 
   const currentVal = bits.reduce((sum, b, idx) => sum + b * weights[idx], 0);
   const liveBest = Math.max(bestScore, score);
+  const multiplier = Math.min(5, Math.max(1, solved + 1 > 1 ? Math.min(5, solved) : 1));
   const waveLabel = solved < 2 ? 'Wave 1 · Easy' : solved < 5 ? 'Wave 2 · Medium' : 'Wave 3 · Expert';
   const isOvercharged = currentVal > target;
   const chargePct = Math.min(100, Math.round((currentVal / Math.max(1, target)) * 100));
@@ -1580,26 +1658,29 @@ export function BinaryBlitzGame({
       setTimeLeft((prev) => {
         if (prev <= 1) {
           setFinished(true);
+          if (solved > 0) playArcadeVictoryCue();
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
     return () => window.clearInterval(t);
-  }, [activePlay]);
+  }, [activePlay, solved]);
 
   useEffect(() => {
     if (activePlay && currentVal === target) {
-      const bonus = solved >= 5 ? 60 : solved >= 2 ? 50 : 40;
-      const nextScore = score + bonus;
       const nextSolved = solved + 1;
+      const nextMult = Math.min(5, Math.max(1, nextSolved));
+      const baseBonus = solved >= 5 ? 60 : solved >= 2 ? 50 : 40;
+      const bonus = Math.round(baseBonus * (1 + (nextMult - 1) * 0.25));
+      const nextScore = score + bonus;
       setScore(nextScore);
       setSolved(nextSolved);
       setCoreFlash(true);
       setVfxBurst((b) => b + 1);
-      pushPopup(`+${bonus} LOCKED!`, 'amber');
+      pushPopup(`+${bonus} XP · ×${nextMult}`, 'amber');
       if (nextSolved % 3 === 0) setConfettiKey((k) => k + 1);
-      magicSoundFx.playSpellMatch(Math.min(4, nextSolved));
+      playArcadeComboCue(nextMult);
       dataService.recordMiniGameReward(
         student.code,
         'binaryBlitz',
@@ -1670,7 +1751,7 @@ export function BinaryBlitzGame({
       <CelebrationBurst triggerKey={confettiKey} />
 
       {/* Compact Binary Switches Top HUD */}
-      <section className="rounded-2xl border border-amber-400/35 bg-slate-950/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2">
+      <section className="rounded-2xl border-2 border-blue-900/70 bg-slate-900/95 px-3 py-2 text-white backdrop-blur-xl shadow-[0_12px_32px_rgba(15,23,42,0.5)] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -1680,7 +1761,7 @@ export function BinaryBlitzGame({
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Hub</span>
           </button>
-          <span className="pointer-events-none select-none rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 font-mono text-xs font-extrabold text-amber-200 shrink-0">
+          <span className="pointer-events-none select-none rounded-lg border border-amber-500/50 bg-amber-500 px-2.5 py-1 font-mono text-xs font-black text-slate-950 shrink-0">
             {waveLabel}
           </span>
           <span className="hidden md:inline text-xs font-bold text-slate-300">
@@ -1691,6 +1772,12 @@ export function BinaryBlitzGame({
         <GameTelemetryBar
           compact
           items={[
+            {
+              label: 'Streak',
+              value: `×${multiplier}`,
+              tone: multiplier >= 2 ? 'amber' : 'blue',
+              icon: <Flame className="h-3.5 w-3.5 text-amber-500" />,
+            },
             {
               label: 'Time',
               value: `${timeLeft}s`,

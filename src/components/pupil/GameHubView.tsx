@@ -2,6 +2,7 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  Flame,
   Lock,
   Play,
   ShieldCheck,
@@ -9,6 +10,7 @@ import {
   Star,
   Target,
   Trophy,
+  Zap,
 } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { dataService, useAfLSelector } from '../../services/dataService';
@@ -19,7 +21,7 @@ import type {
   Student,
   Unit,
 } from '../../types/afl';
-import { ARCADE_HERO_BANNER_ART, GAME_WORLD_CROPS } from '../../utils/aaaGameAssets';
+import { ARCADE_HERO_BANNER_ART } from '../../utils/aaaGameAssets';
 import {
   ARCADE_UNLOCK_THRESHOLDS,
   computeArcadePracticePoints,
@@ -32,7 +34,6 @@ import {
   buildCurriculumQuestionsForLesson,
 } from '../../utils/curriculumQuizHelpers';
 import { GameChildWindow, type GameWindowAccent } from './games/GameChildWindow';
-import { GameTelemetryBar } from './games/GameTelemetryBar';
 import { MascotAvatar, type CharacterId } from '../characters';
 
 const GAME_MASCOT_MAP: Record<Exclude<ActiveGameId, null>, CharacterId> = {
@@ -209,8 +210,11 @@ export function GameHubView({
       houseCard: string;
       btnClass: string;
       skillBadge: string;
+      strandBadgeClass: string;
+      difficultyLabel: string;
+      xpRewardLabel: string;
       bestScore: number;
-      worldArt: (typeof GAME_WORLD_CROPS)[keyof typeof GAME_WORLD_CROPS];
+      coverArt: string;
     }>
   >(
     () => [
@@ -222,9 +226,12 @@ export function GameHubView({
         accent: 'green',
         houseCard: 'house-card-green',
         btnClass: 'aaa-btn-green',
-        skillBadge: 'Debugging Badge',
+        skillBadge: 'Debugging',
+        strandBadgeClass: 'bg-emerald-500/90 text-slate-950 border-emerald-300',
+        difficultyLabel: 'Core · 4 Rounds',
+        xpRewardLabel: '+25 XP',
         bestScore: gamification.gameHighScores.bugBuster,
-        worldArt: GAME_WORLD_CROPS.bugBuster,
+        coverArt: '/assets/games/cover-bug-buster.jpg',
       },
       {
         id: 'maze-runner',
@@ -234,9 +241,12 @@ export function GameHubView({
         accent: 'green',
         houseCard: 'house-card-green',
         btnClass: 'aaa-btn-green',
-        skillBadge: 'Programming · Algorithms',
+        skillBadge: 'Algorithms',
+        strandBadgeClass: 'bg-emerald-500/90 text-slate-950 border-emerald-300',
+        difficultyLabel: 'Core · 3 Courses',
+        xpRewardLabel: '+30 XP',
         bestScore: gamification.gameHighScores.mazeRunner ?? 0,
-        worldArt: GAME_WORLD_CROPS.mazeRunner,
+        coverArt: '/assets/games/cover-maze-rover.jpg',
       },
       {
         id: 'phish-guard',
@@ -246,9 +256,12 @@ export function GameHubView({
         accent: 'red',
         houseCard: 'house-card-red',
         btnClass: 'aaa-btn-red',
-        skillBadge: 'E-Safety Badge',
+        skillBadge: 'E-Safety',
+        strandBadgeClass: 'bg-red-600/95 text-white border-red-300',
+        difficultyLabel: 'Fast · 36 Cases',
+        xpRewardLabel: '+25 XP',
         bestScore: gamification.gameHighScores.phishGuard ?? 0,
-        worldArt: GAME_WORLD_CROPS.phishGuard,
+        coverArt: '/assets/games/cover-sky-dash.jpg',
       },
       {
         id: 'binary-blitz',
@@ -258,9 +271,12 @@ export function GameHubView({
         accent: 'yellow',
         houseCard: 'house-card-yellow',
         btnClass: 'aaa-btn-gold',
-        skillBadge: 'Data & Binary Badge',
+        skillBadge: 'Data & Binary',
+        strandBadgeClass: 'bg-amber-500 text-slate-950 border-amber-300',
+        difficultyLabel: 'Stretch · Timed',
+        xpRewardLabel: '+35 XP',
         bestScore: gamification.gameHighScores.binaryBlitz ?? 0,
-        worldArt: GAME_WORLD_CROPS.binaryBlitz,
+        coverArt: '/assets/games/cover-logic-quest.jpg',
       },
       {
         id: 'packet-dash',
@@ -270,9 +286,12 @@ export function GameHubView({
         accent: 'blue',
         houseCard: 'house-card-blue',
         btnClass: 'aaa-btn-blue',
-        skillBadge: 'Networks Arcade',
+        skillBadge: 'Networks',
+        strandBadgeClass: 'bg-blue-600/95 text-white border-blue-300',
+        difficultyLabel: 'Core · Live',
+        xpRewardLabel: '+30 XP',
         bestScore: gamification.gameHighScores.packetDash ?? 0,
-        worldArt: GAME_WORLD_CROPS.mazeRunner,
+        coverArt: '/assets/games/cover-packet-dash.jpg',
       },
       {
         id: 'pixel-racer',
@@ -282,9 +301,12 @@ export function GameHubView({
         accent: 'green',
         houseCard: 'house-card-green',
         btnClass: 'aaa-btn-green',
-        skillBadge: 'Programming · Selection',
+        skillBadge: 'Selection 3D',
+        strandBadgeClass: 'bg-emerald-500/90 text-slate-950 border-emerald-300',
+        difficultyLabel: 'Stretch · 3D',
+        xpRewardLabel: '+40 XP',
         bestScore: gamification.gameHighScores.pixelRacer ?? 0,
-        worldArt: GAME_WORLD_CROPS.binaryBlitz,
+        coverArt: '/assets/games/cover-pixel-forge.jpg',
       },
     ],
     [gamification.gameHighScores]
@@ -462,18 +484,25 @@ export function GameHubView({
           </div>
         </section>
 
-        <section className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 opacity-85">
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 opacity-90">
           {games.map((g) => (
             <div key={g.id} className={`${g.houseCard} relative overflow-hidden bg-slate-900`}>
-              <div className="relative h-28 overflow-hidden">
-                <img
-                  src={g.worldArt.image}
-                  alt={g.title}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover grayscale-[35%] brightness-75"
-                />
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/55 p-3 text-center text-white">
+              <div className="relative aspect-video overflow-hidden">
+                {failedArtIds[g.id] ? (
+                  <ArcadeCardFallbackSvg gameId={g.id} title={g.title} />
+                ) : (
+                  <img
+                    src={g.coverArt}
+                    alt={g.title}
+                    loading="lazy"
+                    decoding="async"
+                    onError={() =>
+                      setFailedArtIds((prev) => ({ ...prev, [g.id]: true }))
+                    }
+                    className="h-full w-full object-cover grayscale-[35%] brightness-75"
+                  />
+                )}
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/60 p-3 text-center text-white">
                   <Lock className="h-5 w-5 text-amber-300 mb-1" />
                   <p className="font-display text-sm font-extrabold">{g.title}</p>
                   <p className="text-xs font-semibold text-amber-200">{g.skillBadge}</p>
@@ -567,66 +596,95 @@ export function GameHubView({
         </section>
       )}
 
-      {/* Compact Clean Hero */}
-      <section className="house-card-green relative overflow-hidden bg-slate-950 text-white">
+      {/* Flagship Apple Arcade-Calibre Hero Banner */}
+      <section className="relative overflow-hidden rounded-3xl border border-blue-400/30 bg-slate-950 text-white shadow-xl">
         <img
           src={ARCADE_HERO_BANNER_ART}
           alt="KS2 Computing Practice Games"
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-55"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/80 to-slate-950/55" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-slate-950/95 via-blue-950/88 to-slate-950/75" />
 
-        <div className="relative z-10 p-5 sm:p-6 space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="relative z-10 p-5 sm:p-6 lg:p-7 space-y-5">
+          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-5">
             <div className="flex items-center gap-4 max-w-2xl">
-              <MascotAvatar
-                characterId={student.profile?.avatarPresetId || 'bitbot'}
-                size="lg"
-                mood="idle"
-                ariaLabel="Arcade Hero Companion"
-              />
-              <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-300">
-                  <Sparkles className="h-4 w-4 text-amber-300 shrink-0" />
+              <div className="shrink-0 rounded-2xl border border-amber-400/35 bg-slate-900/80 p-1.5 shadow-lg">
+                <MascotAvatar
+                  characterId={student.profile?.avatarPresetId || 'bitbot'}
+                  size="lg"
+                  mood="idle"
+                  ariaLabel="Arcade Hero Companion"
+                />
+              </div>
+              <div className="space-y-1.5 min-w-0">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-500 px-3 py-0.5 text-xs font-extrabold text-slate-950">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{games.length} Computing Games Ready</span>
                 </div>
-                <h2 className="font-display text-2xl font-extrabold tracking-tight text-white">
+                <h2 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white">
                   Computing Practice Games
                 </h2>
-                <p className="text-sm sm:text-base font-medium leading-relaxed text-slate-200">{topicGamesCaption}</p>
+                <p className="text-sm sm:text-base font-medium leading-relaxed text-slate-200">
+                  {topicGamesCaption}
+                </p>
               </div>
             </div>
 
-            <GameTelemetryBar
-              items={[
-                {
-                  label: 'Total',
-                  value: `${mainTotalScore} · Lv ${rankLevel}`,
-                  tone: 'blue',
-                  icon: <Star className="h-3.5 w-3.5 text-blue-300 fill-blue-300" />,
-                },
-                {
-                  label: 'Best',
-                  value: totalGameHighScores,
-                  tone: 'emerald',
-                  icon: <Trophy className="h-3.5 w-3.5 text-emerald-300" />,
-                },
-              ]}
-            />
+            {/* Non-Button Telemetry Pills: Arcade Rank, Total XP, Best Streak */}
+            <dl
+              aria-label="Arcade progress summary"
+              className="pointer-events-none select-none grid grid-cols-1 sm:grid-cols-3 gap-2.5 shrink-0"
+            >
+              <div className="flex items-center gap-2.5 rounded-2xl border border-blue-400/35 bg-blue-950/90 px-3.5 py-2.5 shadow-sm">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-900 text-amber-300">
+                  <Trophy className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <dt className="font-mono text-xs font-bold text-blue-200">Arcade Rank</dt>
+                  <dd className="font-display text-sm font-black text-white truncate">
+                    {rankTitle} · Lv {rankLevel}
+                  </dd>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 rounded-2xl border border-white/15 bg-slate-900/95 px-3.5 py-2.5 shadow-sm">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-blue-300">
+                  <Star className="h-4 w-4 fill-blue-300" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <dt className="font-mono text-xs font-bold text-slate-300">Total XP</dt>
+                  <dd className="font-mono text-sm font-black text-white tabular-nums">
+                    {mainTotalScore.toLocaleString()} XP
+                  </dd>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 rounded-2xl border border-amber-300 bg-amber-500 px-3.5 py-2.5 shadow-sm text-slate-950">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-950/15 text-slate-950">
+                  <Flame className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <dt className="font-mono text-xs font-extrabold text-slate-950">Best Streak</dt>
+                  <dd className="font-mono text-sm font-black text-slate-950 tabular-nums">
+                    {gamification.streak ?? 0} · Best {totalGameHighScores}
+                  </dd>
+                </div>
+              </div>
+            </dl>
           </div>
 
-          <div className="rounded-xl border border-white/15 bg-slate-950/75 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <p className="text-xs font-bold text-slate-100">
+          <div className="rounded-2xl border border-white/15 bg-slate-900/85 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <p className="text-xs sm:text-sm font-bold text-slate-100">
               {controls.lockedAbilityTier !== 'auto'
                 ? `Level set by teacher: ${ABILITY_TIER_META[preferredTier].label}`
                 : 'Choose your question level:'}
             </p>
 
             {controls.allowAbilityTierSwitch && controls.lockedAbilityTier === 'auto' ? (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2">
                 {(['foundation', 'core', 'stretch'] as const).map((tier) => {
                   const meta = ABILITY_TIER_META[tier];
                   const active = preferredTier === tier;
@@ -635,14 +693,14 @@ export function GameHubView({
                       key={tier}
                       type="button"
                       onClick={() => dataService.setPupilAbilityTier(student.code, tier)}
-                      className={`min-h-[48px] rounded-xl border px-3.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                      className={`min-h-[48px] rounded-xl border border-b-4 px-3.5 text-xs font-extrabold transition-all duration-150 whitespace-nowrap active:border-b-0 active:translate-y-[3px] ${
                         active
                           ? tier === 'foundation'
-                            ? 'border-emerald-300 bg-strand-programming text-white'
+                            ? 'border-emerald-300 border-b-emerald-700 bg-strand-programming text-white'
                             : tier === 'stretch'
-                              ? 'border-amber-300 bg-strand-data text-slate-950'
-                              : 'border-blue-300 bg-strand-systems text-white'
-                          : 'border-white/20 bg-white/10 text-slate-100 hover:bg-white/20'
+                              ? 'border-amber-300 border-b-amber-700 bg-amber-500 text-slate-950'
+                              : 'border-blue-300 border-b-blue-800 bg-strand-systems text-white'
+                          : 'border-white/20 border-b-slate-800 bg-white/10 text-slate-100 hover:bg-white/20'
                       }`}
                     >
                       {meta.shortLabel}
@@ -662,27 +720,27 @@ export function GameHubView({
 
       {/* Clean 6-Game Arcade Grid — All 6 Always Visible, Unlocking One by One */}
       {progressiveLockEnabled && !isTeacherPreview && (
-        <div className="liquid-glass rounded-2xl border border-strand-systems/25 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="liquid-glass rounded-2xl border border-strand-systems/25 dark:border-blue-400/25 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="space-y-0.5 min-w-0">
-            <p className="font-display font-extrabold text-ink-primary">
+            <p className="font-display text-sm font-extrabold text-ink-primary dark:text-slate-100">
               Unlock Games One by One as You Practise!
             </p>
-            <p className="text-xs font-medium text-ink-secondary">
+            <p className="text-xs font-medium text-ink-secondary dark:text-slate-300">
               Your first <strong>2 games</strong> are ready to play now. Answer lesson quiz questions and complete lessons to unlock games <strong>3, 4, 5, and 6</strong>!
             </p>
           </div>
-          <dl className="pointer-events-none select-none flex items-center gap-2 shrink-0">
-            <dt className="font-mono text-xs font-bold text-ink-secondary">
+          <dl className="pointer-events-none select-none flex items-center gap-2 rounded-xl border border-strand-systems/25 bg-white/80 dark:bg-slate-900/80 px-3 py-1.5 shrink-0">
+            <dt className="font-mono text-xs font-bold text-ink-secondary dark:text-slate-300">
               Practice
             </dt>
-            <dd className="font-mono text-sm font-black text-strand-systems tabular-nums">
+            <dd className="font-mono text-sm font-black text-strand-systems dark:text-blue-300 tabular-nums">
               {practicePoints} pts
             </dd>
           </dl>
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {(() => {
           const firstLockedIdx = games.findIndex((_, idx) => {
             const threshold = ARCADE_UNLOCK_THRESHOLDS[idx] ?? 0;
@@ -698,122 +756,154 @@ export function GameHubView({
             const pct = threshold > 0 ? Math.min(100, Math.round((practicePoints / threshold) * 100)) : 100;
 
             return (
-              <div
+              <article
                 key={g.id}
-                className={`${g.houseCard} group overflow-hidden flex flex-col justify-between transition-all ${
-                  isLockedByPractice ? 'opacity-80' : 'hover:shadow-md'
+                className={`${g.houseCard} group overflow-hidden flex flex-col justify-between rounded-2xl bg-white dark:bg-slate-900 transition-all duration-200 ${
+                  isLockedByPractice
+                    ? 'opacity-90'
+                    : 'hover:-translate-y-0.5 hover:shadow-xl'
                 }`}
               >
-                <div className="relative h-40 overflow-hidden bg-slate-950">
+                {/* 16:9 Flagship Cover Art Stage */}
+                <div className="relative aspect-video overflow-hidden bg-slate-950">
                   {failedArtIds[g.id] ? (
                     <ArcadeCardFallbackSvg gameId={g.id} title={g.title} />
                   ) : (
                     <img
-                      src={g.worldArt.image}
+                      src={g.coverArt}
                       alt={g.title}
                       loading="lazy"
                       decoding="async"
-                      referrerPolicy="no-referrer"
                       onError={() =>
                         setFailedArtIds((prev) => ({ ...prev, [g.id]: true }))
                       }
                       className={`h-full w-full object-cover transition-transform duration-500 ${
                         isLockedByPractice
-                          ? 'grayscale-[55%] brightness-50 blur-[1px]'
+                          ? 'grayscale-[60%] brightness-50 blur-[1px]'
                           : 'group-hover:scale-105'
                       }`}
                     />
                   )}
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/45 to-slate-950/15" />
+
+                  {/* Top Overlay Row: Strand Colour Badge + Best Score / Lock */}
                   <div className="pointer-events-none select-none absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
                     <span
-                      className={`rounded-lg border px-2 py-0.5 text-xs font-extrabold backdrop-blur-sm ${
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-extrabold shadow-sm ${
                         isNextToUnlock
-                          ? 'border-amber-300 bg-amber-500/85 text-slate-950'
+                          ? 'border-amber-300 bg-amber-500 text-slate-950'
                           : isLockedByPractice
-                            ? 'border-white/25 bg-slate-900/80 text-slate-200'
-                            : 'border-white/25 bg-slate-950/75 text-amber-200'
+                            ? 'border-white/25 bg-slate-900/90 text-slate-200'
+                            : g.strandBadgeClass
                       }`}
                     >
                       {isNextToUnlock
                         ? `Next to Unlock · #${idx + 1}`
                         : isLockedByPractice
                           ? `Locked · #${idx + 1}`
-                          : idx < 2
-                            ? `Active · ${g.skillBadge}`
-                            : g.skillBadge}
+                          : g.skillBadge}
                     </span>
-                    <dl className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950/75 px-2 py-0.5 font-mono text-xs font-extrabold text-white backdrop-blur-sm tabular-nums">
+
+                    <dl className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/85 px-2.5 py-0.5 font-mono text-xs font-extrabold text-white tabular-nums">
                       {isLockedByPractice ? (
-                        <Lock className="h-3 w-3 text-amber-300" aria-hidden="true" />
+                        <>
+                          <dt className="sr-only">Status</dt>
+                          <dd className="inline-flex items-center gap-1 text-amber-300">
+                            <Lock className="h-3 w-3" aria-hidden="true" />
+                            <span>{pct}%</span>
+                          </dd>
+                        </>
                       ) : (
                         <>
-                          <dt className="sr-only">Best</dt>
+                          <dt className="sr-only">Best Score</dt>
                           <dd className="inline-flex items-center gap-1">
                             <Trophy className="h-3 w-3 text-amber-300" aria-hidden="true" />
-                            {g.bestScore}
+                            <span>{g.bestScore}</span>
                           </dd>
                         </>
                       )}
                     </dl>
                   </div>
-                  <div className="absolute bottom-3 left-3.5 right-3.5 flex items-end justify-between gap-2 text-white">
+
+                  {/* Bottom Overlay Row: Title, Tagline & Mascot */}
+                  <div className="absolute bottom-3 left-3.5 right-3.5 flex items-end justify-between gap-2.5 text-white">
                     <div className="min-w-0">
-                      <h3 className="font-display text-base font-extrabold leading-tight">{g.title}</h3>
+                      <h3 className="font-display text-base sm:text-lg font-black leading-tight text-white">
+                        {g.title}
+                      </h3>
                       <p className="mt-0.5 text-xs font-medium text-slate-200 line-clamp-2">
                         {g.tagline}
                       </p>
                     </div>
-                    <MascotAvatar
-                      characterId={GAME_MASCOT_MAP[g.id]}
-                      size="sm"
-                      mood={isLockedByPractice ? 'thinking' : 'idle'}
-                      ariaLabel={`${g.title} mascot`}
-                    />
+                    <div className="shrink-0">
+                      <MascotAvatar
+                        characterId={GAME_MASCOT_MAP[g.id]}
+                        size="sm"
+                        mood={isLockedByPractice ? 'thinking' : 'idle'}
+                        ariaLabel={`${g.title} mascot`}
+                      />
+                    </div>
                   </div>
                 </div>
 
+                {/* Card Footer: Locked Mastery Bar OR Unlocked Difficulty/XP + Symmetric Play Button */}
                 {isLockedByPractice ? (
-                  <div className="p-3.5 space-y-2 border-t border-slate-200/60">
-                    <div className="flex items-center justify-between text-xs font-bold text-strand-systems-deep">
-                      <span>Practise more to unlock</span>
-                      <span className="font-mono tabular-nums">
+                  <div className="p-4 space-y-2.5 border-t border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90">
+                    <div className="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200">
+                      <span>Mastery Unlock Progress</span>
+                      <span className="font-mono font-extrabold text-strand-systems dark:text-blue-300 tabular-nums">
                         {practicePoints}/{threshold} pts
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80">
+                    <div
+                      role="progressbar"
+                      aria-valuenow={pct}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`${g.title} unlock progress`}
+                      className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
+                    >
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-strand-systems via-strand-programming to-strand-data transition-all duration-300"
+                        className="h-full rounded-full bg-gradient-to-r from-strand-systems via-strand-programming to-amber-500 transition-all duration-300"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
-                    <div className="flex items-center justify-between gap-2 pt-0.5">
-                      <span className="text-xs font-semibold text-ink-secondary">
-                        {remainingPts} pts left to unlock
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        {remainingPts} pts left
                       </span>
                       <button
                         type="button"
                         onClick={() => onGoToLessonStep('checkin')}
-                        className="inline-flex min-h-[48px] items-center gap-1 rounded-xl border border-b-4 border-strand-systems/40 bg-white/90 dark:bg-slate-800 px-3.5 text-xs font-extrabold text-strand-systems dark:text-blue-300 hover:bg-white active:border-b-0 active:translate-y-[3px] transition-all duration-150"
+                        className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-b-4 border-strand-systems/40 border-b-strand-systems bg-white dark:bg-slate-800 px-4 text-xs font-extrabold text-strand-systems dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-700 active:border-b-0 active:translate-y-[3px] transition-all duration-150 whitespace-nowrap"
                       >
-                        Practise More →
+                        <span>Practise More</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="p-3.5 flex items-center justify-between gap-2.5 border-t border-slate-200/50">
-                    <span className="text-xs font-bold text-slate-600 dark:text-slate-300 truncate">{g.subtitle}</span>
+                  <div className="p-4 space-y-3 border-t border-slate-200/70 dark:border-slate-800 bg-white dark:bg-slate-900">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="pointer-events-none select-none inline-flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-200">
+                        {g.difficultyLabel}
+                      </span>
+                      <span className="pointer-events-none select-none inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1 font-mono text-xs font-extrabold text-slate-950">
+                        <Zap className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>{g.xpRewardLabel}</span>
+                      </span>
+                    </div>
                     <button
                       type="button"
                       onClick={() => openGame(g.id)}
-                      className={`aaa-bevel-btn ${g.btnClass} min-h-[48px] px-4 text-xs shrink-0 whitespace-nowrap border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150`}
+                      className={`aaa-bevel-btn ${g.btnClass} w-full min-h-[48px] px-4 text-sm font-extrabold flex items-center justify-center gap-2 whitespace-nowrap border-b-4 active:border-b-0 active:translate-y-[3px] transition-all duration-150`}
                     >
-                      <Play className="h-3.5 w-3.5 fill-current" />
-                      <span>Play</span>
+                      <Play className="h-4 w-4 fill-current shrink-0" />
+                      <span>Play {g.title.split(' ')[0]}</span>
                     </button>
                   </div>
                 )}
-              </div>
+              </article>
             );
           });
         })()}

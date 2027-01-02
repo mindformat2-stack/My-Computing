@@ -39,6 +39,134 @@ import {
   type ScorePopupItem,
 } from './GameTelemetryBar';
 
+function playArcadeCue(
+  name: 'playArcadeCombo' | 'playArcadePowerUp' | 'playArcadeImpact' | 'playArcadeVictory' | 'playArcadeTick',
+  ...args: number[]
+) {
+  const fn = (magicSoundFx as unknown as Record<string, ((...a: number[]) => void) | undefined>)[name];
+  fn?.(...args);
+}
+
+interface RetinaBurstParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  color: string;
+  alpha: number;
+  decay: number;
+}
+
+function RetinaParticleCanvas({
+  burstNonce,
+  colors = ['#F59E0B', '#38BDF8', '#34D399', '#1E3A8A'],
+}: {
+  burstNonce: number;
+  colors?: string[];
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const particlesRef = useRef<RetinaBurstParticle[]>([]);
+  const rafRef = useRef<number | null>(null);
+  const colorsRef = useRef(colors);
+  colorsRef.current = colors;
+
+  useEffect(() => {
+    if (burstNonce <= 0) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const w = canvas.clientWidth || 600;
+    const h = canvas.clientHeight || 360;
+    const cx = w * (0.28 + Math.random() * 0.52);
+    const cy = h * (0.2 + Math.random() * 0.6);
+    const palette = colorsRef.current;
+    for (let i = 0; i < 16; i++) {
+      const angle = (Math.PI * 2 * i) / 16 + Math.random() * 0.35;
+      const speed = 1.6 + Math.random() * 3.8;
+      particlesRef.current.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        radius: 2 + Math.random() * 3,
+        color: palette[i % palette.length],
+        alpha: 1,
+        decay: 0.028 + Math.random() * 0.02,
+      });
+    }
+    if (particlesRef.current.length > 96) {
+      particlesRef.current = particlesRef.current.slice(-96);
+    }
+  }, [burstNonce]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const syncSize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth || 1;
+      const h = canvas.clientHeight || 1;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    };
+
+    syncSize();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncSize) : null;
+    ro?.observe(canvas);
+
+    let active = true;
+    const render = () => {
+      if (!active) return;
+      const w = canvas.clientWidth || 1;
+      const h = canvas.clientHeight || 1;
+      ctx.clearRect(0, 0, w, h);
+
+      const next: RetinaBurstParticle[] = [];
+      for (const p of particlesRef.current) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.06;
+        p.alpha -= p.decay;
+        if (p.alpha > 0.02) {
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+          next.push(p);
+        }
+      }
+      ctx.globalAlpha = 1;
+      particlesRef.current = next;
+      rafRef.current = requestAnimationFrame(render);
+    };
+
+    rafRef.current = requestAnimationFrame(render);
+    return () => {
+      active = false;
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      ro?.disconnect();
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+    />
+  );
+}
+
 const BUG_BUSTER_HOW_TO_PLAY: HowToPlayGuide = {
   goal: 'Stop incoming Cyber-Flies from breaching the Reactor Core on the left across 4 escalating waves.',
   controls: [
@@ -357,6 +485,11 @@ export function BugBusterDefenseGame({
   const [hitShake, setHitShake] = useState(false);
   const [empCooldown, setEmpCooldown] = useState(0);
   const [manualZapCombo, setManualZapCombo] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [xpEarned, setXpEarned] = useState(0);
+  const [correctActions, setCorrectActions] = useState(0);
+  const [totalActions, setTotalActions] = useState(0);
 
   const bugIdRef = useRef(1);
   const towerIdRef = useRef(10);
@@ -367,6 +500,7 @@ export function BugBusterDefenseGame({
   const waveRef = useRef(wave);
   const bugsZappedRef = useRef(bugsZapped);
   const scoreRef = useRef(score);
+  const streakRef = useRef(streak);
 
   useEffect(() => {
     towersRef.current = towers;
@@ -383,6 +517,12 @@ export function BugBusterDefenseGame({
   useEffect(() => {
     scoreRef.current = score;
   }, [score]);
+  useEffect(() => {
+    streakRef.current = streak;
+  }, [streak]);
+
+  const comboMultiplier = Math.min(5, Math.max(1, streak));
+  const accuracyPct = totalActions > 0 ? Math.min(100, Math.round((correctActions / totalActions) * 100)) : 100;
 
   const stageInfo = useMemo(() => getWaveStageInfo(wave), [wave]);
 
@@ -415,6 +555,7 @@ export function BugBusterDefenseGame({
     ];
     towersRef.current = starter;
     bugsRef.current = [];
+    streakRef.current = 0;
     setTowers(starter);
     setBugs([]);
     setLaserBeams([]);
@@ -425,11 +566,18 @@ export function BugBusterDefenseGame({
     setBugsZapped(0);
     setTurretsLost(0);
     setScore(0);
+    setManualZapCombo(0);
+    setStreak(0);
+    setBestStreak(0);
+    setXpEarned(0);
+    setCorrectActions(0);
+    setTotalActions(0);
     setBreachAlert(null);
     setGameOver(false);
     setRunning(true);
     setStatusBanner('RED ALERT! Swarm incoming across all 3 neon lanes — protect the Reactor Core!');
     magicSoundFx.playSpellMatch(2);
+    playArcadeCue('playArcadePowerUp');
   };
 
   // Main Real-Time Combat Loop (runs every 300ms for smooth futuristic action!)
@@ -612,21 +760,38 @@ export function BugBusterDefenseGame({
       }
 
       if (killedThisTick > 0) {
+        const nextStreak = streakRef.current + killedThisTick;
+        const mult = Math.min(5, Math.max(1, nextStreak));
+        const xpGain = killedThisTick * 10 * mult;
+        streakRef.current = nextStreak;
+        setStreak(nextStreak);
+        setBestStreak((b) => Math.max(b, nextStreak));
+        setXpEarned((xp) => xp + xpGain);
+        setCorrectActions((c) => c + killedThisTick);
+        setTotalActions((t) => t + killedThisTick);
         magicSoundFx.playSpellMatch(2);
+        playArcadeCue('playArcadeCombo', mult);
         setVfxTick((v) => v + 1);
+        pushPopup(
+          mult >= 2 ? `+${xpGain} XP · ×${mult}` : `+${xpGain} XP`,
+          58 + Math.random() * 24,
+          24 + Math.random() * 52,
+          mult >= 3 ? 'amber' : 'emerald'
+        );
         setBugsZapped((z) => {
           const updated = z + killedThisTick;
           const nextWave = Math.min(6, Math.floor(updated / 6) + 1);
           if (nextWave > waveRef.current) {
             setWave(nextWave);
             setBurstKey((k) => k + 1);
+            playArcadeCue('playArcadePowerUp');
             setStatusBanner(
               `WAVE ${nextWave} INCOMING! Stronger laser-resistant cyber-flies have entered the fortress!`
             );
           }
           return updated;
         });
-        setScore((s) => s + scoreThisTick);
+        setScore((s) => s + scoreThisTick * mult);
         setEnergy((e) => Math.min(180, e + killedThisTick * 5));
         dataService.recordGamifiedCorrectAnswer(student.code, {
           bonusCoins: coinsThisTick,
@@ -636,6 +801,10 @@ export function BugBusterDefenseGame({
 
       if (destroyedTurretsThisTick > 0) {
         magicSoundFx.playGentleMiss();
+        playArcadeCue('playArcadeImpact');
+        streakRef.current = 0;
+        setStreak(0);
+        setTotalActions((t) => t + destroyedTurretsThisTick);
         setTurretsLost((l) => l + destroyedTurretsThisTick);
         setHitShake(true);
         window.setTimeout(() => setHitShake(false), 380);
@@ -648,6 +817,10 @@ export function BugBusterDefenseGame({
 
       if (coreDamageThisTick > 0) {
         magicSoundFx.playGentleMiss();
+        playArcadeCue('playArcadeImpact');
+        streakRef.current = 0;
+        setStreak(0);
+        setTotalActions((t) => t + 1);
         setHitShake(true);
         window.setTimeout(() => setHitShake(false), 450);
         setBreachAlert(`${breachFlyName} breached the Reactor Core (-${coreDamageThisTick} Integrity)!`);
@@ -657,6 +830,9 @@ export function BugBusterDefenseGame({
           if (next <= 0) {
             setGameOver(true);
             setRunning(false);
+            if (bugsZappedRef.current >= 6) {
+              playArcadeCue('playArcadeVictory');
+            }
             setStatusBanner('REACTOR CORE OVERLOADED! The cyber-flies breached your fortress.');
           }
           return next;
@@ -749,6 +925,15 @@ export function BugBusterDefenseGame({
 
     if (idx === activeQ.correctIndex) {
       magicSoundFx.playVictoryFanfare();
+      playArcadeCue('playArcadePowerUp');
+      const nextStreak = streakRef.current + 1;
+      streakRef.current = nextStreak;
+      setStreak(nextStreak);
+      setBestStreak((b) => Math.max(b, nextStreak));
+      setXpEarned((xp) => xp + 25);
+      setCorrectActions((c) => c + 1);
+      setTotalActions((t) => t + 1);
+      pushPopup('+25 XP · RECHARGE', 50, 32, 'amber');
       setEnergy((e) => Math.min(180, e + 45));
       setScore((s) => s + 30);
       // Bonus: Restore +15 HP to all surviving turrets!
@@ -764,11 +949,15 @@ export function BugBusterDefenseGame({
         difficulty: activeQ.difficulty,
       });
       setQuizFeedback(
-        'Right answer! +45 Energy recharged, +15 HP nano-repair to all turrets, and +15 Points!'
+        'Right answer! +45 Energy recharged, +15 HP nano-repair to all turrets, +25 XP, and +15 Points!'
       );
     } else {
       dataService.recordGamifiedWrongAnswer(student.code, activeQ.id);
       magicSoundFx.playGentleMiss();
+      playArcadeCue('playArcadeImpact');
+      streakRef.current = 0;
+      setStreak(0);
+      setTotalActions((t) => t + 1);
       setEnergy((e) => Math.min(180, e + 15));
       setQuizFeedback('Good try! +15 emergency backup Energy added — read the Computing tip below.');
     }
@@ -809,7 +998,16 @@ export function BugBusterDefenseGame({
         bugsZappedRef.current = nz;
         return nz;
       });
-      const bonus = cfg.scoreValue + Math.min(nextCombo, 8) * 3;
+      const nextStreak = streakRef.current + 1;
+      const mult = Math.min(5, Math.max(1, nextStreak));
+      const xpGain = 10 * mult;
+      streakRef.current = nextStreak;
+      setStreak(nextStreak);
+      setBestStreak((b) => Math.max(b, nextStreak));
+      setXpEarned((xp) => xp + xpGain);
+      setCorrectActions((c) => c + 1);
+      setTotalActions((t) => t + 1);
+      const bonus = cfg.scoreValue * mult + Math.min(nextCombo, 8) * 3;
       setScore((s) => {
         const ns = s + bonus;
         scoreRef.current = ns;
@@ -817,8 +1015,9 @@ export function BugBusterDefenseGame({
         return ns;
       });
       setEnergy((e) => Math.min(180, e + 6));
-      setStatusBanner(`Direct Blast! ${cfg.name} destroyed (+${bonus} pts, +6 Energy)`);
+      setStatusBanner(`Direct Blast! ${cfg.name} destroyed (+${bonus} pts, +${xpGain} XP, ×${mult})`);
       magicSoundFx.playComboRise(Math.min(8, nextCombo));
+      playArcadeCue('playArcadeCombo', mult);
     } else {
       const nextList = bugsRef.current.map((b) =>
         b.id === bugId ? { ...b, hp: nextHp, shieldFlashing: true } : b
@@ -891,7 +1090,7 @@ export function BugBusterDefenseGame({
       <CelebrationBurst triggerKey={burstKey} />
 
       {/* Compact Cyber-Command Top HUD (Maximizes Battlefield Viewport) */}
-      <section className="rounded-2xl border border-emerald-400/35 bg-slate-950/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2">
+      <section className="rounded-2xl border border-blue-400/40 bg-slate-900/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2 shadow-lg">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -910,6 +1109,8 @@ export function BugBusterDefenseGame({
 
         <GameTelemetryBar
           compact
+          combo={comboMultiplier}
+          xpEarned={xpEarned}
           items={[
             {
               label: 'Score',
@@ -918,15 +1119,16 @@ export function BugBusterDefenseGame({
               icon: <Trophy className="h-3.5 w-3.5 text-amber-300" />,
             },
             {
-              label: 'Best',
-              value: bestScore,
-              tone: 'amber',
-            },
-            {
               label: 'Energy',
               value: `${energy}⚡`,
               tone: 'amber',
               icon: <Zap className="h-3.5 w-3.5 text-amber-300" />,
+            },
+            {
+              label: 'Best',
+              value: bestScore,
+              tone: 'blue',
+              hideBelowSm: true,
             },
             {
               label: 'Total',
@@ -1116,8 +1318,12 @@ export function BugBusterDefenseGame({
           <CinematicVfxCanvas
             mode="crack"
             burstNonce={vfxTick}
-            colors={['#38BDF8', '#34D399', '#FBBF24', '#F43F5E']}
+            colors={['#38BDF8', '#34D399', '#F59E0B', '#F43F5E']}
             className="absolute inset-0 z-20"
+          />
+          <RetinaParticleCanvas
+            burstNonce={vfxTick}
+            colors={['#F59E0B', '#38BDF8', '#34D399', '#1E3A8A']}
           />
           <FloatingScorePopups popups={popups} />
 
@@ -1370,31 +1576,39 @@ export function BugBusterDefenseGame({
           {/* REAL GAME OVER — DEFENCE BREACHED CINEMATIC OVERLAY */}
           {gameOver && (
             <GameOverlayCard
-              eyebrow="Reactor Core Breached · 0% Integrity"
-              title="Defence Overwhelmed!"
+              eyebrow="Round Complete · Reactor Core Breached"
+              title={`Final Score: ${score} pts`}
               description="Tip: Use Shield Piercer turrets against Cobalt & Crimson flies, and tap Recharge +45⚡ & Heal to keep your turrets alive!"
-              accent="rose"
-              icon={<AlertTriangle className="h-8 w-8 text-red-400" />}
+              accent={bugsZapped >= 6 ? 'amber' : 'rose'}
+              icon={
+                bugsZapped >= 6 ? (
+                  <Trophy className="h-8 w-8 text-amber-300" />
+                ) : (
+                  <AlertTriangle className="h-8 w-8 text-red-400" />
+                )
+              }
               stats={[
-                { label: 'Score', value: score, tone: 'emerald' },
-                { label: 'Zapped', value: bugsZapped, tone: 'blue' },
-                { label: 'Wave', value: `Wave ${wave}`, tone: 'amber' },
+                { label: 'Final Score', value: score, tone: 'emerald' },
+                { label: 'Best Streak', value: `×${Math.min(5, Math.max(1, bestStreak))}`, tone: 'amber' },
+                { label: 'Accuracy', value: `${accuracyPct}%`, tone: 'blue' },
+                { label: 'XP Earned', value: `+${xpEarned} XP`, tone: 'amber' },
               ]}
             >
               <button
                 type="button"
                 onClick={resetBattle}
-                className="aaa-bevel-btn aaa-btn-gold studio-btn-lg px-6 text-sm"
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-amber-600 bg-amber-400 px-6 text-sm font-black text-slate-950 shadow-lg transition-all hover:bg-amber-300 active:border-b-0 active:translate-y-[3px]"
               >
                 <RotateCcw className="h-4 w-4" />
-                <span>Defend Again!</span>
+                <span>Play Again</span>
               </button>
               <button
                 type="button"
                 onClick={onBack}
-                className="studio-btn-lg rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-extrabold text-white hover:bg-white/20"
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-blue-950 bg-blue-900 px-6 text-sm font-black text-white shadow-lg transition-all hover:bg-blue-800 active:border-b-0 active:translate-y-[3px]"
               >
-                Back to Hub
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back to Arcade</span>
               </button>
             </GameOverlayCard>
           )}

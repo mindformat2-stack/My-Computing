@@ -12,43 +12,83 @@ export interface TelemetryItem {
 }
 
 const TONE_VALUE_CLASS: Record<TelemetryTone, string> = {
-  blue: 'text-blue-200',
-  emerald: 'text-emerald-200',
-  amber: 'text-amber-200',
-  rose: 'text-red-200',
-  slate: 'text-slate-100',
+  blue: 'text-blue-800 dark:text-blue-200',
+  emerald: 'text-emerald-800 dark:text-emerald-200',
+  amber: 'text-amber-800 dark:text-amber-200',
+  rose: 'text-red-700 dark:text-red-200',
+  slate: 'text-slate-900 dark:text-slate-100',
 };
 
 const TONE_DOT_CLASS: Record<TelemetryTone, string> = {
-  blue: 'bg-blue-400',
-  emerald: 'bg-emerald-400',
-  amber: 'bg-amber-400',
-  rose: 'bg-red-400',
-  slate: 'bg-slate-400',
+  blue: 'bg-blue-600 dark:bg-blue-400',
+  emerald: 'bg-emerald-600 dark:bg-emerald-400',
+  amber: 'bg-amber-600 dark:bg-amber-400',
+  rose: 'bg-red-600 dark:bg-red-400',
+  slate: 'bg-slate-500 dark:bg-slate-400',
 };
 
+export interface GameTelemetryBarProps {
+  items: TelemetryItem[];
+  compact?: boolean;
+  className?: string;
+  combo?: number;
+  xpEarned?: number;
+  accuracyPct?: number;
+}
+
 /**
- * Strictly non-interactive semantic `<dl>` telemetry readout for arcade HUDs.
- * Never wraps values in buttons or pill badges — `pointer-events-none select-none`
+ * Strictly non-interactive semantic `<dl>` Supreme Liquid Glass telemetry HUD for arcade games.
+ * Never wraps values in buttons — `pointer-events-none select-none`
  * guarantees pupils never confuse passive stat readouts with clickable controls.
  */
 export function GameTelemetryBar({
   items,
   compact = false,
   className = '',
-}: {
-  items: TelemetryItem[];
-  compact?: boolean;
-  className?: string;
-}) {
+  combo,
+  xpEarned,
+  accuracyPct,
+}: GameTelemetryBarProps) {
+  const safeCombo =
+    typeof combo === 'number' && Number.isFinite(combo) && combo > 1
+      ? Math.round(combo)
+      : null;
+  const safeXp =
+    typeof xpEarned === 'number' && Number.isFinite(xpEarned)
+      ? Math.max(0, Math.round(xpEarned))
+      : null;
+  const safeAccuracy =
+    typeof accuracyPct === 'number' && Number.isFinite(accuracyPct)
+      ? Math.max(0, Math.min(100, Math.round(accuracyPct)))
+      : null;
+
+  const extraItems: TelemetryItem[] = [];
+  if (safeXp !== null) {
+    extraItems.push({
+      label: 'XP',
+      value: `+${safeXp}`,
+      tone: 'emerald',
+    });
+  }
+  if (safeAccuracy !== null) {
+    extraItems.push({
+      label: 'Accuracy',
+      value: `${safeAccuracy}%`,
+      tone: safeAccuracy >= 80 ? 'emerald' : safeAccuracy >= 50 ? 'amber' : 'rose',
+      hideBelowSm: true,
+    });
+  }
+
+  const allItems = extraItems.length > 0 ? [...items, ...extraItems] : items;
+
   return (
     <dl
       aria-label="Game status"
-      className={`pointer-events-none select-none flex flex-wrap items-center divide-x divide-white/15 ${
-        compact ? 'gap-y-1' : 'gap-y-1.5'
+      className={`pointer-events-none select-none inline-flex flex-wrap items-center min-h-[44px] sm:min-h-[48px] rounded-2xl border border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-slate-900/75 backdrop-blur-md shadow-[0_4px_18px_rgba(15,23,42,0.06)] dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] divide-x divide-slate-200/80 dark:divide-white/15 ${
+        compact ? 'px-2.5 py-1 gap-y-1' : 'px-3.5 py-1.5 gap-y-1.5'
       } ${className}`}
     >
-      {items.map((item) => {
+      {allItems.map((item) => {
         const tone = item.tone ?? 'slate';
         return (
           <div
@@ -67,7 +107,7 @@ export function GameTelemetryBar({
                 aria-hidden="true"
               />
             )}
-            <dt className="font-mono text-xs font-bold text-slate-400">
+            <dt className="font-mono text-xs font-bold text-slate-600 dark:text-slate-300">
               {item.label}
             </dt>
             <dd
@@ -80,6 +120,18 @@ export function GameTelemetryBar({
           </div>
         );
       })}
+      {safeCombo !== null && (
+        <div
+          className={`flex items-center gap-1.5 ${
+            compact ? 'pl-2' : 'pl-3'
+          }`}
+        >
+          <dt className="sr-only">Combo Multiplier</dt>
+          <dd className="inline-flex items-center rounded-lg border border-amber-400/70 bg-amber-100/95 px-2 py-0.5 font-mono text-xs font-black tabular-nums text-amber-900 shadow-xs dark:border-amber-400/45 dark:bg-amber-500/20 dark:text-amber-200">
+            ×{safeCombo}
+          </dd>
+        </div>
+      )}
     </dl>
   );
 }

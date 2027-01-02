@@ -971,6 +971,85 @@ class MagicSoundEngine {
     }
     this.vibrate(7);
   }
+
+  // ===== CALM-FUTURISTIC ARCADE SYNTH CUES =====
+
+  /** Ascending crystalline harmonic chime pitching up cleanly with combo streak (1..5+) */
+  public playArcadeCombo(streak = 1): void {
+    const safeStreak = Number.isFinite(streak) ? Math.max(1, Math.round(streak)) : 1;
+    const idx = Math.min(safeStreak - 1, LYDIAN_SCALE.length - 3);
+    this.playAirPulse(0.02, 0, 2600 + idx * 140, 2.0, 0.016);
+    this.playGlassBell(LYDIAN_SCALE[idx], 0.16, 0, 0.056, {
+      overtoneRatio: 2.0,
+      overtoneGain: 0.16,
+      attackSec: 0.01,
+    });
+    this.playGlassBell(LYDIAN_SCALE[idx + 1], 0.2, 0.045, 0.054, {
+      overtoneRatio: 2.0,
+      overtoneGain: 0.18,
+    });
+    if (safeStreak >= 3) {
+      this.playGlassBell(LYDIAN_SCALE[idx + 2], 0.26, 0.09, 0.048, {
+        overtoneRatio: 2.998,
+        overtoneGain: 0.12,
+      });
+    }
+    this.vibrate(safeStreak >= 3 ? [8, 14, 10] : 9);
+  }
+
+  /** Warm futuristic shimmer chord for power-ups, shields, and bonus unlocks */
+  public playArcadePowerUp(): void {
+    this.playAirPulse(0.045, 0, 2400, 1.6, 0.02);
+    this.playHoloSwell(NOTE.D4, NOTE.A4, 0.28, 0, 0.048, {
+      filterStart: 700,
+      filterEnd: 2800,
+      q: 1.9,
+    });
+    [NOTE.D5, NOTE.Fs5, NOTE.A5, NOTE.E6].forEach((n, idx) => {
+      this.playGlassBell(n, 0.34, idx * 0.045, 0.054, {
+        overtoneRatio: 2.0,
+        overtoneGain: 0.18,
+        detuneCents: 4.5,
+      });
+    });
+    this.vibrate([10, 16, 14]);
+  }
+
+  /** Soft tactile bass thump (non-jarring for classroom labs) */
+  public playArcadeImpact(): void {
+    this.playSoftSub(135, 56, 0.16, 0, 0.085);
+    this.playAirPulse(0.024, 0, 950, 1.4, 0.018);
+    this.vibrate(14);
+  }
+
+  /** Uplifting 4-note Royal-grade victory arpeggio */
+  public playArcadeVictory(): void {
+    this.playAirPulse(0.04, 0, 2600, 1.6, 0.018);
+    this.playHoloSwell(NOTE.D4, NOTE.D5, 0.32, 0, 0.042, {
+      filterStart: 600,
+      filterEnd: 2600,
+      q: 1.7,
+    });
+    [NOTE.D5, NOTE.Fs5, NOTE.A5, NOTE.D6].forEach((n, idx) => {
+      this.playGlassBell(n, idx === 3 ? 0.48 : 0.28, idx * 0.08, 0.06, {
+        overtoneRatio: 2.0,
+        overtoneGain: 0.18,
+      });
+    });
+    this.vibrate([14, 22, 16, 22, 24]);
+  }
+
+  /** Subtle soft countdown pulse */
+  public playArcadeTick(): void {
+    this.playGlassBell(NOTE.A5, 0.065, 0, 0.032, {
+      overtoneRatio: 2.0,
+      overtoneGain: 0.08,
+      filterStart: 2200,
+      filterEnd: 900,
+      attackSec: 0.006,
+    });
+    this.vibrate(5);
+  }
 }
 
 export const magicSoundFx = new MagicSoundEngine();

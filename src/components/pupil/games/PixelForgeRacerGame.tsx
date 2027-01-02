@@ -35,6 +35,134 @@ import {
   type ForgeCameraMode,
 } from './PixelForge3DViewport';
 
+function playArcadeCue(
+  name: 'playArcadeCombo' | 'playArcadePowerUp' | 'playArcadeImpact' | 'playArcadeVictory' | 'playArcadeTick',
+  ...args: number[]
+) {
+  const fn = (magicSoundFx as unknown as Record<string, ((...a: number[]) => void) | undefined>)[name];
+  fn?.(...args);
+}
+
+interface ForgeSparkParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  color: string;
+  alpha: number;
+  decay: number;
+}
+
+function RetinaParticleCanvas({
+  burstEvent,
+}: {
+  burstEvent: ForgeBurstEvent | null;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const particlesRef = useRef<ForgeSparkParticle[]>([]);
+  const rafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!burstEvent) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const w = canvas.clientWidth || 600;
+    const h = canvas.clientHeight || 400;
+    const cx = ((burstEvent.x + 0.5) / GRID_SIZE) * w;
+    const cy = ((burstEvent.y + 0.5) / GRID_SIZE) * h;
+    const palette =
+      burstEvent.tone === 'rose'
+        ? ['#FB7185', '#F43F5E', '#FDE047']
+        : burstEvent.tone === 'amber'
+          ? ['#F59E0B', '#FDE047', '#38BDF8']
+          : ['#34D399', '#38BDF8', '#F59E0B'];
+    for (let i = 0; i < 16; i++) {
+      const angle = (Math.PI * 2 * i) / 16 + Math.random() * 0.3;
+      const speed = 1.6 + Math.random() * 3.6;
+      particlesRef.current.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        radius: 2 + Math.random() * 2.8,
+        color: palette[i % palette.length],
+        alpha: 1,
+        decay: 0.03 + Math.random() * 0.02,
+      });
+    }
+    if (particlesRef.current.length > 96) {
+      particlesRef.current = particlesRef.current.slice(-96);
+    }
+  }, [burstEvent]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const syncSize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth || 1;
+      const h = canvas.clientHeight || 1;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    };
+
+    syncSize();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncSize) : null;
+    ro?.observe(canvas);
+
+    let active = true;
+    const render = () => {
+      if (!active) return;
+      const w = canvas.clientWidth || 1;
+      const h = canvas.clientHeight || 1;
+      ctx.clearRect(0, 0, w, h);
+
+      const next: ForgeSparkParticle[] = [];
+      for (const p of particlesRef.current) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= p.decay;
+        if (p.alpha > 0.02) {
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+          next.push(p);
+        }
+      }
+      ctx.globalAlpha = 1;
+      particlesRef.current = next;
+      rafRef.current = requestAnimationFrame(render);
+    };
+
+    rafRef.current = requestAnimationFrame(render);
+    return () => {
+      active = false;
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      ro?.disconnect();
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+    />
+  );
+}
+
 /**
  * Pixel Forge Racer — HD 3D Realistic Live Arcade (IF/ELSE Selection & Coordinates)
  * © 2026–2027 Mohammed Omar. All Rights Reserved.
@@ -292,6 +420,10 @@ export function PixelForgeRacerGame({
   const [liveBest, setLiveBest] = useState(bestScore);
   const [hearts, setHearts] = useState(3);
   const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [xpEarned, setXpEarned] = useState(0);
+  const [correctActions, setCorrectActions] = useState(0);
+  const [totalActions, setTotalActions] = useState(0);
   const [collected, setCollected] = useState(0);
   const [timeLeft, setTimeLeft] = useState(60);
   const [ruleIdx, setRuleIdx] = useState(0);
@@ -331,6 +463,9 @@ export function PixelForgeRacerGame({
   heartsRef.current = hearts;
   streakRef.current = streak;
 
+  const comboMultiplier = Math.min(5, Math.max(1, streak));
+  const accuracyPct = totalActions > 0 ? Math.min(100, Math.round((correctActions / totalActions) * 100)) : 100;
+
   const pushPopup = useCallback(
     (text: string, x: number, y: number, tone: ScorePopupItem['tone'] = 'emerald') => {
       const id = popupIdRef.current++;
@@ -360,6 +495,9 @@ export function PixelForgeRacerGame({
       if (victory || finalScore >= 100) {
         setConfettiKey((k) => k + 1);
         magicSoundFx.playVictoryFanfare();
+        playArcadeCue('playArcadeVictory');
+      } else {
+        playArcadeCue('playArcadeImpact');
       }
     },
     [student.code]
@@ -397,6 +535,10 @@ export function PixelForgeRacerGame({
     setScore(0);
     setHearts(3);
     setStreak(0);
+    setBestStreak(0);
+    setXpEarned(0);
+    setCorrectActions(0);
+    setTotalActions(0);
     setCollected(0);
     setTimeLeft(60);
     setRuleIdx(0);
@@ -409,6 +551,7 @@ export function PixelForgeRacerGame({
     ]);
     setStatusMsg('LIVE 3D RACE! Grab glowing cubes where the IF rule is TRUE!');
     magicSoundFx.playTap();
+    playArcadeCue('playArcadePowerUp');
   };
 
   const togglePause = useCallback(() => {
@@ -466,10 +609,12 @@ export function PixelForgeRacerGame({
         setHearts(nextHearts);
         streakRef.current = 0;
         setStreak(0);
+        setTotalActions((t) => t + 1);
         setHitFlash(true);
         window.setTimeout(() => setHitFlash(false), 320);
         emitBurst(nx, ny, 'rose');
         magicSoundFx.playShieldHit();
+        playArcadeCue('playArcadeImpact');
         pushPopup('DRONE HIT! -1 ♥', popX, popY, 'rose');
         setStatusMsg('Hit by a Glitch Drone! Watch their patrol lane.');
         if (nextHearts <= 0) {
@@ -491,28 +636,36 @@ export function PixelForgeRacerGame({
 
       if (isMatch) {
         const nextStreak = streakRef.current + 1;
+        const mult = Math.min(5, Math.max(1, nextStreak));
+        const xpGain = mult >= 3 ? 25 : 10;
         streakRef.current = nextStreak;
         setStreak(nextStreak);
-        const pts = 25 + Math.min(nextStreak, 5) * 5;
+        setBestStreak((b) => Math.max(b, nextStreak));
+        setXpEarned((xp) => xp + xpGain);
+        setCorrectActions((c) => c + 1);
+        setTotalActions((t) => t + 1);
+        const pts = 25 + mult * 5;
         const nextScore = scoreRef.current + pts;
         scoreRef.current = nextScore;
         setScore(nextScore);
         setCollected((c) => c + 1);
-        emitBurst(nx, ny, nextStreak >= 3 ? 'amber' : 'emerald');
+        emitBurst(nx, ny, mult >= 3 ? 'amber' : 'emerald');
         magicSoundFx.playComboRise(nextStreak);
+        playArcadeCue('playArcadeCombo', mult);
         pushPopup(
-          nextStreak >= 3 ? `+${pts} · ×${nextStreak}` : `+${pts} TRUE!`,
+          mult >= 2 ? `+${xpGain} XP · ×${mult}` : `+${xpGain} XP`,
           popX,
           popY,
-          nextStreak >= 3 ? 'amber' : 'emerald'
+          mult >= 3 ? 'amber' : 'emerald'
         );
         setStatusMsg(
-          `TRUE! (${hitToken.x},${hitToken.y}) ${COLOR_STYLE[hitToken.color].label} ${hitToken.num} matched (+${pts} pts)`
+          `TRUE! (${hitToken.x},${hitToken.y}) ${COLOR_STYLE[hitToken.color].label} ${hitToken.num} matched (+${pts} pts, +${xpGain} XP)`
         );
 
         const anyLeft = remaining.some((t) => ruleRef.current.test(t));
         if (!anyLeft) {
           magicSoundFx.playWaveClear();
+          playArcadeCue('playArcadePowerUp');
           setStatusMsg('Rule cleared! Loading next IF condition…');
           advanceRule(nextPos, ruleIdx + 1);
         }
@@ -522,10 +675,12 @@ export function PixelForgeRacerGame({
         setHearts(nextHearts);
         streakRef.current = 0;
         setStreak(0);
+        setTotalActions((t) => t + 1);
         setHitFlash(true);
         window.setTimeout(() => setHitFlash(false), 320);
         emitBurst(nx, ny, 'rose');
         magicSoundFx.playShieldHit();
+        playArcadeCue('playArcadeImpact');
         pushPopup('FALSE! -1 ♥', popX, popY, 'rose');
         setStatusMsg(
           `FALSE! That cube (${COLOR_STYLE[hitToken.color].label} ${hitToken.num}) did not match ${ruleRef.current.codeText}.`
@@ -597,6 +752,9 @@ export function PixelForgeRacerGame({
           setGameOver(true);
           persistScore(scoreRef.current, true);
           return 0;
+        }
+        if (prev <= 11) {
+          playArcadeCue('playArcadeTick');
         }
         return prev - 1;
       });
@@ -699,7 +857,7 @@ export function PixelForgeRacerGame({
       <CelebrationBurst triggerKey={confettiKey} />
 
       {/* Compact Single Tactical Command Bar — Leaves Maximum Screen Space for 3D Arena */}
-      <section className="rounded-2xl border border-emerald-400/35 bg-slate-950/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2">
+      <section className="rounded-2xl border border-blue-400/40 bg-slate-900/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2 shadow-lg">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -717,6 +875,8 @@ export function PixelForgeRacerGame({
 
         <GameTelemetryBar
           compact
+          combo={comboMultiplier}
+          xpEarned={xpEarned}
           items={[
             {
               label: 'Time',
@@ -742,7 +902,7 @@ export function PixelForgeRacerGame({
             },
             {
               label: 'Score',
-              value: streak >= 2 ? `${score} (×${streak})` : score,
+              value: score,
               tone: 'emerald',
               icon:
                 streak >= 2 ? (
@@ -840,6 +1000,7 @@ export function PixelForgeRacerGame({
           fallback2D={fallback2DGrid}
         />
 
+        <RetinaParticleCanvas burstEvent={burstEvent} />
         <FloatingScorePopups popups={popups} />
 
         {/* Compact Solid-Surface Floating Touch D-Pad (No backdrop-blur over WebGL) */}
@@ -930,8 +1091,10 @@ export function PixelForgeRacerGame({
             stats={
               gameOver
                 ? [
-                    { label: 'TRUE Cubes', value: collected, tone: 'emerald' },
-                    { label: 'Best', value: liveBest, tone: 'amber' },
+                    { label: 'Final Score', value: score, tone: 'emerald' },
+                    { label: 'Best Streak', value: `×${Math.min(5, Math.max(1, bestStreak))}`, tone: 'amber' },
+                    { label: 'Accuracy', value: `${accuracyPct}%`, tone: 'blue' },
+                    { label: 'XP Earned', value: `+${xpEarned} XP`, tone: 'amber' },
                   ]
                 : undefined
             }
@@ -941,7 +1104,7 @@ export function PixelForgeRacerGame({
                 <button
                   type="button"
                   onClick={closeHowToPlay}
-                  className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+                  className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-emerald-700 bg-emerald-500 px-6 text-sm font-black text-slate-950 shadow-lg transition-all hover:bg-emerald-400 active:border-b-0 active:translate-y-[3px]"
                 >
                   <Play className="h-4 w-4" />
                   <span>Resume 3D Race</span>
@@ -950,7 +1113,7 @@ export function PixelForgeRacerGame({
                 <button
                   type="button"
                   onClick={startOrRestart}
-                  className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+                  className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-amber-600 bg-amber-400 px-6 text-sm font-black text-slate-950 shadow-lg transition-all hover:bg-amber-300 active:border-b-0 active:translate-y-[3px]"
                 >
                   <Play className="h-4 w-4" />
                   <span>Start 3D Race</span>
@@ -960,7 +1123,7 @@ export function PixelForgeRacerGame({
               <button
                 type="button"
                 onClick={togglePause}
-                className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-emerald-700 bg-emerald-500 px-6 text-sm font-black text-slate-950 shadow-lg transition-all hover:bg-emerald-400 active:border-b-0 active:translate-y-[3px]"
               >
                 <Play className="h-4 w-4" />
                 <span>Resume Race</span>
@@ -969,18 +1132,19 @@ export function PixelForgeRacerGame({
               <button
                 type="button"
                 onClick={startOrRestart}
-                className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-amber-600 bg-amber-400 px-6 text-sm font-black text-slate-950 shadow-lg transition-all hover:bg-amber-300 active:border-b-0 active:translate-y-[3px]"
               >
                 {gameOver ? <RotateCcw className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                <span>{gameOver ? 'Race Again' : 'Launch 3D Race'}</span>
+                <span>{gameOver ? 'Play Again' : 'Launch 3D Race'}</span>
               </button>
             )}
             <button
               type="button"
               onClick={onBack}
-              className="studio-btn-lg rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-extrabold text-white hover:bg-white/20"
+              className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-blue-950 bg-blue-900 px-6 text-sm font-black text-white shadow-lg transition-all hover:bg-blue-800 active:border-b-0 active:translate-y-[3px]"
             >
-              Back to Hub
+              <ArrowLeft className="h-4 w-4" />
+              <span>Back to Arcade</span>
             </button>
           </GameOverlayCard>
         )}

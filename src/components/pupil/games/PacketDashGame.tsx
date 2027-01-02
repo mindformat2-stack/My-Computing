@@ -26,6 +26,133 @@ import {
   type ScorePopupItem,
 } from './GameTelemetryBar';
 
+function playArcadeCue(
+  name: 'playArcadeCombo' | 'playArcadePowerUp' | 'playArcadeImpact' | 'playArcadeVictory' | 'playArcadeTick',
+  ...args: number[]
+) {
+  const fn = (magicSoundFx as unknown as Record<string, ((...a: number[]) => void) | undefined>)[name];
+  fn?.(...args);
+}
+
+interface PacketParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  color: string;
+  alpha: number;
+  decay: number;
+}
+
+function RetinaParticleCanvas({
+  burstNonce,
+  colors = ['#F59E0B', '#38BDF8', '#34D399', '#1E3A8A'],
+}: {
+  burstNonce: number;
+  colors?: string[];
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const particlesRef = useRef<PacketParticle[]>([]);
+  const rafRef = useRef<number | null>(null);
+  const colorsRef = useRef(colors);
+  colorsRef.current = colors;
+
+  useEffect(() => {
+    if (burstNonce <= 0) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const w = canvas.clientWidth || 600;
+    const h = canvas.clientHeight || 360;
+    const cx = w * (0.48 + Math.random() * 0.36);
+    const cy = h * (0.22 + Math.random() * 0.56);
+    const palette = colorsRef.current;
+    for (let i = 0; i < 16; i++) {
+      const angle = (Math.PI * 2 * i) / 16 + Math.random() * 0.3;
+      const speed = 1.5 + Math.random() * 3.5;
+      particlesRef.current.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        radius: 2 + Math.random() * 2.8,
+        color: palette[i % palette.length],
+        alpha: 1,
+        decay: 0.03 + Math.random() * 0.02,
+      });
+    }
+    if (particlesRef.current.length > 96) {
+      particlesRef.current = particlesRef.current.slice(-96);
+    }
+  }, [burstNonce]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const syncSize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth || 1;
+      const h = canvas.clientHeight || 1;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    };
+
+    syncSize();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncSize) : null;
+    ro?.observe(canvas);
+
+    let active = true;
+    const render = () => {
+      if (!active) return;
+      const w = canvas.clientWidth || 1;
+      const h = canvas.clientHeight || 1;
+      ctx.clearRect(0, 0, w, h);
+
+      const next: PacketParticle[] = [];
+      for (const p of particlesRef.current) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= p.decay;
+        if (p.alpha > 0.02) {
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+          next.push(p);
+        }
+      }
+      ctx.globalAlpha = 1;
+      particlesRef.current = next;
+      rafRef.current = requestAnimationFrame(render);
+    };
+
+    rafRef.current = requestAnimationFrame(render);
+    return () => {
+      active = false;
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      ro?.disconnect();
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+    />
+  );
+}
+
 const PACKET_DASH_HOW_TO_PLAY: HowToPlayGuide = {
   goal: 'Route 28 live data packets to their matching destination servers (Web, Media, Code) while stopping red VIRUS packets.',
   controls: [
@@ -142,6 +269,10 @@ export function PacketDashGame({
   const [gameOver, setGameOver] = useState(false);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [xpEarned, setXpEarned] = useState(0);
+  const [correctActions, setCorrectActions] = useState(0);
+  const [totalActions, setTotalActions] = useState(0);
   const [shields, setShields] = useState(4);
   const [wave, setWave] = useState(1);
   const [delivered, setDelivered] = useState(0);
@@ -189,6 +320,8 @@ export function PacketDashGame({
   }, []);
 
   const liveBest = Math.max(bestScore, score);
+  const comboMultiplier = Math.min(5, Math.max(1, streak));
+  const accuracyPct = totalActions > 0 ? Math.min(100, Math.round((correctActions / totalActions) * 100)) : 100;
   const activePortMeta =
     activePort === 0 ? PORT_META.web : activePort === 1 ? PORT_META.media : PORT_META.code;
 
@@ -216,6 +349,9 @@ export function PacketDashGame({
       if (won) {
         setConfettiKey((k) => k + 1);
         magicSoundFx.playVictoryFanfare();
+        playArcadeCue('playArcadeVictory');
+      } else {
+        playArcadeCue('playArcadeImpact');
       }
     },
     [student.code]
@@ -255,20 +391,29 @@ export function PacketDashGame({
         packetsRef.current = packetsRef.current.filter((p) => p.id !== packetId);
         setPackets([...packetsRef.current]);
         const nextStreak = streakRef.current + 1;
-        const gain = 40 + Math.min(nextStreak, 6) * 5;
+        const mult = Math.min(5, Math.max(1, nextStreak));
+        const gain = 40 + mult * 5;
+        const xpGain = 25;
         streakRef.current = nextStreak;
         scoreRef.current += gain;
         blockedRef.current += 1;
         setStreak(nextStreak);
+        setBestStreak((b) => Math.max(b, nextStreak));
+        setXpEarned((xp) => xp + xpGain);
+        setCorrectActions((c) => c + 1);
+        setTotalActions((t) => t + 1);
         setScore(scoreRef.current);
         setBlockedMalware(blockedRef.current);
         setVfxBurst((b) => b + 1);
-        pushPopup(`+${gain} ZAP`, target.x, yPct, 'amber');
-        setStatusNote(`Malware zapped! +${gain} pts (Combo ×${nextStreak})`);
+        pushPopup(`+${xpGain} XP · ×${mult}`, target.x, yPct, 'amber');
+        setStatusNote(`Malware zapped! +${gain} pts, +${xpGain} XP (Combo ×${mult})`);
         magicSoundFx.playMalwareZap();
+        playArcadeCue('playArcadeCombo', mult);
       } else {
+        setTotalActions((t) => t + 1);
         setStatusNote('Careful! Only zap red Malware — guide valid packets to their matching port!');
         magicSoundFx.playGentleMiss();
+        playArcadeCue('playArcadeImpact');
       }
     },
     [pushPopup]
@@ -276,6 +421,7 @@ export function PacketDashGame({
 
   const startOrRestart = useCallback(() => {
     magicSoundFx.playWaveClear();
+    playArcadeCue('playArcadePowerUp');
     packetsRef.current = [];
     scoreRef.current = 0;
     streakRef.current = 0;
@@ -290,6 +436,10 @@ export function PacketDashGame({
     setPackets([]);
     setScore(0);
     setStreak(0);
+    setBestStreak(0);
+    setXpEarned(0);
+    setCorrectActions(0);
+    setTotalActions(0);
     setShields(4);
     setWave(1);
     setDelivered(0);
@@ -394,27 +544,36 @@ export function PacketDashGame({
           if (firewallArmedRef.current) {
             if (p.kind === 'malware') {
               const nextStreak = streakRef.current + 1;
-              const pts = 45 + Math.min(nextStreak, 6) * 5;
+              const mult = Math.min(5, Math.max(1, nextStreak));
+              const pts = 45 + mult * 5;
+              const xpGain = 25;
               streakRef.current = nextStreak;
               scoreRef.current += pts;
               blockedRef.current += 1;
               setStreak(nextStreak);
+              setBestStreak((b) => Math.max(b, nextStreak));
+              setXpEarned((xp) => xp + xpGain);
+              setCorrectActions((c) => c + 1);
+              setTotalActions((t) => t + 1);
               setScore(scoreRef.current);
               setBlockedMalware(blockedRef.current);
               setVfxBurst((b) => b + 1);
-              pushPopup(`+${pts} BLOCKED`, JUNCTION_X, 50, 'amber');
-              setStatusNote(`Firewall Trap blocked Malware! Combo ×${nextStreak}`);
+              pushPopup(`+${xpGain} XP · ×${mult}`, JUNCTION_X, 50, 'amber');
+              setStatusNote(`Firewall Trap blocked Malware! +${xpGain} XP (Combo ×${mult})`);
               magicSoundFx.playMalwareZap();
+              playArcadeCue('playArcadeCombo', mult);
               continue;
             } else {
               streakRef.current = 0;
               shieldsRef.current = Math.max(0, shieldsRef.current - 1);
               setStreak(0);
+              setTotalActions((t) => t + 1);
               setShields(shieldsRef.current);
               didHit = true;
               pushPopup('-1 SHIELD', JUNCTION_X, 50, 'rose');
               setStatusNote('Oops! Firewall Trap burned a safe packet — switch it OFF for valid traffic.');
               magicSoundFx.playShieldHit();
+              playArcadeCue('playArcadeImpact');
               continue;
             }
           }
@@ -427,36 +586,47 @@ export function PacketDashGame({
             streakRef.current = 0;
             shieldsRef.current = Math.max(0, shieldsRef.current - 1);
             setStreak(0);
+            setTotalActions((t) => t + 1);
             setShields(shieldsRef.current);
             didHit = true;
             pushPopup('BREACH -1', PORT_X - 6, laneY, 'rose');
             setStatusNote('Malware breached the Server! Tap red Malware or arm the Firewall Trap!');
             magicSoundFx.playShieldHit();
+            playArcadeCue('playArcadeImpact');
           } else {
             const expectedPort = KIND_TO_PORT[p.kind];
             if (p.targetPort === expectedPort) {
               const nextStreak = streakRef.current + 1;
-              const pts = 25 + Math.min(nextStreak, 6) * 5;
+              const mult = Math.min(5, Math.max(1, nextStreak));
+              const pts = 25 + mult * 5;
+              const xpGain = mult >= 3 ? 25 : 10;
               streakRef.current = nextStreak;
               scoreRef.current += pts;
               deliveredRef.current += 1;
               setStreak(nextStreak);
+              setBestStreak((b) => Math.max(b, nextStreak));
+              setXpEarned((xp) => xp + xpGain);
+              setCorrectActions((c) => c + 1);
+              setTotalActions((t) => t + 1);
               setScore(scoreRef.current);
               setDelivered(deliveredRef.current);
               setVfxBurst((b) => b + 1);
-              pushPopup(`+${pts}`, PORT_X - 6, laneY, 'emerald');
+              pushPopup(mult >= 2 ? `+${xpGain} XP · ×${mult}` : `+${xpGain} XP`, PORT_X - 6, laneY, mult >= 3 ? 'amber' : 'emerald');
               if (nextStreak >= 3) magicSoundFx.playComboRise(nextStreak);
               else magicSoundFx.playPacketRoute();
-              setStatusNote(`Routed ${PORT_META[p.kind].short} packet cleanly! +${pts} pts`);
+              playArcadeCue('playArcadeCombo', mult);
+              setStatusNote(`Routed ${PORT_META[p.kind].short} packet cleanly! +${pts} pts (+${xpGain} XP)`);
             } else {
               streakRef.current = 0;
               shieldsRef.current = Math.max(0, shieldsRef.current - 1);
               setStreak(0);
+              setTotalActions((t) => t + 1);
               setShields(shieldsRef.current);
               didHit = true;
               pushPopup('WRONG PORT', PORT_X - 6, laneY, 'rose');
               setStatusNote(`Wrong port! ${PORT_META[p.kind].short} needed ${PORT_META[p.kind].label}.`);
               magicSoundFx.playShieldHit();
+              playArcadeCue('playArcadeImpact');
             }
           }
           continue;
@@ -519,7 +689,7 @@ export function PacketDashGame({
       <CelebrationBurst triggerKey={confettiKey} />
 
       {/* Compact Cyber Network HUD */}
-      <section className="rounded-2xl border border-blue-400/35 bg-slate-950/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2">
+      <section className="rounded-2xl border border-blue-400/40 bg-slate-900/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2 shadow-lg">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -536,6 +706,8 @@ export function PacketDashGame({
 
         <GameTelemetryBar
           compact
+          combo={comboMultiplier}
+          xpEarned={xpEarned}
           items={[
             {
               label: 'Hearts',
@@ -555,7 +727,7 @@ export function PacketDashGame({
             },
             {
               label: 'Score',
-              value: streak >= 2 ? `${score} (×${streak})` : score,
+              value: score,
               tone: 'emerald',
               icon:
                 streak >= 2 ? (
@@ -616,8 +788,12 @@ export function PacketDashGame({
         <CinematicVfxCanvas
           mode="crack"
           burstNonce={vfxBurst}
-          colors={['#38BDF8', '#34D399', '#FB7185', '#FACC15']}
+          colors={['#38BDF8', '#34D399', '#FB7185', '#F59E0B']}
           className="pointer-events-none absolute inset-0 z-20"
+        />
+        <RetinaParticleCanvas
+          burstNonce={vfxBurst}
+          colors={['#F59E0B', '#38BDF8', '#34D399', '#1E3A8A']}
         />
 
         {/* Status Bar */}
@@ -828,9 +1004,10 @@ export function PacketDashGame({
               stats={
                 gameOver
                   ? [
-                      { label: 'Routed', value: delivered, tone: 'emerald' },
-                      { label: 'Blocked', value: blockedMalware, tone: 'amber' },
-                      { label: 'Best', value: liveBest, tone: 'blue' },
+                      { label: 'Final Score', value: score, tone: 'emerald' },
+                      { label: 'Best Streak', value: `×${Math.min(5, Math.max(1, bestStreak))}`, tone: 'amber' },
+                      { label: 'Accuracy', value: `${accuracyPct}%`, tone: 'blue' },
+                      { label: 'XP Earned', value: `+${xpEarned} XP`, tone: 'amber' },
                     ]
                   : undefined
               }
@@ -842,7 +1019,7 @@ export function PacketDashGame({
                     setShowHowToPlay(false);
                     if (paused) togglePause();
                   }}
-                  className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+                  className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-emerald-700 bg-emerald-500 px-6 text-sm font-black text-slate-950 shadow-lg transition-all hover:bg-emerald-400 active:border-b-0 active:translate-y-[3px]"
                 >
                   <Play className="h-4 w-4" />
                   <span>Resume Routing</span>
@@ -851,7 +1028,7 @@ export function PacketDashGame({
                 <button
                   type="button"
                   onClick={togglePause}
-                  className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+                  className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-emerald-700 bg-emerald-500 px-6 text-sm font-black text-slate-950 shadow-lg transition-all hover:bg-emerald-400 active:border-b-0 active:translate-y-[3px]"
                 >
                   <Play className="h-4 w-4" />
                   <span>Resume Routing</span>
@@ -863,7 +1040,7 @@ export function PacketDashGame({
                     setShowHowToPlay(false);
                     startOrRestart();
                   }}
-                  className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+                  className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-amber-600 bg-amber-400 px-6 text-sm font-black text-slate-950 shadow-lg transition-all hover:bg-amber-300 active:border-b-0 active:translate-y-[3px]"
                 >
                   {gameOver ? <RotateCcw className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                   <span>{gameOver ? 'Play Again' : 'Start Routing'}</span>
@@ -872,9 +1049,10 @@ export function PacketDashGame({
               <button
                 type="button"
                 onClick={onBack}
-                className="studio-btn-lg rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-extrabold text-white hover:bg-white/20"
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-blue-950 bg-blue-900 px-6 text-sm font-black text-white shadow-lg transition-all hover:bg-blue-800 active:border-b-0 active:translate-y-[3px]"
               >
-                Back to Hub
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back to Arcade</span>
               </button>
             </GameOverlayCard>
           )}

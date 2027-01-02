@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   Diamond,
+  Flame,
   HelpCircle,
   Lightbulb,
   Link2,
@@ -18,7 +19,7 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataService } from '../../services/dataService';
 import type {
   Assessment,
@@ -94,6 +95,34 @@ function shuffleOptionsWithAnswer(
   return { options: shuf.options, correctIndex: shuf.correctIndex };
 }
 
+type ArcadeSoundExtras = {
+  playArcadeCombo?: (streak: number) => void;
+  playArcadeVictory?: () => void;
+};
+
+function playArcadeComboCue(streak: number): void {
+  const sfx = magicSoundFx as typeof magicSoundFx & ArcadeSoundExtras;
+  if (typeof sfx.playArcadeCombo === 'function') {
+    sfx.playArcadeCombo(streak);
+  } else {
+    magicSoundFx.playComboRise(streak);
+  }
+}
+
+function playArcadeVictoryCue(): void {
+  const sfx = magicSoundFx as typeof magicSoundFx & ArcadeSoundExtras;
+  if (typeof sfx.playArcadeVictory === 'function') {
+    sfx.playArcadeVictory();
+  } else {
+    magicSoundFx.playVictoryFanfare();
+  }
+}
+
+interface FloatingXpItem {
+  id: number;
+  text: string;
+}
+
 export function MiniGameEngine({
   student,
   unit,
@@ -108,12 +137,47 @@ export function MiniGameEngine({
   );
   const [playNonce, setPlayNonce] = useState(0);
   const [consecutiveMisses, setConsecutiveMisses] = useState(0);
+  const [comboStreak, setComboStreak] = useState(0);
+  const [peakStreak, setPeakStreak] = useState(0);
+  const [sessionXp, setSessionXp] = useState(0);
+  const [xpPopups, setXpPopups] = useState<FloatingXpItem[]>([]);
+  const xpPopupIdRef = useRef(1);
   const [inlineScaffoldOpen, setInlineScaffoldOpen] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
   const [scorePopupOpen, setScorePopupOpen] = useState(false);
   const [popupScore, setPopupScore] = useState(0);
   const [animatedScore, setAnimatedScore] = useState(0);
   const [burstKey, setBurstKey] = useState(0);
+
+  const comboMultiplier = Math.min(5, Math.max(1, comboStreak));
+
+  const pushXpPopup = (text: string) => {
+    const id = xpPopupIdRef.current++;
+    setXpPopups((prev) => [...prev.slice(-3), { id, text }]);
+    window.setTimeout(() => {
+      setXpPopups((prev) => prev.filter((item) => item.id !== id));
+    }, 900);
+  };
+
+  const handlePositiveMove = () => {
+    setConsecutiveMisses(0);
+    setComboStreak((prev) => {
+      const next = prev + 1;
+      const mult = Math.min(5, Math.max(1, next));
+      setPeakStreak((p) => Math.max(p, next));
+      const xpGain = 20 * mult;
+      setSessionXp((xp) => xp + xpGain);
+      pushXpPopup(`+${xpGain} XP${mult > 1 ? ` · ×${mult}` : ''}`);
+      playArcadeComboCue(mult);
+      return next;
+    });
+  };
+
+  const handleMissedMove = () => {
+    setConsecutiveMisses((c) => c + 1);
+    setComboStreak(0);
+    magicSoundFx.playGentleMiss();
+  };
 
   // Exceeding Boss Challenge state
   const [bossSelected, setBossSelected] = useState<number | null>(null);
@@ -144,6 +208,10 @@ export function MiniGameEngine({
     setBossSelected(null);
     setBossSubmitted(false);
     setConsecutiveMisses(0);
+    setComboStreak(0);
+    setPeakStreak(0);
+    setSessionXp(0);
+    setXpPopups([]);
     setInlineScaffoldOpen(false);
     setLiveAnnouncement('');
     setScorePopupOpen(false);
@@ -153,10 +221,17 @@ export function MiniGameEngine({
   // Animate big percentage number inside the celebratory score popup modal
   useEffect(() => {
     if (!scorePopupOpen) return;
+    const target = Math.max(0, Math.min(100, Math.round(popupScore)));
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      setAnimatedScore(target);
+      return;
+    }
     let raf = 0;
     const start = performance.now();
     const duration = 680;
-    const target = Math.max(0, Math.min(100, Math.round(popupScore)));
     const tick = (now: number) => {
       const progress = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - progress, 3);
@@ -192,7 +267,7 @@ export function MiniGameEngine({
         bonusCoins: cleanScore >= 80 ? 25 : 15,
         bonusGems: cleanScore >= 90 ? 2 : 0,
       });
-      magicSoundFx.playVictoryFanfare();
+      playArcadeVictoryCue();
       dispatchCompanionCheer({
         kind: cleanScore >= 80 ? 'green' : 'xp',
         message: cleanScore >= 80 ? `Brilliance! ${cleanScore}% Mastery!` : `Well done! ${cleanScore}% scored!`,
@@ -211,6 +286,10 @@ export function MiniGameEngine({
   const handleReplay = () => {
     setScorePopupOpen(false);
     setConsecutiveMisses(0);
+    setComboStreak(0);
+    setPeakStreak(0);
+    setSessionXp(0);
+    setXpPopups([]);
     setInlineScaffoldOpen(false);
     setLiveAnnouncement('Restarting challenge.');
     setPlayNonce((n) => n + 1);
@@ -282,42 +361,70 @@ export function MiniGameEngine({
   return (
     <div className="space-y-6">
       {/* Mini-game surface */}
-      <div className="studio-card lesson-frame-emerald p-6 sm:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
+      <div className="studio-card relative overflow-hidden rounded-2xl border-2 border-blue-900/35 dark:border-blue-900/70 bg-white/95 dark:bg-slate-900/95 p-5 sm:p-7 backdrop-blur-xl shadow-[0_14px_36px_rgba(15,23,42,0.12)] dark:shadow-[0_14px_36px_rgba(2,6,23,0.55)]">
+        {/* Floating XP / Combo Popups */}
+        {xpPopups.length > 0 && (
+          <div className="pointer-events-none absolute right-5 top-5 z-30 flex flex-col items-end gap-1.5" aria-hidden="true">
+            {xpPopups.map((item) => (
+              <span
+                key={item.id}
+                className="animate-bounce motion-reduce:animate-none rounded-full border border-amber-300 bg-amber-500 px-3 py-1 font-mono text-xs font-black text-slate-950 shadow-md"
+              >
+                {item.text}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200/80 dark:border-slate-700/80 pb-5">
           <div className="flex items-start gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-strand-systems text-white shadow-xs">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-900 text-white shadow-sm ring-2 ring-amber-500/40">
               <GameIcon className="h-5 w-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
                 <span>Step 2 · Prove Your Green</span>
                 <span aria-hidden="true">·</span>
-                <span className="text-strand-systems-deep font-semibold">{gameMeta.label}</span>
+                <span className="text-blue-900 dark:text-amber-300 font-semibold">{gameMeta.label}</span>
               </div>
-              <h3 className="mt-0.5 font-display text-xl font-bold text-slate-900">
+              <h3 className="mt-0.5 font-display text-xl font-bold text-slate-900 dark:text-white">
                 {lesson.title}
               </h3>
-              <p className="text-sm leading-relaxed text-slate-600">{gameMeta.subtitle}</p>
+              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{gameMeta.subtitle}</p>
             </div>
           </div>
 
-          {existingScore && (
-            <div className="flex items-center gap-4 rounded-xl bg-slate-100/70 px-4 py-2 text-right text-xs text-slate-500">
-              <div>
-                <div>First Attempt</div>
-                <div className="font-mono text-base font-bold text-slate-700 tabular-nums">
-                  {existingScore.firstScorePct}%
-                </div>
-              </div>
-              <div className="h-7 w-px bg-slate-200" />
-              <div>
-                <div>Best Score</div>
-                <div className="font-mono text-base font-bold text-strand-systems-deep tabular-nums">
-                  {existingScore.bestScorePct}%
-                </div>
+          {/* Non-button Supreme Liquid Glass Telemetry Readouts */}
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-900/25 dark:border-blue-900/60 bg-slate-900 px-3.5 py-2 text-right text-xs text-slate-200 shadow-sm">
+            <div className="pointer-events-none select-none flex items-center gap-1.5 rounded-lg bg-amber-500 px-2.5 py-1 text-slate-950">
+              <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="font-mono font-black tabular-nums">×{comboMultiplier}</span>
+            </div>
+            <div className="pointer-events-none select-none">
+              <div className="text-xs font-semibold text-slate-300">Session XP</div>
+              <div className="font-mono text-sm font-extrabold text-emerald-300 tabular-nums">
+                +{sessionXp}
               </div>
             </div>
-          )}
+            {existingScore && (
+              <>
+                <div className="h-7 w-px bg-white/15" aria-hidden="true" />
+                <div className="pointer-events-none select-none">
+                  <div className="text-xs font-semibold text-slate-300">First</div>
+                  <div className="font-mono text-sm font-bold text-white tabular-nums">
+                    {existingScore.firstScorePct}%
+                  </div>
+                </div>
+                <div className="h-7 w-px bg-white/15" aria-hidden="true" />
+                <div className="pointer-events-none select-none">
+                  <div className="text-xs font-semibold text-slate-300">Best</div>
+                  <div className="font-mono text-sm font-extrabold text-amber-300 tabular-nums">
+                    {existingScore.bestScorePct}%
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Visual Computing Preview Stage (Logo / Scratch / Spreadsheet / Network) */}
@@ -384,11 +491,11 @@ export function MiniGameEngine({
                   questions={quizQuestions}
                   onComplete={handleFinishGame}
                   onQuestionCorrect={() => {
-                    setConsecutiveMisses(0);
+                    handlePositiveMove();
                     setLiveAnnouncement('Correct answer! Well done.');
                   }}
                   onQuestionMissed={(missedQ) => {
-                    setConsecutiveMisses((c) => c + 1);
+                    handleMissedMove();
                     setLiveAnnouncement(`Not quite right. ${missedQ.explanation}`);
                     const mixed = shuffleOptionsWithAnswer(missedQ.options, missedQ.correctIndex);
                     dataService.recordBugJournalEntry({
@@ -410,11 +517,11 @@ export function MiniGameEngine({
                   pairs={matchPairs}
                   onComplete={handleFinishGame}
                   onPairMatched={(pair) => {
-                    setConsecutiveMisses(0);
+                    handlePositiveMove();
                     setLiveAnnouncement(`Matched ${pair.left} correctly!`);
                   }}
                   onPairMissed={(missedPair, allPairs) => {
-                    setConsecutiveMisses((c) => c + 1);
+                    handleMissedMove();
                     setLiveAnnouncement(
                       `Not a match for ${missedPair.left}. Check its key words and try again.`
                     );
@@ -446,11 +553,11 @@ export function MiniGameEngine({
                   questions={bugQuestions}
                   onComplete={handleFinishGame}
                   onBugSolved={() => {
-                    setConsecutiveMisses(0);
+                    handlePositiveMove();
                     setLiveAnnouncement('Bug spotted and explained correctly!');
                   }}
                   onBugMissed={(missedBug) => {
-                    setConsecutiveMisses((c) => c + 1);
+                    handleMissedMove();
                     setLiveAnnouncement(`Check the code carefully. ${missedBug.explanation}`);
                     const mixed = shuffleOptionsWithAnswer(
                       missedBug.reasonOptions,
@@ -474,8 +581,12 @@ export function MiniGameEngine({
                   key={`seq-${lesson.id}-${playNonce}`}
                   questions={sequenceQuestions}
                   onComplete={handleFinishGame}
+                  onSequenceSolved={() => {
+                    handlePositiveMove();
+                    setLiveAnnouncement('Perfect sequence! Well done.');
+                  }}
                   onSequenceMissed={(missedSeq) => {
-                    setConsecutiveMisses((c) => c + 1);
+                    handleMissedMove();
                     setLiveAnnouncement(`Not in the right order yet. ${missedSeq.explanation}`);
                     if (missedSeq.steps.length < 2) return;
                     const stepChoices = missedSeq.steps.slice(0, 4);
@@ -784,33 +895,39 @@ export function MiniGameEngine({
               </p>
 
               {/* Rewards Summary Pills */}
-              <div className="grid w-full grid-cols-3 gap-2">
+              <div className="grid w-full grid-cols-2 sm:grid-cols-4 gap-2">
                 <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-2.5">
-                  <div className="font-mono text-xs font-bold text-slate-500 dark:text-slate-300">Best</div>
+                  <div className="font-mono text-xs font-bold text-slate-600 dark:text-slate-300">Best</div>
                   <div className="font-display text-lg font-extrabold text-ink-primary tabular-nums">
                     {Math.max(existingScore?.bestScorePct ?? 0, popupScore)}%
                   </div>
                 </div>
-                <div className="rounded-xl border border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/60 px-2.5 py-2.5">
-                  <div className="font-mono text-xs font-bold text-amber-800 dark:text-amber-300">Coins</div>
-                  <div className="font-display text-lg font-extrabold text-amber-950 dark:text-amber-100 tabular-nums">
-                    +{coinsEarned}
+                <div className="rounded-xl border border-amber-500 bg-amber-500 px-2.5 py-2.5 text-slate-950">
+                  <div className="font-mono text-xs font-bold text-slate-950">Peak Streak</div>
+                  <div className="font-display text-lg font-black text-slate-950 tabular-nums">
+                    ×{Math.min(5, Math.max(1, peakStreak))}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-emerald-300 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950/60 px-2.5 py-2.5">
+                  <div className="font-mono text-xs font-bold text-emerald-800 dark:text-emerald-300">Session XP</div>
+                  <div className="font-display text-lg font-extrabold text-emerald-950 dark:text-emerald-100 tabular-nums">
+                    +{sessionXp}
                   </div>
                 </div>
                 <div className="rounded-xl border border-blue-300 bg-blue-50 dark:border-blue-700 dark:bg-blue-950/60 px-2.5 py-2.5">
-                  <div className="font-mono text-xs font-bold text-blue-800 dark:text-blue-300">Gems</div>
+                  <div className="font-mono text-xs font-bold text-blue-800 dark:text-blue-300">Coins / Gems</div>
                   <div className="font-display text-lg font-extrabold text-blue-950 dark:text-blue-100 tabular-nums">
-                    +{gemsEarned}
+                    +{coinsEarned}{gemsEarned > 0 ? ` · ${gemsEarned}◆` : ''}
                   </div>
                 </div>
               </div>
 
-              {/* Symmetric 44px Actions */}
+              {/* Symmetric 48px Tactile Actions */}
               <div className="grid w-full grid-cols-2 gap-3 pt-1">
                 <button
                   type="button"
                   onClick={handleReplay}
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border-2 border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800 px-4 text-sm font-extrabold text-slate-900 dark:text-white hover:border-blue-500 transition-colors"
+                  className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-2 border-slate-300 border-b-4 border-b-slate-400 bg-white dark:border-slate-600 dark:border-b-slate-950 dark:bg-slate-800 px-4 text-sm font-extrabold text-slate-900 dark:text-white hover:border-blue-900 active:translate-y-[1px] active:border-b-2 transition-all"
                 >
                   <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Try Again</span>
@@ -819,7 +936,7 @@ export function MiniGameEngine({
                   type="button"
                   data-autofocus
                   onClick={() => setScorePopupOpen(false)}
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border-2 border-blue-800 bg-blue-600 px-4 text-sm font-extrabold text-white hover:bg-blue-700 transition-colors"
+                  className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border-2 border-blue-900 border-b-4 border-b-slate-900 bg-blue-900 px-4 text-sm font-extrabold text-white hover:bg-blue-800 active:translate-y-[1px] active:border-b-2 transition-all"
                 >
                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Continue</span>
@@ -1620,10 +1737,12 @@ function SpotTheBugRunner({
 function SequenceBuilderRunner({
   questions,
   onComplete,
+  onSequenceSolved,
   onSequenceMissed,
 }: {
   questions: SequenceQuestion[];
   onComplete: (scorePct: number) => void;
+  onSequenceSolved?: () => void;
   onSequenceMissed?: (puzzle: SequenceQuestion) => void;
 }) {
   const [index, setIndex] = useState(0);
@@ -1653,6 +1772,7 @@ function SequenceBuilderRunner({
       puzzle={current}
       puzzleIndex={index}
       totalPuzzles={questions.length}
+      onSequenceSolved={onSequenceSolved}
       onSequenceMissed={onSequenceMissed}
       onFinishPuzzle={(ratio) => {
         const nextTotal = earnedRatio + ratio;
@@ -1671,12 +1791,14 @@ function SequenceSinglePuzzle({
   puzzle,
   puzzleIndex,
   totalPuzzles,
+  onSequenceSolved,
   onSequenceMissed,
   onFinishPuzzle,
 }: {
   puzzle: SequenceQuestion;
   puzzleIndex: number;
   totalPuzzles: number;
+  onSequenceSolved?: () => void;
   onSequenceMissed?: (puzzle: SequenceQuestion) => void;
   onFinishPuzzle: (accuracyRatio: number) => void;
 }) {
@@ -1806,7 +1928,9 @@ function SequenceSinglePuzzle({
           <button
             type="button"
             onClick={() => {
-              if (!allCorrect) {
+              if (allCorrect) {
+                onSequenceSolved?.();
+              } else {
                 onSequenceMissed?.(puzzle);
               }
               setSubmitted(true);
